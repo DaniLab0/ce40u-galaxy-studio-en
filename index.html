@@ -12,10 +12,11 @@
   <link rel="stylesheet" href="u2-measure.css">
   <link rel="stylesheet" href="u2-lab-ui.css">
   <link rel="stylesheet" href="legend.css">
+  <link rel="stylesheet" href="legend-native.css">
   <meta name="ce40u-release-key" content="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbQip7rtbr1JT+B64g3VeV3CRn+YmHRrw2NrJ1a0d2wQBdUAtN23iIsqVAwy4UKhCzGYzxS8qY8AfwYMpqzmy5Q==">
   <link rel="stylesheet" href="update.css">
-  <link rel="stylesheet" href="tuning-guide.css?v=3">
-  <link rel="stylesheet" href="help-tips.css">
+  <link rel="stylesheet" href="tuning-guide.css?v=5">
+  <link rel="stylesheet" href="help-tips.css?v=5">
 </head>
 <body data-ui="dark" class="awaiting-pad" data-read-only="true">
   <div class="app-shell">
@@ -28,12 +29,16 @@
           <button type="button" class="button button-outline is-locked" id="readOnlyLockButton" aria-pressed="true"><span aria-hidden="true">🔒</span> Read-Only Lock: ON</button>
           <button type="button" class="button button-ghost" id="externalFirmwareButton" aria-haspopup="dialog" aria-controls="externalFirmwareDialog">Firmware Updates (External)</button>
           <button type="button" class="button button-ghost" id="offlineDownloadButton" aria-haspopup="dialog" aria-controls="offlineDownloadDialog">Offline Copy</button>
-          <button type="button" class="button button-outline" id="tuningGuideToggle" aria-expanded="false" aria-controls="tuningGuideDrawer">Tuning Guide</button>
+          <div class="tg-topbar-tabs" role="group" aria-label="Reference panels">
+            <button type="button" class="button button-outline" id="whatsNewToggle" aria-expanded="false" aria-controls="tuningGuideDrawer">What&apos;s New</button>
+            <button type="button" class="button button-outline" id="allSettingsToggle" aria-expanded="false" aria-controls="tuningGuideDrawer">All Settings</button>
+            <button type="button" class="button button-outline" id="tuningGuideToggle" aria-expanded="false" aria-controls="tuningGuideDrawer">Tuning Guide</button>
+          </div>
           <button type="button" class="button button-ghost" id="localInstallButton" aria-haspopup="dialog" aria-controls="localInstallDialog" hidden>Install Galaxy Firmware</button>
         </div>
       </header>
       <section id="connectPanel" aria-label="Select Controller">
-        <p id="connectSteps">Switch to <strong>XBOX mode</strong>, connect via USB data cable, then choose your controller.</p>
+        <p id="connectSteps">Switch to <strong>XBOX mode</strong> and connect via USB data cable. Settings auto-apply when Read-Only Lock is unlocked.</p>
         <article class="pad-card" aria-labelledby="classicTitle">
           <img src="ce40u-front.png" width="810" height="550" alt="">
           <h1 id="classicTitle">Classic Equation Ultra (CE40U)</h1>
@@ -42,9 +47,9 @@
         </article>
         <article class="pad-card" aria-labelledby="legendTitle">
           <img src="legend-front.png" alt="">
-          <h1 id="legendTitle">Ultimate Legend</h1>
+          <h1 id="legendTitle">Ultimate Legend <small style="font-size:13px;font-weight:500;color:#8de5bf;vertical-align:middle;white-space:nowrap">Web Driver 0.29.4</small></h1>
           <button class="button button-accent" id="legendConnect">Connect Controller</button>
-          <div id="legendHelp"></div>
+          <div id="legendHelp"><button type="button" id="legendStockKeys" class="button button-ghost" hidden>Factory Button Mapping</button></div>
         </article>
         <p data-hint role="status" hidden>Controller not found? Connect directly with a USB data cable, close other controller utilities, and try again.</p>
         <button type="button" class="button button-ghost" id="offlineTest" hidden>Test Buttons Directly</button>
@@ -98,11 +103,11 @@
                 <div class="feel-card"><div class="feel-card-head"><div><strong>USB Polling Rate</strong><small>Wired USB</small></div><strong id="rateSummary" class="feel-value">—</strong></div><div class="field"><div class="field-title"><span class="field-label" id="usbRateLabel">Report Rate</span><span class="value-caption" id="rateAvailability">Read after connecting</span></div><div class="rate-options" role="group" aria-labelledby="usbRateLabel"><button data-rate="1" aria-pressed="false" disabled><strong>250</strong><span>Hz</span></button><button data-rate="2" aria-pressed="false" disabled><strong>500</strong><span>Hz</span></button><button data-rate="3" aria-pressed="false" disabled><strong>1000</strong><span>Hz</span></button><button data-rate="4" aria-pressed="false" disabled><strong>2000</strong><span>Hz</span></button><button data-rate="5" aria-pressed="false" disabled><strong>4000</strong><span>Hz</span></button><button data-rate="6" aria-pressed="false" disabled><strong>8000</strong><span>Hz</span></button></div><p class="unknown-rate" id="unknownRate" hidden></p><p class="feel-help">Higher sends controller reports more frequently.</p></div></div>
                 <div class="feel-card"><div class="feel-card-head"><div><strong>Step (Output Hysteresis)</strong><small>Shared by both sticks</small></div><strong id="stepSummary" class="feel-value">—</strong></div><div class="field"><div class="field-title"><label for="stickStep">Step</label><div class="number-wrap step-number"><input id="stickStepNumber" type="number" min="1" max="255" step="1" value="1" aria-label="Stick step level" disabled><span>lvl</span></div></div><input id="stickStep" type="range" min="1" max="255" step="1" value="1" disabled><div class="range-labels"><span>More responsive</span><span>More stable</span></div><p class="feel-help">Lower is finer; higher suppresses jitter.</p></div></div>
               </div>
-              <div class="oversampling-card"><div><strong>Oversampling</strong><p>Steadier stick readings; fast reversals may feel slightly slower.</p></div><div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="oversamplingToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readOversamplingButton">Read Status</button><button class="button button-outline" id="applyOversamplingButton" disabled>Apply Changes</button></div><p class="oversampling-status" id="oversamplingStatus" role="status"></p></div>
+              <div class="oversampling-card"><div><strong>Oversampling</strong><p>Steadier stick readings; fast reversals may feel slightly slower.</p></div><div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="oversamplingToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readOversamplingButton">Read Status</button></div><p class="oversampling-status" id="oversamplingStatus" role="status"></p></div>
               <div class="oversampling-card anti-jitter-card" id="antiJitterCard">
                 <div><strong>Anti-Jitter</strong><p>Reduces tiny stick micro-jitter.</p></div>
                 <label class="profile-firmware-confirm"><input id="antiJitterFirmwareConfirm" type="checkbox"><span>I have firmware with Anti-Jitter support installed</span></label>
-                <div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="antiJitterToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readAntiJitterButton" disabled>Read Status</button><button class="button button-outline" id="applyAntiJitterButton" disabled>Apply Changes</button></div>
+                <div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="antiJitterToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readAntiJitterButton" disabled>Read Status</button></div>
                 <p class="oversampling-status" id="antiJitterStatus" role="status"></p>
               </div>
               <div class="inline-note"><span>↗</span><p id="performanceNote"></p></div>
@@ -179,7 +184,6 @@
                   </div>
                   <p id="shortcutStorage"></p>
                   <div class="shortcut-row">
-                    <button class="button button-accent" type="submit">Save Settings</button>
                     <span id="shortcutStatus" role="status"></span>
                   </div>
                 </fieldset>
@@ -241,7 +245,7 @@
             <section class="card settings-card" id="vibrationPage" data-panel="vibration" hidden>
               <div class="settings-fields"><div class="field"><div class="field-title"><label for="vibrationLeft">Left Motor</label><div class="number-wrap"><input id="vibrationLeftNumber" type="number" min="0" max="100" value="0" aria-label="Left rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the left motor.</p><input id="vibrationLeft" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div><div class="field"><div class="field-title"><label for="vibrationRight">Right Motor</label><div class="number-wrap"><input id="vibrationRightNumber" type="number" min="0" max="100" value="0" aria-label="Right rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the right motor.</p><input id="vibrationRight" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div></div>
             </section>
-            <section class="apply-card"><div><span id="draftIndicator" class="draft-dot"></span><div><strong id="draftTitle">Connect a controller first</strong></div></div><div class="apply-actions"><button id="reloadButton" class="button button-outline" disabled>Reload</button><button id="applyButton" class="button button-accent" disabled>Apply to Controller</button></div></section>
+            <section class="apply-card"><div><span id="draftIndicator" class="draft-dot"></span><div><strong id="draftTitle">Connect a controller first</strong></div></div><div class="apply-actions"><button id="reloadButton" class="button button-outline" disabled>Reload</button></div></section>
           </div>
           <aside class="device-column">
             <section class="device-card"><div class="device-meta"><div><h3 id="deviceName">Classic Equation Ultra (CE40U)</h3></div><span class="usb-label">USB</span></div><svg class="controller-art" viewBox="0 0 320 175" aria-hidden="true"><path d="M67 40 C45 43 35 68 27 99 L17 137 C12 162 34 174 50 157 L86 124 H234 L270 157 C286 174 308 162 303 137 L293 99 C285 68 275 43 253 40 L219 34 H101Z" fill="#ecf0eb" stroke="#b8c5bb" stroke-width="2"/><path d="M64 38 Q73 16 107 23 L114 35 M206 35 L213 23 Q247 16 256 38" fill="#d4dfd5" stroke="#b8c5bb" stroke-width="2"/><rect x="128" y="50" width="64" height="46" rx="9" fill="#dce6dc"/><path d="M140 62H180 M140 69H180 M140 76H169" stroke="#bccdbf" stroke-width="2"/><circle cx="91" cy="71" r="20" fill="#ccd8cd" stroke="#a5b8a9"/><circle cx="91" cy="71" r="13" fill="#e5ece4" stroke="#adbeaf"/><circle cx="204" cy="114" r="20" fill="#ccd8cd" stroke="#a5b8a9"/><circle cx="204" cy="114" r="13" fill="#e5ece4" stroke="#adbeaf"/><path d="M111 99H121V110H132V120H121V131H111V120H100V110H111Z" fill="#b5c7b7"/><g fill="#a9c4b2"><circle cx="248" cy="60" r="8"/><circle cx="265" cy="78" r="8"/><circle cx="248" cy="96" r="8"/><circle cx="231" cy="78" r="8"/></g><g fill="#f8fbf7" font-size="8" text-anchor="middle" font-family="Arial"><text x="248" y="63">Y</text><text x="265" y="81">B</text><text x="248" y="99">A</text><text x="231" y="81">X</text></g><circle cx="160" cy="109" r="7" fill="#a6bba9"/><path d="M146 127H174" stroke="#9caf9e" stroke-width="3" stroke-linecap="round"/></svg><div class="device-details"><span>Firmware <strong id="firmwareValue">—</strong></span><span>Profile Mode <strong id="modeValue">—</strong></span></div></section>
@@ -317,7 +321,6 @@
     <div id="keyboardKeys" role="group" aria-label="Keyboard Keys"></div>
     <div class="mapping-dialog-actions">
       <button id="keyboardCancel">Cancel</button>
-      <button id="keyboardSave">OK</button>
     </div>
   </dialog>
   <div id="mappingDialog" class="mapping-dialog" role="dialog" aria-modal="true" aria-labelledby="mappingDialogTitle" hidden>
@@ -326,9 +329,9 @@
     <div id="mappingEditorFields" class="mapping-editor-fields"><div><label for="mappingFirst">Primary Output</label><select id="mappingFirst"></select></div><div><label for="mappingSecond">Secondary Output (optional)</label><select id="mappingSecond"></select></div></div>
     <p id="mappingEditorMessage" class="mapping-editor-message" role="status"></p>
     <button id="mappingEditorOriginal" class="text-button">Restore Original Button Function</button>
-    <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Cancel</button><button id="mappingEditorSave" class="button button-accent">OK</button></div>
+    <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Done</button></div>
   </div>
   <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

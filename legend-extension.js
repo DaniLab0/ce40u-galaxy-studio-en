@@ -1,4 +1,4 @@
-import {numberedReport,crc16} from './u2-codec.js';
+import {numberedReport,crc16,legendFirmwareVersion} from './u2-codec.js';
 import {transfer,LEGEND_LAYOUT} from './u2-lab07.js';
 import {decodeTrace06} from './lab-trace.js';
 import {KEYBOARD_OUTPUTS} from './protocol.js';
@@ -8,9 +8,11 @@ export function decodeExtension(report){
   const d=numberedReport(report,11);
   const bytes=new Uint8Array(d.buffer,d.byteOffset,64);
   const tag=String.fromCharCode(...bytes.slice(29,32));
-  const macroBridge=tag==='LMA',center10=tag==='LC1'||tag==='LC3'||tag==='LC4',legacy292=tag==='L92';
-  const nativeKeys=tag==='LM9'||legacy292||macroBridge||center10,version=nativeKeys?LEGEND_LAYOUT:tag;
-  const galaxyVersion=center10||macroBridge?'0.29.3':legacy292?'0.29.2':(tag==='LM9'?'0.29':null);
+  const macroBridge=tag==='LMA';
+  const firmware=legendFirmwareVersion(d);
+  const nativeKeys=['0.29','0.29.2','0.29.3','0.29.4'].includes(firmware);
+  const version=nativeKeys?LEGEND_LAYOUT:tag;
+  const galaxyVersion=nativeKeys?firmware:null;
   if(version!==LEGEND_LAYOUT)
     throw Error('Please flash Ultimate Legend Galaxy Firmware 0.29 and reconnect.');
   if(crc16(bytes.subarray(0,62))!==d.getUint16(62,true))throw Error('Button report checksum failed. Please reconnect.');
@@ -27,10 +29,10 @@ export async function readExtension(raw){
 }
 export function sourceFrame(report){
   const d=numberedReport(report,11);
-  const {version}=decodeExtension(d);
+  const {version,tag}=decodeExtension(d);
   if(d.getUint8(4)!==24||d.getUint16(5,true)!==0xaa55)return null;
   const raw=d.getUint32(9,true),upper=d.getUint8(60)&15,seen=d.getUint8(61);
-  return {version,stamp:d.getUint32(0,true)>>>8,raw,upper,seen:seen&15,keyboard:!!(seen&128),
+  return {version,tag,stamp:d.getUint32(0,true)>>>8,raw,upper,seen:seen&15,keyboard:!!(seen&128),
     buttons:(raw&0x1bffff)|(upper<<21),
     back:[d.getUint8(21),d.getUint8(22)]};
 }

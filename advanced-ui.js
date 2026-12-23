@@ -1,3 +1,4 @@
+import {liveSync} from './live-sync.js';
 import { gamepadLabel, mountOutputPicker, pickKeyboard } from './bindings.js';
 import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js';
 import { U2_CURVE_PRESETS } from './u2-profile-data.js';
@@ -224,7 +225,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
   }
 
   function liveBinding(entry) {
-    return context().instant && entry?.complete && !needsReplacement(entry, keyboardEnabled());
+    return entry?.complete && !needsReplacement(entry, keyboardEnabled());
   }
 
   function editExtra(patch) {
@@ -289,8 +290,25 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     catch (error) { return error.message; }
   }
 
-  async function applyCurve() {
+  const queued = new Set();
+  const syncCurves = liveSync(async () => {
+    const epoch = context().epoch;
+    for (const side of queued) {
+      if (epoch !== context().epoch || !connected()) break;
+      queued.delete(side);
+      if (!equal(state.drafts[side], state.curves?.[side])) await applyCurve(side);
+    }
+  }, () => context().busy || state.busy);
+  function editedCurve(delay = 0) {
     const side = state.curveSide;
+    const error = currentCurveError();
+    const dirty = !equal(state.drafts[side], state.curves[side]);
+    if (error || !dirty) queued.delete(side);
+    else { queued.add(side); syncCurves.schedule(delay, true); }
+    setMessage('curves', error || (dirty ? (syncCurves.pending ? 'Syncing…' : 'Read-Only Lock is ON — unlock in top bar to write curve.') : 'Matches controller.'), !!error);
+    renderCurves();
+  }
+  async function applyCurve(side = state.curveSide) {
     if (!state.curves?.[side] || !state.drafts[side] || state.curveUncertain[side] || !canAct()) return;
     let points;
     try { points = validateCurvePoints(state.drafts[side]); }
@@ -355,7 +373,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
         firstKey: draft?.type === 2 ? draft.keyCode : 0,
         secondKey: draft?.type === 2 ? draft.secondKey : 0,
         allowPair: pairEnabled(),
-        saveLabel: liveBinding(originalFor()) ? 'Save to Controller' : 'OK',
+        saveLabel: 'OK',
         onSave(keyCode, secondKey) {
           if (id !== state.extraId || epoch !== context().epoch || !keyboardEnabled()) return;
           pairing = null;
@@ -444,7 +462,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     const presets = element('div', { class: 'curve-presets' });
     for (const preset of Object.values(PRESETS)) presets.append(button(preset.label, () => {
       if (!canAct() || !state.curves?.[state.curveSide]) return;
-      state.drafts[state.curveSide] = preset.points(); render();
+      state.drafts[state.curveSide] = preset.points(); editedCurve();
     }));
     const experimental = element('div', { class: 'u2-curve-presets' },
       element('strong', {}, '8-Point Curve Presets · Curve Only'),
@@ -455,8 +473,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
       const choice = button(`${preset.id} · ${preset.label}`, () => {
         if (!canAct() || !state.curves?.[state.curveSide] || state.curveUncertain[state.curveSide]) return;
         state.drafts[state.curveSide] = copy(preset.points);
-        setMessage('curves', `Loaded ${preset.id} curve into draft. Click "Apply This Side" to write. Sampling and smoothing are unchanged.`);
-        render();
+        editedCurve();
       });
       choice.dataset.u2Curve = preset.id;
       refs.profileButtons.push(choice);
@@ -471,17 +488,19 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
       for (const axis of ['x', 'y']) {
         const input = element('input', { type: 'number', min: 0, max: 100, step: 0.1,
           'aria-label': `Point ${i + 1} ${axis === 'x' ? 'input' : 'output'} magnitude percent`,
-          on: { change: event => {
+          on: { input: event => {
             const side = state.curveSide;
             if (!canAct() || !state.drafts[side]) return;
             const text = event.target.value.trim();
             const value = Number(text);
             const tenths = Math.round(value * 10);
             if (!text || !Number.isFinite(value) || Math.abs(value * 10 - tenths) > 1e-7 || value < 0 || value > 100) {
-              setMessage('curves', 'Enter a value between 0 and 100 with at most one decimal place.', true); render(); return;
+              queued.delete(side);
+              state.drafts[side][i][axis] = null;
+              setMessage('curves', 'Enter a value between 0 and 100 with at most one decimal place.', true); renderCurves(); return;
             }
             state.drafts[side][i][axis] = tenths;
-            setMessage('curves', 'Curve updated in draft (not yet written to the controller).'); render();
+            editedCurve(270);
           } }
         });
         refs.curveInputs.push({ input, i, axis });
@@ -490,22 +509,21 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     }
     const restore = button('Revert Side Draft', () => {
       if (!canAct() || !state.curves?.[state.curveSide]) return;
-      state.drafts[state.curveSide] = copy(state.curves[state.curveSide]); render();
+      state.drafts[state.curveSide] = copy(state.curves[state.curveSide]); editedCurve();
     });
-    const apply = button('Apply This Side', applyCurve, 'accent');
-    refs.curveRead = read; refs.curveExport = exportCurve; refs.curveTabs = tabs; refs.curvePresets = presets; refs.curveRestore = restore; refs.curveApply = apply;
+    refs.curveRead = read; refs.curveExport = exportCurve; refs.curveTabs = tabs; refs.curvePresets = presets; refs.curveRestore = restore;
     refs.curveStatus = element('p', { class: 'advanced-status', role: 'status' });
     refs.curveError = element('p', { class: 'curve-error', role: 'status' });
     refs.curveWarning = element('p', { class: 'curve-note' });
     curvesRoot.replaceChildren(element('section', { class: 'advanced-card' },
       element('h2', {}, 'Response Curve'),
-      element('p', { class: 'advanced-intro' }, 'A steeper curve makes output change faster as you deflect the stick.'),
+      element('p', { class: 'advanced-intro' }, 'A steeper curve makes output change faster as you deflect the stick. Edits auto-sync when writes are unlocked.'),
       element('div', { class: 'advanced-actions' }, read, exportCurve, element('span', { class: 'advanced-meta' }, '8 points per side / Radial curve')),
       element('div', { class: 'advanced-controls' }, tabs, refs.curveStatus,
         element('div', { class: 'curve-chart-wrap' }, buildChart(), element('div', { class: 'curve-legend' },
           element('span', {}, element('i'), 'Read value'), element('span', {}, element('i', { class: 'draft' }), 'Draft'))),
         presets, table, refs.curveError, refs.curveWarning, experimental,
-        element('div', { class: 'advanced-actions' }, restore, apply),
+        element('div', { class: 'advanced-actions' }, restore),
         element('p', { class: 'advanced-help' }, 'Input values must strictly increase, and the final point must be 100% input and 100% output.'))));
   }
 
@@ -601,7 +619,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     const points = state.drafts[side];
     const baseline = state.curves?.[side];
     const allowed = canAct() && !!baseline && !state.curveUncertain[side];
-    refs.curveRead.disabled = !canAct();
+    refs.curveRead.disabled = !canAct() || syncCurves.pending;
     refs.curveExport.disabled = !canAct() || !baseline;
     [...refs.curveTabs.children].forEach((node, index) => {
       const selected = side === (index ? 'right' : 'left');
@@ -609,7 +627,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     });
     for (const item of refs.curveInputs) {
       item.input.disabled = !allowed;
-      item.input.value = points ? pointLabel(points[item.i]?.[item.axis] ?? 0) : '';
+      if (document.activeElement !== item.input || !allowed) item.input.value = points?.[item.i]?.[item.axis] != null ? pointLabel(points[item.i][item.axis]) : '';
     }
     for (const node of refs.curvePresets.children) node.disabled = !allowed;
     for (const node of refs.profileButtons) {
@@ -625,7 +643,6 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
       : points && points[7].y !== 1000 ? 'Note: The final output point is not 100%, so full-scale output may not be reached.' : 'These 8 points scale radial magnitude only and do not alter X/Y direction independently.';
     const changed = !!points && !equal(points, baseline);
     refs.curveRestore.disabled = !allowed || !changed;
-    refs.curveApply.disabled = !allowed || !changed || !!error;
     refs.curveStatus.hidden = !state.curvesMessage;
     refs.curveStatus.textContent = state.curvesMessage;
     refs.curveStatus.classList.toggle('error', state.curvesError);
@@ -638,6 +655,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
   }
 
   function reset() {
+    queued.clear(); syncCurves.reset();
     state.operation++; state.epoch = context().epoch;
     const wasBusy = state.busy;
     Object.assign(state, { busy: false, extras: null, extrasDrafts: {},
@@ -651,5 +669,5 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     return Object.values(state.extras || {}).filter(entry => entry.complete && entry.binding?.type === 2)
       .flatMap(({ binding }) => [binding.keyCode, binding.secondKey]);
   }
-  return { reset, render, openExtras, keyboardOutputs, isBusy: () => state.busy };
+  return { reset, render, drain: syncCurves.drain, openExtras, keyboardOutputs, isBusy: () => state.busy };
 }

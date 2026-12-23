@@ -130,7 +130,6 @@ const layout=`
       <div class="tune-actions">
         <button class="button button-ghost" id="labUndo">Undo Changes</button>
         <button class="button button-outline" id="labReset">Reset Calibration</button>
-        <button class="button button-accent" id="labApply">Apply Calibration</button>
       </div>
     </div>
   </section>
@@ -227,6 +226,7 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
   const group=q=>[...root.querySelectorAll(q)];
   const bits=group('[data-lab-bit]'), plots=group('[data-lab-axis]');
   let tab=0, stage=0, axis=0, profile, tune, draft, busy, tuneDirty, last, operation, noteTab=0;
+  let canWriteShape=false;
   let steps, stages, endpointCapture, quick, slots;
   let factory=false, hardware, factoryRequest, factoryError='';
   const stickRings=group('.factory-stick');
@@ -489,14 +489,14 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
     el('Changes').classList.toggle('lab-dirty',changed||pendingRim());
     el('Record').disabled=lock||!ok||tuneDirty;
     el('Start').disabled=el('Record').disabled||needsEndpoint;
-    el('Apply').disabled=lock||!changed||!validShape(draft)||tuneDirty||(!ok&&draft.flags!==0)||pendingRim();
+    canWriteShape=!(lock||!changed||!validShape(draft)||tuneDirty||(!ok&&draft.flags!==0)||pendingRim());
     el('Undo').disabled=lock||(!changed&&!done.size);
-    el('Reset').disabled=lock||(sameShape(draft,defaultShape())&&!done.size);
+    el('Reset').disabled=lock||tuneDirty||!ok||(sameShape(draft,defaultShape())&&!done.size);
     el('Trigger').disabled=el('Stride').disabled=lock;
-    bits.forEach(b=>b.disabled=lock);
+    bits.forEach(b=>b.disabled=lock||tuneDirty||!ok);
     if (is08()) {
       const hasRim=done.has('rim')||draft.rim.some(a=>a.some(value=>value!==32767));
-      bits[2].disabled=lock||pendingRim()||(!hasRim&&!(draft.flags&4));
+      bits[2].disabled=lock||tuneDirty||!ok||pendingRim()||(!hasRim&&!(draft.flags&4));
       bits[2].nextElementSibling.querySelector('small').textContent=hasRim&&!pendingRim()?
         'Corrects travel using endpoints & diagonals':'Requires 4-Way Endpoints and Outer Rim Sweep';
     } else bits[2].nextElementSibling.querySelector('small').textContent=switches[2][1];
@@ -597,6 +597,7 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
   async function operate(kind) {
     if (!profile||busy||operation||tuneDirty) return;
     if (is08()&&((kind==='rim'&&!endpointCapture)||(kind==='apply'&&pendingRim()))) return;
+    let complete=false;
     const writes=kind==='apply';
     if (writes && !guardWrite()) return;
     const job=operation={writes,control:new AbortController()};
@@ -649,7 +650,8 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
           draft=clone(next.shape);
           done.add(kind);
           if (stage<steps.length-1) stage++;
-          note([next.summary,...next.details,'Click "Apply Calibration" to apply.'].join('\n'));
+          complete=!pendingRim();
+          note([next.summary,...next.details,pendingRim()?'Continue capturing the outer rim.':'Auto-applying when writes are unlocked.'].join('\n'));
         }
       }
     } catch(e) {
@@ -661,8 +663,21 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
       const kept=follow&&done.has(kind)?' This re-measure did not update the draft; the previous result was kept.':'';
       note(signal.aborted?'Canceled; existing parameters are unchanged.':(e.message||'Operation failed. Please reconnect.')+kept,!signal.aborted);
     } finally {
-      if(job===operation) {operation=null;render();}
+      if(job===operation) {
+        operation=null;render();
+        if(complete && !signal.aborted && canWriteShape && guardWrite())await operate('apply');
+      }
     }
+  }
+  function syncShape() {
+    render();
+    if (canWriteShape) {
+      if (!guardWrite()) return note('Read-Only Lock is ON — calibration draft kept. Unlock in top bar to apply.',true);
+      return operate('apply');
+    }
+    if (pendingRim()) note('Finish outer rim capture; endpoints and rim will sync together.');
+    else if (!sameShape(draft,profile.shape)) note('Calibration values failed validation — check or recapture.',true);
+    else note('Matches current controller calibration.');
   }
   bits.forEach((b,i)=>b.onchange=()=>{
     draft.flags=b.checked?draft.flags|(1<<i):draft.flags&~(1<<i);
@@ -672,8 +687,8 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
       draft.flags&=~4;
       if (stage===3) stage=2;
       note('Center Offset Calibration toggle changed; draft endpoints and rim were cleared. Re-measure steps 3 and 4, or undo.');
-    } else note('Click "Apply Calibration" to apply.');
-    render();
+    }
+    syncShape();
   });
   plots.forEach((b,i)=>b.onclick=()=>{axis=i;graph();});
   el('Stride').onchange=el('Trigger').onchange=render;
@@ -690,7 +705,6 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
   el('QuickStart').onclick=calibrate;
   el('Start').onclick=()=>operate(steps[stage][0]);
   el('Record').onclick=()=>operate('burst');
-  el('Apply').onclick=()=>operate('apply');
   el('Cancel').onclick=()=>{
     if (!operation||operation.writes) return;
     operation.control.abort();
@@ -703,8 +717,7 @@ export function mountLab07(root,base,measure,profiles,run,runFactory) {
   el('Reset').onclick=()=>{
     if (!confirmDestructive('Reset stick calibration to factory defaults? This will overwrite your saved calibration on the controller.')) return;
     draft=defaultShape();clearSteps();stage=0;
-    note('Click "Apply Calibration" to restore default values.');
-    render();
+    syncShape();
   };
   el('History').onchange=()=>{
     const record=records.get(el('History').value);

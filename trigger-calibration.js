@@ -40,6 +40,8 @@ export async function measureTriggerTravel(device,kind,signal,phase,update) {
   const legend=kind==='legend';
   const previous=legend ? await readExtension(device) : await classicSnapshot(device,signal);
   if (legend && !previous.arc128) throw new Error('Current firmware does not support trigger calibration.');
+  if (!legend && (previous.shape.shape.flags&5)!==5)
+    throw Error('Complete center and rim calibration in "Stick Calibration → Galaxy Calibration" first, or enable "Calibrate triggers together".');
   const mode=legend?10:previous.tune.mode;
   const read=legend?readLegendTriggers:readTriggers;
   const options=legend?{restMax:TRAVEL_MAX}:undefined;
@@ -63,7 +65,9 @@ export async function saveTriggerTravel(device,{kind,previous,limits},signal) {
     error.rejected=true;
     throw error;
   }
-  return changeProfile(device,bank,shape.revision,8,0,{mode:tune.mode,shape:shape.shape,limits},signal);
+  // The existing F12 transaction accepts complete calibration records only.
+  // Pass the freshly verified stick values unchanged and check both readbacks.
+  return changeProfile(device,bank,shape.revision,5,0,{mode:tune.mode,shape:shape.shape,limits},signal);
 }
 
 export function mountTriggerCalibration(root,run) {

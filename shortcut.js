@@ -1,3 +1,4 @@
+import {liveSync} from './live-sync.js';
 import {crc16, numberedReport} from './u2-codec.js';
 import {transfer} from './u2-lab07.js';
 import {assertWritable} from './safety.js';
@@ -97,14 +98,14 @@ export function setupShortcut(withDevice) {
   }
 
   document.getElementById('shortcutControls').hidden = !native;
-  const submit = form.querySelector('button[type="submit"]');
   let hardware = false, generation = 0;
+  const writes = liveSync(save, () => fields.disabled);
   async function refresh(enabled = false) {
     const current = ++generation;
+    writes.reset();
     hardware = enabled;
     document.getElementById('shortcutControls').hidden = hardware || !native;
-    submit.textContent = hardware ? 'Save to Controller' : native ? 'Save to Computer' : 'Save to Browser';
-    storage.textContent = hardware ? 'After saving, use the controller webpage shortcut to open it. Supports HTTPS homepages on Windows.'
+    storage.textContent = hardware ? 'Changes auto-save to the controller when writes are unlocked. Supports HTTPS homepages on Windows.'
       : native ? 'Shortcuts are handled by the launcher on this computer.' : 'Saves the link in your browser only. Controller shortcut support requires Galaxy firmware 0.26 or newer.';
     message('');
     fields.disabled = true;
@@ -123,40 +124,52 @@ export function setupShortcut(withDevice) {
     }
   }
   refresh();
-  form.addEventListener('input', () => message('Unsaved changes'));
+  function edited(delay = 650) {
+    if (fields.disabled) return;
+    message('Checking URL…');
+    writes.schedule(delay, true);
+  }
+  form.addEventListener('input', e => { if (!e.isComposing) edited(e.target === url ? 650 : 0); });
+  url.addEventListener('compositionstart', () => writes.reset());
+  url.addEventListener('compositionend', () => edited());
   key.addEventListener('change', () => { pad.disabled = key.value === 'off'; });
   document.getElementById('shortcutReset').addEventListener('click', () => {
     url.value = factoryUrl;
-    message('Factory URL filled. Click Save to apply.');
+    edited(0);
   });
   document.getElementById('shortcutOpen').addEventListener('click', () => {
     try { window.open(normalizeShortcut(url.value), '_blank', 'noopener,noreferrer'); }
     catch (error) { message(error.message, true); }
   });
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  form.addEventListener('submit', event => { event.preventDefault(); edited(0); });
+  async function save() {
     if (fields.disabled) return;
     const current = generation;
-    fields.disabled = true;
     try {
       const config = { url: normalizeShortcut(url.value), key: key.value, pad: Number(pad.value) };
+      if (hardware) shortcutHost(url.value);
+      fields.disabled = true;
       if (hardware) {
         assertWritable();
         const target = url.value;
         const actual = await withDevice(device => controllerShortcut(device, target));
         if (current !== generation) return;
-        display({...config, url: actual});
+        display({ ...config, url: actual });
         message('Saved to controller · ' + new URL(actual).host);
         return;
       }
-      if (native) display(await launcherSettings(config));
-      else {
+      if (native) {
+        const saved = await launcherSettings(config);
+        if (current !== generation) return;
+        display(saved);
+      } else {
         localStorage.setItem(storageKey, config.url);
         display(config);
       }
       message((native ? 'Saved to computer · ' : 'Saved to browser · ') + new URL(link.href).host);
     } catch (error) { if (current === generation) message(error.message, true); }
     finally { if (current === generation) fields.disabled = false; }
-  });
+  }
+  refresh.drain = writes.drain;
   return refresh;
 }

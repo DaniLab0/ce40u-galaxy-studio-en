@@ -18,10 +18,16 @@ export function mountLegend(root, options, currentPage) {
   });
   return {
     root, tune, testLayout,
+    drain(page) {
+      if(page==='legendTriggers')return triggers.drain();
+      if(page==='legendLights')return lights.drain();
+      return tune.drain();
+    },
     sync(link, busy, page) {
       keys(link, busy, page === 'legendKeys');
-      lights(link, busy, page === 'legendLights');
-      triggers(link, busy, page === 'legendTriggers');
+      const galaxy = link?.stock ? null : link;
+      lights(galaxy, busy, page === 'legendLights');
+      triggers(galaxy, busy, page === 'legendTriggers');
     }
   };
 }

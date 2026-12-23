@@ -1,5 +1,5 @@
 import {transfer} from './u2-lab07.js';
-import {assertWritable} from './safety.js';
+import {assertWritable, guardWrite, isReadOnlyLocked} from './safety.js';
 
 const zones=['HOME','Left','Right'];
 const modes=['Off','Solid','Breathing','Rainbow','Flow'];
@@ -277,7 +277,7 @@ export function mountLights(root,run){
       if(generation!==epoch)return;
       actual=draft=null;
       pending=sync=false;
-      clearTimeout(timer);
+      clearTimeout(timer);timer=null;
       note((write?'Could not confirm lighting settings. ':'Read failed. ')+e.message,true);
     }finally{
       if(generation===epoch){
@@ -288,20 +288,20 @@ export function mountLights(root,run){
     }
   }
   function schedule(){
-    clearTimeout(timer);
     if(!actual||!visible)return;
     const changed=(sync?actual.rows:[actual.rows[selected]]).some(r=>!same(r,draft));
     pending=busy||changed;
     if(!busy){
       if(changed){
         note('Adjusting…');
-        timer=setTimeout(()=>perform(true),130);
-      }else note('Matches current controller settings.');
+        timer??=setTimeout(()=>{timer=null;perform(true);},90);
+      }else {clearTimeout(timer);timer=null;note('Matches current controller settings.');}
     }
     paint();
   }
   function edit(index,...values){
     if(!actual||!visible||!dev?.snapshot.extension.lights||!dev.writable)return;
+    if(!guardWrite()){draft=actual.rows[selected].slice();paint();return;}
     draft.splice(index,values.length,...values);
     if(!draft[1])draft[1]=1;
     schedule();
@@ -324,6 +324,7 @@ export function mountLights(root,run){
   for(const b of swatches)b.onclick=()=>color(b.dataset.color);
   el('picker').oninput=e=>color(e.target.value);
   fields.forEach((f,i)=>{
+    f.oninput=()=>{if(draft && byte(f.valueAsNumber))edit(i+3,f.valueAsNumber);};
     f.onchange=()=>{
       if(!draft)return;
       if(!byte(f.valueAsNumber)){
@@ -334,11 +335,11 @@ export function mountLights(root,run){
     f.onkeydown=e=>{if(e.key==='Enter')f.blur()};
   });
 
-  return (next,locked,open)=>{
+  function update(next,locked,open){
     const show=!!next&&open;
     if(next!==dev||show!==visible){
       ++epoch;
-      clearTimeout(timer);
+      clearTimeout(timer);timer=null;
       dev=next;visible=show;
       actual=draft=null;
       selected=0;
@@ -352,5 +353,14 @@ export function mountLights(root,run){
     if(blocked||busy||!dev.writable)return;
     if(!attempted)perform(false);
     else if(resume&&pending)schedule();
+  }
+  update.drain=async()=>{
+    const id=epoch;
+    while(id===epoch && visible && (busy||pending)){
+      if(isReadOnlyLocked()){clearTimeout(timer);timer=null;pending=false;break;}
+      if(busy||blocked)await new Promise(resolve=>setTimeout(resolve,35));
+      else {clearTimeout(timer);timer=null;await perform(true);}
+    }
   };
+  return update;
 }

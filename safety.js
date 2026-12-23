@@ -76,7 +76,7 @@ export function syncReadOnlyUI() {
     : '<span aria-hidden="true">🔓</span> Writes Enabled';
   btn.title = locked
     ? 'Controller writes, auto-save, slot switches, and calibration writes are blocked. Click to unlock.'
-    : 'Writes to the CE40U controller are ENABLED. Click to re-lock read-only mode.';
+    : 'Writes to the controller are ENABLED (CE40U & Ultimate Legend). Firmware flashing stays disabled. Click to re-lock.';
 }
 
 export function mountReadOnlyLock() {

@@ -1,229 +1,203 @@
-// Plain-English help tooltips for dropdowns, options, and stick settings.
-// Read-only UI overlay. Does not touch HID packets, values, or event logic.
+// Help tooltips for dropdowns, sliders, and 0.29.4 controls.
+// Read-only UI overlay. Never touches HID packets, values, or event handlers.
 
 const STEP_OPTS = {
-  '1': 'Off. Every movement gets sent as is.',
-  '2': 'Hides 1-count sensor chatter.',
-  '4': 'Cleans up light shake. Slow turns still feel smooth.',
-  '8': 'Good balance for movement sticks.',
-  '16': 'Steadier, though slow aiming can feel slightly stepped.',
-  '32': 'Blocks heavy shake. Noticeable notches when moving slowly.',
-  '64': 'Very coarse. Small movements get grouped into big jumps.',
+  '1': 'Off. Every stick reading goes through as is.',
+  '2': 'Hides 1-count sensor flicker.',
+  '4': 'Clears light shake without making slow turns jerky.',
+  '8': 'Common pick for movement sticks.',
+  '16': 'Steadier, though slow aiming starts to feel notched.',
+  '32': 'Blocks heavy shake. You will feel steps when moving slow.',
+  '64': 'Very coarse. Small movements jump in chunks.',
   'custom': 'Type any whole number from 1 to 255 (1 turns it off).'
 };
 
 const SNAP_OPTS = {
-  '0': 'Off. Fastest reversals when flicking side to side.',
-  '1': 'Light (~10 ms hold from 50% strength). Catches minor spring bounce.',
-  '2': 'Adaptive (~12 ms dynamic). Scales with how hard you let go.',
-  '3': 'Strong (~20 ms hold from 0%). Stops big bounces, can slow quick counter-flicks.'
+  '0': 'Off. Quickest left-right reversals.',
+  '1': 'Light (~10 ms hold from 50%). Catches small spring bounce.',
+  '2': 'Adaptive (~12 ms dynamic). Changes with how hard you let go.',
+  '3': 'Strong (~20 ms hold from 0%). Kills big bounce, can slow quick counter-flicks.'
 };
 
 const WINDOW_OPTS = {
-  '1': 'No averaging. Instant reaction, raw sensor noise.',
-  '2': '2 scans. Barely takes the edge off noise (0.25 ms at 8 kHz, 0.03 ms at 64 kHz).',
-  '4': '4 scans. Light cleanup (0.50 ms at 8 kHz, 0.06 ms at 64 kHz).',
-  '8': '8 scans. Calmer feel (1.0 ms at 8 kHz, 0.125 ms at 64 kHz, 0.063 ms at 128 kHz).',
-  '16': '16 scans. Steady (2.0 ms at 8 kHz, 0.25 ms at 64 kHz, 0.125 ms at 128 kHz).',
-  '32': '32 scans. Smoothest (4.0 ms at 8 kHz, 0.50 ms at 64 kHz, 0.25 ms at 128 kHz).'
+  '1': 'No averaging. Instant, raw noise included.',
+  '2': '2 reads. Slight noise cut (0.25 ms at 8 kHz, 0.03 ms at 64 kHz).',
+  '4': '4 reads. Light cleanup (0.50 ms at 8 kHz, 0.06 ms at 64 kHz).',
+  '8': '8 reads. Steadier (1.0 ms at 8 kHz, 0.125 ms at 64 kHz, 0.063 ms at 128 kHz).',
+  '16': '16 reads. Noticeably smoother (2.0 ms at 8 kHz, 0.25 ms at 64 kHz, 0.125 ms at 128 kHz).',
+  '32': '32 reads. Heaviest averaging (4.0 ms at 8 kHz, 0.50 ms at 64 kHz, 0.25 ms at 128 kHz).'
 };
 
 const RADIAL_OPTS = {
-  '0': 'Off. Push distance is untouched.',
-  '1': 'Light (125 µs). Slightly steadies in-and-out wobble along the rim.',
-  '2': 'Medium (250 µs). Calms shaky ring pressure. Fast flicks still skip it.',
-  '3': 'Strong (500 µs). Steadied most, softer push-and-pull feel.'
+  '0': 'Off. Leaves push distance alone.',
+  '1': 'Light (125 µs). Takes minor wobble off rim holds.',
+  '2': 'Medium (250 µs). Steadies shaky rim pressure. Fast flicks skip it.',
+  '3': 'Strong (500 µs). Steadiest distance, softer push-and-pull feel.'
 };
 
 const TURN_OPTS = {
-  '0': 'Off. Stick angle changes right away.',
-  '1': 'Light (125 µs). Trims tiny sideways drift on straight pushes.',
-  '2': 'Medium (250 µs). Helps hold a straight line. Micro-turns feel a bit softer.',
-  '3': 'Strong (500 µs). Holds straight lines hard. Quick direction nudges lag slightly.'
-};
-
-const LEGACY_OPTS = {
-  'Legacy A: Steady': 'Old heavy setup. Grade A, Window 32, Bypass 64, Radial Strong, Angular Medium.',
-  'Legacy B: Precision': 'Old precision setup. Grade B, Window 32, Bypass 48, Radial Medium, Angular Light.',
-  'Legacy C: Balanced': 'Old everyday setup. Grade C, Window 16, Bypass 32, Radial Light, Angular Light.',
-  'Legacy E: Agile': 'Old fast setup with no polar filtering. Grade E, Window 4, Bypass 16.',
-  'Legacy F: True Raw': 'No polar filtering or averaging. Grade F, Window 1, Bypass 8.',
-  '0': 'Window 1, Bypass 8, Polar Off. Keeps your current Grade.',
-  '1': 'Window 4, Bypass 16, Polar Off. Keeps your current Grade.',
-  '2': 'Window 8, Bypass 32, Polar Off. Keeps your current Grade.',
-  '3': 'Window 4, Bypass 12, Polar Off. Keeps your current Grade.',
-  '4': 'Window 16, Bypass 24, Radial Light, Angular Off. Keeps your current Grade.',
-  '5': 'Window 32, Bypass 32, Radial Light, Angular Light. Keeps your current Grade.'
+  '0': 'Off. Stick angle reacts right away.',
+  '1': 'Light (125 µs). Cuts tiny sideways drift on straight pushes.',
+  '2': 'Medium (250 µs). Keeps lines straighter, softens small turns a bit.',
+  '3': 'Strong (500 µs). Locks straight pushes hard. Quick nudges lag slightly.'
 };
 
 const BOUND_OPTS = {
-  '0': 'Natural stick shape. No reshaping.',
-  '1': 'Even round ring (0.7071 max diagonal). Good for racing and 1.45+ sens Rocket League.',
-  '2': 'Blends round corners toward a square using Squareness Blend.',
-  '3': 'Pushes diagonals to 100% on both axes at once.'
+  '0': 'Natural stick shape with no reshaping.',
+  '1': 'Round ring (0.7071 max diagonal). Good for racing and Rocket League at 1.45+ sens.',
+  '2': 'Blends the round edge toward a square using Squareness Blend.',
+  '3': 'Lets diagonals hit 100% on both X and Y together.'
 };
 
 const TRIGGER_OPTS = {
-  '0': 'Starts the second you click Start Recording.',
-  '3277': 'Waits until either stick moves past 10%.',
-  '16384': 'Waits until either stick hits 50%. Handy for flick tests.',
-  '26214': 'Waits until either stick hits 80%. Handy for snapback tests.'
+  '0': 'Starts as soon as you click Start Recording.',
+  '3277': 'Waits until a stick moves past 10%.',
+  '16384': 'Waits until a stick hits 50%. Good for flick tests.',
+  '26214': 'Waits until a stick hits 80%. Good for snapback tests.'
 };
 
 const STRIDE_OPTS = {
-  '1': 'Saves every batch. Most detail, shortest clip.',
-  '2': 'Saves every 2nd batch. Twice as long.',
-  '4': 'Saves every 4th batch.',
-  '8': 'Saves every 8th batch.',
-  '16': 'Saves every 16th batch. Good for slow circle sweeps.',
-  '32': 'Saves every 32nd batch.',
-  '64': 'Saves every 64th batch.',
-  '128': 'Saves every 128th batch. Longest clip, fewest points per second.'
+  '1': 'Keeps every batch. Most detail, shortest clip.',
+  '2': 'Keeps every 2nd batch. Twice as long.',
+  '4': 'Keeps every 4th batch.',
+  '8': 'Keeps every 8th batch.',
+  '16': 'Keeps every 16th batch. Works well for slow circles.',
+  '32': 'Keeps every 32nd batch.',
+  '64': 'Keeps every 64th batch.',
+  '128': 'Keeps every 128th batch. Longest clip, lowest detail.'
 };
 
 const AUTO_KIND_OPTS = {
-  'snap': 'Tests Off, Light, Adaptive, and Strong on natural release bounce (Step locked at 1).',
-  'reverse': 'Checks if Anti-Snapback slows you down when flicking straight to the opposite side.',
-  'step': 'Compares Step 1, 8, 32, and 128 on slow pushes (Anti-Snapback turned off).',
-  'usb': 'Tests actual packet rate across 1000–8000 Hz (1000 Hz only on slower USB ports).',
-  'dual': 'Sweeps both sticks together at 8000 Hz (needs High-Speed USB).',
-  'micro': 'Compares Grades D, E, and F (D8, E8, F8, F32) on slow up/down pushes.',
-  'still': 'Records both sticks untouched at F32 to measure resting noise.'
+  'snap': 'Checks Off, Light, Adaptive, and Strong on natural release bounce (Step locked at 1).',
+  'reverse': 'Tests whether Anti-Snapback slows flicks to the opposite side.',
+  'step': 'Compares Step 1, 8, 32, and 128 on slow pushes (Anti-Snapback off).',
+  'usb': 'Checks real packet rate from 1000 to 8000 Hz (1000 Hz only on slower USB ports).',
+  'dual': 'Sweeps both sticks at 8000 Hz (needs High-Speed USB).',
+  'micro': 'Compares Grades D, E, and F (D8, E8, F8, F32) on slow vertical moves.',
+  'still': 'Records both sticks sitting still at F32 to measure resting noise.'
 };
 
 const SHORTCUT_KEY_OPTS = {
   'off': 'No shortcut combo.',
-  'back-start': 'Hold Back + Start for 0.8s to open the link.',
-  'back': 'Hold Back for 0.8s.',
-  'start': 'Hold Start for 0.8s.',
-  'ls-rs': 'Hold both stick clicks (LS + RS) for 0.8s.'
+  'back-start': 'Hold Back + Start for 0.8 s to open the link.',
+  'back': 'Hold Back for 0.8 s.',
+  'start': 'Hold Start for 0.8 s.',
+  'ls-rs': 'Hold both stick clicks (LS + RS) for 0.8 s.'
 };
 
 const TIP_BY_ID = {
   leftStepChoice: {
     title: 'Step (Output Hysteresis)',
-    body: 'Waits until the stick moves by this many counts (out of 32,767) before updating output. Skips this rule when crossing center or hitting the outer edge.',
+    body: 'Waits until the stick moves this many counts (out of 32,767) before sending a new value. Skipped when crossing center or hitting the rim.',
     options: STEP_OPTS,
-    tip: '1 to 4 stays crisp. 4 to 8 helps movement stay calm when resting.'
+    tip: '1 to 4 keeps things sharp. 4 to 8 calms down a twitchy movement stick.'
   },
   rightStepChoice: {
     title: 'Step (Output Hysteresis)',
-    body: 'Waits until the stick moves by this many counts (out of 32,767) before updating aim. Skips this rule at center crossings and the outer edge.',
+    body: 'Waits until the stick moves this many counts (out of 32,767) before updating aim. Skipped at center and at full tilt.',
     options: STEP_OPTS,
-    tip: 'Try 1 to 4 for aiming. Higher numbers can make slow micro-aim jump.'
+    tip: 'Stay around 1 to 4 for aiming. Higher values make slow tracking jump.'
   },
   leftSnap: {
     title: 'Anti-Snapback (Left Stick)',
-    body: 'When you let go from a full push (>70%), the stick spring can rebound past center and twitch your character the other way. This briefly mutes that bounce within 24 ms of release, and turns back off past 65% opposite push.',
+    body: 'Letting go from a hard push (>70%) can make the spring whip past center. This mutes that brief rebound for up to 24 ms and drops off if you push past 65% the other way.',
     options: SNAP_OPTS,
-    tip: 'Start with Off or Light. Strong can delay quick counter-strafes or half-flips.'
+    tip: 'Start at Off or Light. Strong can delay fast counter-strafes or half-flips.'
   },
   rightSnap: {
     title: 'Anti-Snapback (Right Stick)',
-    body: 'Mutes the brief spring rebound past center after you let go from a hard flick (>70%). Cancels right away if you push past 65% the other way.',
+    body: 'Hides brief spring bounce past center after letting go from a hard flick (>70%). Cancels as soon as you push past 65% the opposite way.',
     options: SNAP_OPTS,
-    tip: 'Leave Off or Light unless you actually see crosshair bounce on release.'
+    tip: 'Leave it Off unless you see your crosshair kick back when you let go.'
   },
   leftWindow: {
     title: 'Smoothing Window',
-    body: 'Averages this many recent sensor scans to cut down noise. Real delay depends on your Stick Sampling Rate.',
+    body: 'Averages this many sensor reads in a row to cut down noise. How many milliseconds that takes depends on Stick Sampling Rate.',
     options: WINDOW_OPTS,
-    tip: 'At 64 or 128 kHz, even 16 scans is only 0.125 to 0.25 ms. At 8 kHz it takes 2 ms.'
+    tip: 'At 64 or 128 kHz, 16 reads is only 0.125 to 0.25 ms. At 8 kHz it is 2 ms.'
   },
   rightWindow: {
     title: 'Smoothing Window',
-    body: 'Averages this many recent sensor scans to steady your aim. Actual window length depends on Stick Sampling Rate.',
+    body: 'Averages recent sensor reads to steady aim. Faster sampling rates shrink the actual time delay.',
     options: WINDOW_OPTS,
-    tip: '4 to 16 at 64–128 kHz works well for FPS. Rocket League players usually run 1 to 4.'
+    tip: 'Most FPS players sit at 4 to 16 (on 64–128 kHz). Rocket League players usually run 1 to 4.'
   },
   leftThreshold: {
     title: 'Flick Bypass Threshold',
-    body: 'Skips the smoothing window when you flick hard. Waits for 2 fast jumps in a row so a single random spike does not trip it.',
-    tip: '4 to 1024 (lower kicks in sooner). Enter 0 to turn bypass off.'
+    body: 'Turns smoothing off during fast flicks. Needs 2 fast jumps in a row so one random blip won’t trip it.',
+    tip: 'Enter 4 to 1024 (lower triggers sooner), or 0 to turn bypass off.'
   },
   rightThreshold: {
     title: 'Flick Bypass Threshold',
-    body: 'Skips the smoothing window on quick aim flicks. Waits for 2 fast jumps in a row so one electrical blip will not trigger it.',
-    tip: '24 to 48 fits most FPS aim settings. 0 disables bypass.'
+    body: 'Skips the smoothing window on quick aim flicks. Waits for 2 fast jumps in a row to ignore stray noise spikes.',
+    tip: '24 to 48 works for most FPS setups. 0 turns it off.'
   },
   leftRadial: {
     title: 'Radial Stability',
-    body: 'Smooths changes in how far the stick is pushed from center. Skips pushes under 2% and jumps over 0.59% in a single tick.',
+    body: 'Smooths changes in how far the stick is pushed out. Ignores moves under 2% and single-tick jumps over 0.59%.',
     options: RADIAL_OPTS,
-    tip: 'Light or Medium helps hold smooth arcs in racing. Keep Off for raw Rocket League.'
+    tip: 'Light or Medium helps hold clean steering arcs. Leave Off for raw Rocket League.'
   },
   rightRadial: {
     title: 'Radial Stability',
-    body: 'Smooths changes in push distance on the aim stick. Skips pushes under 2% and jumps over 0.59% in a single tick.',
+    body: 'Smooths distance wobble on the aim stick. Ignores moves under 2% and single-tick jumps over 0.59%.',
     options: RADIAL_OPTS,
-    tip: 'F: Rapid Snap still sets this to Medium. Only D: Tracking turns both polar filters off.'
+    tip: 'F: Rapid Snap sets this to Medium too. Only D: Tracking leaves both polar filters off.'
   },
   leftTurn: {
     title: 'Angular Stability',
-    body: 'Smooths small left/right angle wobble so straight pushes drift less sideways. Skips pushes under 2% and fast jumps over 0.59%.',
+    body: 'Smooths small side-to-side angle wobble so straight pushes stay straighter. Ignores moves under 2% and jumps over 0.59%.',
     options: TURN_OPTS,
-    tip: 'Usually Off for racing steering corrections and Rocket League.'
+    tip: 'Usually Off for racing and Rocket League.'
   },
   rightTurn: {
     title: 'Angular Stability',
-    body: 'Smooths small angle wobble on the aim stick. Skips moves under 2% and fast jumps over 0.59%.',
+    body: 'Smooths small angle wobble on the aim stick. Ignores moves under 2% and fast jumps over 0.59%.',
     options: TURN_OPTS,
-    tip: 'Off or Light keeps tracking quick.'
-  },
-  leftLegacy: {
-    title: 'Legacy Presets',
-    body: 'Older presets from earlier Galaxy firmware. Legacy Modes (top group) change Grade, Window, Bypass, and Polar Stability. Legacy Filter Combos (bottom group) leave your Grade alone.',
-    options: LEGACY_OPTS,
-    tip: 'Pick Legacy F: True Raw for completely unfiltered stick output.'
-  },
-  rightLegacy: {
-    title: 'Legacy Presets',
-    body: 'Older presets from earlier Galaxy firmware. Legacy Modes (top group) change Grade, Window, Bypass, and Polar Stability. Legacy Filter Combos (bottom group) leave your Grade alone.',
-    options: LEGACY_OPTS,
-    tip: 'Pick Legacy F: True Raw for completely unfiltered aim output.'
+    tip: 'Off or Light keeps micro-tracking quick.'
   },
   labTrigger: {
     title: 'Trigger Mode',
-    body: 'Pick whether the 512-frame recording starts right away or waits until you move a stick.',
+    body: 'Sets whether the 512-frame recording starts right away or waits for a stick push.',
     options: TRIGGER_OPTS
   },
   labStride: {
     title: 'Capture Stride',
-    body: 'Every recording stores 512 points total. Keeping every batch gives maximum zoom on fast flicks; skipping batches records for longer.',
+    body: 'Every clip holds 512 points total. Smaller stride zooms in on fast flicks; larger stride records longer.',
     options: STRIDE_OPTS,
-    tip: 'Stride 1 for flicks and latency. Stride 16 to 32 for slow stick sweeps.'
+    tip: 'Use 1 for flicks and latency, 16 to 32 for slow stick circles.'
   },
   labHistory: {
     title: 'Session Recordings',
-    body: 'Switch between 512-frame clips recorded in this session so you can compare them or export CSVs.',
-    tip: 'Clips clear when you reload or disconnect.'
+    body: 'Switch between 512-frame clips saved during this session so you can compare them or export CSV files.',
+    tip: 'Clips clear when you reload or unplug.'
   },
   autoKind: {
     title: 'Test Item',
-    body: 'Runs a guided movement check that temporarily swaps settings in RAM and prints a side-by-side comparison.',
+    body: 'Runs a guided test that swaps settings temporarily in RAM and prints the results side by side.',
     options: AUTO_KIND_OPTS
   },
   autoSide: {
     title: 'Stick',
-    body: 'Pick which stick to test: Left (movement/steering) or Right (camera/aim).'
+    body: 'Which stick to test: Left (movement/steering) or Right (camera/aim).'
   },
   autoReps: {
     title: 'Runs per Level',
-    body: 'How many tries you do for each setting.',
+    body: 'How many tries you run for each setting.',
     options: {
-      '1': '1 attempt per setting.',
-      '3': '3 attempts per setting, keeping the middle value to filter out bad reps.'
+      '1': '1 try per setting.',
+      '3': '3 tries per setting and keeps the middle score so one bad pull doesn’t skew it.'
     }
   },
   shortcutKey: {
     title: 'Controller Shortcut',
-    body: 'Hold this combo for 0.8s to open your webpage through the Windows launcher app.',
+    body: 'Hold this combo for 0.8 s to open your webpage with the Windows launcher app.',
     options: SHORTCUT_KEY_OPTS,
-    tip: 'Only applies to the local Windows launcher (turned off on this static site).'
+    tip: 'Needs the local Windows launcher. Off on this static mirror.'
   },
   shortcutPad: {
     title: 'XInput Controller Slot',
-    body: 'Which Windows player number (1 to 4) triggers the shortcut.',
+    body: 'Which Windows player slot (1 to 4) listens for the shortcut.',
     options: {
       '1': 'Player 1.',
       '2': 'Player 2.',
@@ -233,42 +207,42 @@ const TIP_BY_ID = {
   },
   mappingFirst: {
     title: 'Primary Output',
-    body: 'What button your PC sees when you press this physical button.',
-    tip: 'Set both Primary and Secondary to None to disable the button.'
+    body: 'The main button your PC sees when you press this physical button.',
+    tip: 'Set both Primary and Secondary to None to turn the button off.'
   },
   mappingSecond: {
     title: 'Secondary Output',
-    body: 'Presses a second controller button at the same time (like A + RB). Leave at None for a normal single button.'
+    body: 'Fires a second button at the same time (like A + RB). Leave at None for a normal single button.'
   },
   oversamplingToggle: {
     title: 'Oversampling',
-    body: 'Averages multiple sensor reads per update to steady the stick. Quick back-and-forth flips can feel a bit slower when on.'
+    body: 'Averages several sensor reads per update to calm the stick down. Fast back-and-forth flips can feel a bit slower.'
   },
   antiJitterToggle: {
     title: 'Anti-Jitter',
-    body: 'Cuts tiny sensor flicker on resting or slowly moving sticks. Needs firmware that supports it.'
+    body: 'Cuts tiny sensor flicker at rest or slow speeds. Needs firmware that supports it.'
   },
   usbRateLabel: {
     title: 'USB Polling Rate',
-    body: 'How often the controller sends updates to your PC over USB. 250 Hz = every 4 ms, 1000 Hz = 1 ms, 2000 Hz = 0.5 ms, 8000 Hz = 0.125 ms.',
-    tip: '2000 Hz is plenty for most setups. Only try 4000–8000 Hz if your PC drops zero packets.'
+    body: 'How often the controller reports to your PC over USB (250 Hz = 4 ms, 1000 Hz = 1 ms, 2000 Hz = 0.5 ms, 8000 Hz = 0.125 ms).',
+    tip: '2000 Hz is plenty for most PCs. Only use 4000–8000 Hz if you don’t drop packets.'
   },
   stickStep: {
     title: 'Step (Output Hysteresis)',
-    body: 'Shared shake filter for both sticks. 1 turns it off; higher numbers ignore bigger tiny wobbles before sending an update.'
+    body: 'Shake filter shared by both sticks. 1 turns it off. Higher numbers ignore bigger wobbles before sending a change.'
   }
 };
 
 const BOUND_TIP = {
   title: 'Boundary Shape',
-  body: 'Controls what happens when you push diagonally all the way into the plastic shell corner.',
+  body: 'Controls what happens when you push diagonally into the corner of the shell.',
   options: BOUND_OPTS,
-  tip: 'In Rocket League, 1.45+ sens already hits full diagonal pitch/yaw on Circle.'
+  tip: 'In Rocket League, 1.45+ sens already hits full diagonal pitch and yaw on Circle.'
 };
 
 const DIRECTION_TIP = {
   title: 'Stick Direction',
-  body: 'Lets a button act like pushing a stick full tilt in one direction.',
+  body: 'Makes a button act like pushing a stick all the way in one direction.',
   options: {
     '1': 'Left Stick full left.',
     '2': 'Left Stick full right.',
@@ -282,8 +256,42 @@ const DIRECTION_TIP = {
 };
 
 const LEGEND_KEY_TIP = {
-  title: 'Button Mapping Choices',
-  body: 'Raw Output keeps the factory button. Pick another button to swap it, pick a Keyboard key (multiple buttons can fire at once), or pick Disabled to turn it off.'
+  title: 'Legend Native Mapping (0.29.4)',
+  body: 'Standard buttons support gamepad remaps, dual-key combos, keyboard keys, and 1–30/s Turbo. Extra buttons (M1, M2, LM, RM, LK, RK) take a single key or a macro up to 20 steps.',
+  tip: 'If legacy U2 mappings are present, writes pause until you power-cycle and reload.'
+};
+
+const LEGEND_PROFILE_TIP = {
+  title: 'Factory Profile Slot (1–4)',
+  body: 'Switches which onboard profile you are viewing or editing. Needs stock ZDU01, LC6, LC7, or L94 firmware to switch from the webpage.',
+  tip: 'On older bridges, switch profiles on the controller and click Reload.'
+};
+
+const LEGEND_TURBO_TIP = {
+  title: 'Turbo Mode (1–30/sec)',
+  body: 'Off sends one normal press. Semi-Auto repeats while you hold the button. Full-Auto keeps repeating automatically. Speed goes from 1 to 30 presses per second.'
+};
+
+const LEGEND_MACRO_TRIGGER_TIP = {
+  title: 'Macro Trigger Mode',
+  body: 'Hold runs the macro while the button is pressed. Tap / Toggle starts it on one press and stops or finishes depending on Loop.'
+};
+
+const LEGEND_TRIGGERS_TIP = {
+  title: 'Legend Trigger Deadzone (0.29.4)',
+  body: 'Start ignores light pulls; End hits 100% sooner. Start + End must stay below 100%. Edits apply live when unlocked and save to your boot profile ~0.45 s after you pause.',
+  tip: 'Empty profiles default to 7% when unlocked because micro-switch triggers can trigger on their own below 7%.'
+};
+
+const LEGEND_CAL_TIP = {
+  title: 'Legend 3-Press Calibration',
+  body: 'Measures rest position and 3 full pulls without changing stick calibration. Keeps start deadzone at 7% minimum so micro-switch triggers don’t self-fire.',
+  tip: 'Upstream’s text says end deadzone, while the code clamps start deadzone.'
+};
+
+const STOCK_KEYS_TIP = {
+  title: 'Factory Button Mapping',
+  body: 'Shows up for stock Ultimate Legend (ZDU01) controllers. Lets you remap buttons, combos, Turbo, and 20-step macros without installing custom firmware.'
 };
 
 const SECTION_TIPS = [
@@ -291,84 +299,124 @@ const SECTION_TIPS = [
     selector: '.grade-title',
     tip: {
       title: 'ADC Hysteresis Grade',
-      body: 'How hard the raw sensor resists tiny wobbles before reversing direction. On 0.11+ firmware (including 0.29.3): A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (off). Older 0.6–0.10 firmware used D = 1.00 and E = 0.50.',
-      tip: 'Pick E or F if you want minimal resistance.'
+      body: 'How much tiny wobble the raw sensor ignores before changing direction. On 0.11+ firmware (incl. 0.29.3 and 0.29.4): A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (off). Older 0.6–0.10 used D = 1.00 and E = 0.50.',
+      tip: 'Use E or F for minimal resistance.'
     }
   },
   {
     selector: '#tuneRates > summary',
     tip: {
       title: 'Sampling & Polling Rates',
-      body: 'Sampling Rate (kHz) is how fast the controller reads its own sticks. Polling Rate (Hz) is how fast it reports to your PC over USB.',
-      tip: '64 kHz sampling with 2000 Hz USB polling keeps smoothing delay under 0.5 ms.'
+      body: 'Sampling Rate (kHz) is how fast the controller reads the sticks. Polling Rate (Hz) is how often it reports to your PC over USB.',
+      tip: '64 kHz sampling with 2000 Hz polling keeps smoothing delay under 0.5 ms.'
     }
   },
   {
-    selector: '#u2Presets > summary',
+    selector: '#leftWindowRange, #rightWindowRange',
     tip: {
-      title: 'Dual-Stick Performance Mode',
-      body: 'Changes Smoothing Window and Flick Bypass on both sticks at once and bumps sampling rate to at least 64 kHz.',
-      tip: 'Raw Direct Output sets Window to 1 (no averaging).'
+      title: 'Smoothing Window Slider',
+      body: 'Sets how many stick reads in a row get averaged (1 = off, 32 = smoothest). Higher sampling rates cut the millisecond delay.',
+      tip: '16 scans = 2.0 ms @ 8 kHz, 0.25 ms @ 64 kHz, 0.125 ms @ 128 kHz.'
+    }
+  },
+  {
+    selector: '#leftThresholdRange, #rightThresholdRange',
+    tip: {
+      title: 'Flick Bypass Threshold Slider',
+      body: 'The left half of the track zooms in on 0–64 so common values are easier to pick. The right half covers 64–1024. Drag all the way left (0) to turn bypass off.',
+      tip: 'Waits for 2 fast jumps in a row so stray noise won’t turn smoothing off.'
     }
   },
   {
     selector: '.axis-flips',
     tip: {
       title: 'Axis Flip',
-      body: 'Inverts left/right (X) or up/down (Y) in hardware, useful if a game has no invert toggle.'
+      body: 'Flips left/right (X) or up/down (Y) in hardware. Handy if a game lacks an invert option.'
     }
   },
   {
     selector: '#leftMode',
     tip: {
       title: 'Quick Presets (A–F)',
-      body: 'Each button sets Grade, Window, Flick Bypass, Radial, and Angular Stability together. D: Tracking is the only A–F preset with zero polar filtering. F: Rapid Snap still turns on Medium (250 µs) Radial and Angular Stability.',
-      tip: 'Open Expert Mode to change each knob yourself.'
+      body: 'Sets Grade, Window, Flick Bypass, Radial, and Angular at once. D: Tracking is the only A–F button with both polar filters off. F: Rapid Snap still turns on Medium (250 µs) Radial and Angular.',
+      tip: 'Open Expert Mode to adjust each knob on its own.'
     }
   },
   {
     selector: '#rightMode',
     tip: {
       title: 'Quick Presets (A–F)',
-      body: 'Each button sets Grade, Window, Flick Bypass, Radial, and Angular Stability together. D: Tracking is the only A–F preset with zero polar filtering. F: Rapid Snap still turns on Medium (250 µs) Radial and Angular Stability.',
-      tip: 'For pure unfiltered output: Grade F, Window 1, Radial Off, Angular Off.'
+      body: 'Sets Grade, Window, Flick Bypass, Radial, and Angular at once. D: Tracking is the only A–F button with both polar filters off. F: Rapid Snap still turns on Medium (250 µs) Radial and Angular.',
+      tip: 'For pure raw output: Grade F, Window 1, Radial Off, Angular Off.'
     }
+  },
+  {
+    selector: '#legendStockKeys',
+    tip: STOCK_KEYS_TIP
+  },
+  {
+    selector: '#legendKeys .lno-head h2',
+    tip: LEGEND_KEY_TIP
+  },
+  {
+    selector: '#legendKeys .lno-tools label',
+    tip: LEGEND_PROFILE_TIP
+  },
+  {
+    selector: '#legendKeys .lno-turbo [data-el="turboMode"] > span',
+    tip: LEGEND_TURBO_TIP
+  },
+  {
+    selector: '#legendKeys [data-el="directTrigger"]',
+    tip: LEGEND_MACRO_TRIGGER_TIP
+  },
+  {
+    selector: '#legendKeys [data-el="macroTrigger"]',
+    tip: LEGEND_MACRO_TRIGGER_TIP
+  },
+  {
+    selector: '#legendTriggers .tune-row h2',
+    tip: LEGEND_TRIGGERS_TIP
+  },
+  {
+    selector: '#triggerCalibration [data-trigger-note]',
+    tip: LEGEND_CAL_TIP
   }
 ];
 
 const RESPONSE_FIELD_TIPS = {
   '0': {
     title: 'Inner Deadzone',
-    body: 'Ignores tiny movement near center to hide stick drift. Range 0–99%.',
-    tip: 'Leave at 0% if the game already has a deadzone slider so they do not stack.'
+    body: 'Ignores tiny movement near center to hide drift (0–99%).',
+    tip: 'Leave at 0% if your game already has a deadzone slider so they don’t stack.'
   },
   '1': {
     title: 'Outer Deadzone',
-    body: 'Hits 100% output before the stick touches the shell edge. Range 0–99%.',
-    tip: 'Leave at 0% unless you want shorter stick throw.'
+    body: 'Hits 100% output before the stick reaches the shell edge (0–99%).',
+    tip: 'Leave at 0% unless you want a shorter stick throw.'
   },
   '2': {
     title: 'Anti-Deadzone',
-    body: 'Jumps stick output outward from center to counter a forced in-game deadzone. Range 0–99%.',
-    tip: 'Leave at 0% unless a game has a big deadzone you cannot lower.'
+    body: 'Pushes output outward from center to counter a forced in-game deadzone (0–99%).',
+    tip: 'Leave at 0% unless a game has a deadzone you can’t lower.'
   },
   '3': {
     title: 'X Sensitivity',
-    body: 'Scales left/right speed (0–200%). 100% is normal unchanged speed.'
+    body: 'Scales left/right speed (0–200%). 100% is normal.'
   },
   '4': {
     title: 'Y Sensitivity',
-    body: 'Scales up/down speed (0–200%). 100% is normal unchanged speed.'
+    body: 'Scales up/down speed (0–200%). 100% is normal.'
   },
   '5': {
     title: 'Squareness Blend',
-    body: 'Only does anything when Boundary Shape is set to Circle-to-Square. Higher pulls diagonals closer to a square corner (0–100%).',
-    tip: 'Useful in Rocket League below 1.35 sens. Above 1.45, stick with Circle.'
+    body: 'Only active when Boundary Shape is Circle-to-Square. Higher pulls diagonals closer to a square corner (0–100%).',
+    tip: 'Handy in Rocket League under 1.35 sens. Above 1.45, stick with Circle.'
   },
   '6': {
     title: 'Axial Snap',
-    body: 'Pulls nearly horizontal or vertical pushes onto exact 0°/90° lines (0–40%).',
-    tip: 'Keep at 0% for FPS, Racing, and Rocket League so diagonals never feel stuck.'
+    body: 'Pulls nearly straight pushes onto exact 0°/90° lines (0–40%).',
+    tip: 'Leave at 0% for FPS, Racing, and Rocket League so diagonals don’t stick.'
   }
 };
 
@@ -523,6 +571,18 @@ function attachToHost(host, tip, targetSelect, key) {
     host.insertBefore(wrap, sel);
     return;
   }
+  // Never nest a button inside another button (#legendStockKeys); place beside it.
+  if (host.tagName === 'BUTTON') {
+    if (host.parentElement?.querySelector('.ht-btn[data-ht-key="' + CSS.escape(key) + '"]')) return;
+    host.after(badge);
+    return;
+  }
+  // For select triggers inside a label, append after the select so layout stays neat.
+  if (host.tagName === 'SELECT') {
+    if (host.parentElement?.querySelector('.ht-btn[data-ht-key="' + CSS.escape(key) + '"]')) return;
+    host.after(badge);
+    return;
+  }
   const inlineTitle = host.matches('.grade-title') ? host.querySelector(':scope > strong')
     : host.matches('#tuneRates > summary') ? host.querySelector('#tuneRateTitle')
     : null;
@@ -581,17 +641,6 @@ function decorate() {
     const tip = RESPONSE_FIELD_TIPS[field.dataset.field];
     const label = field.querySelector('label');
     if (tip && label) attachToHost(label, tip, null, 'resp-' + field.dataset.field);
-  }
-
-  const legendGridHeading = document.querySelector('#legendKeys .lgTop h2');
-  if (legendGridHeading) attachToHost(legendGridHeading, LEGEND_KEY_TIP, null, 'legendKeys');
-  for (const sel of document.querySelectorAll('#legendKeys select[data-key]')) {
-    for (const opt of sel.options) {
-      if (opt.title) continue;
-      if (opt.textContent === 'Raw Output') opt.title = 'Keeps the factory button.';
-      else if (opt.textContent === 'Disabled') opt.title = 'Sends nothing when pressed.';
-      else if (opt.textContent.startsWith('Keyboard · ')) opt.title = 'Sends this keyboard key while held.';
-    }
   }
 
   for (const { selector, tip } of SECTION_TIPS) {

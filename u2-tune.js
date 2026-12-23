@@ -1,4 +1,6 @@
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, RATES, ratesFor, BANDS, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, USB_RATES, sameSettings, validSettings, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js';
+import { bindStickSliders, expertControls, rateControls, stickModesPanel } from './stick-controls.js';
+import { liveSync } from './live-sync.js';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, BANDS, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, USB_RATES, sameSettings, validSettings, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js';
 import { decodeTrace06 } from './lab-trace.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency } from './u2-lab07.js';
@@ -8,36 +10,15 @@ import { readTriggers } from './u2-triggers.js';
 import { mountProfiles, readProfiles, changeProfile } from './u2-profiles.js';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
-const presets=[
-  {name:'Raw Direct Output',window:1,threshold:8},
-  {name:'Balanced',window:8,threshold:32},
-  {name:'Precision',window:32,threshold:32}
-];
 // The board stores these five values per stick. Style letters are UI shortcuts.
 // Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.
 const stickModes = [
-  {name:'A: Steady', left:'Straight pushes · Polar Strong', right:'Damp jitter · Polar Strong', grade:'D', Window:32, Threshold:64, Radial:3, Turn:3},
-  {name:'B: Precision', left:'Small steps · R Strong / T Med', right:'Fine aim · R Strong / T Med', grade:'E', Window:32, Threshold:48, Radial:3, Turn:2},
-  {name:'C: Balanced', left:'Daily move · Polar Light', right:'Daily aim · Polar Light', grade:'E', Window:32, Threshold:40, Radial:1, Turn:1},
-  {name:'D: Tracking', left:'Fluid strafing · Polar Off', right:'Smooth tracking · Polar Off', grade:'F', Window:32, Threshold:32, Radial:0, Turn:0},
-  {name:'E: Agile', left:'Quick reversals · R Med / T Light', right:'Target swaps · R Med / T Light', grade:'D', Window:16, Threshold:32, Radial:2, Turn:1},
-  {name:'F: Rapid Snap', left:'Snap stops · Polar Med (250 µs)', right:'Fast flicks · Polar Med (250 µs)', grade:'F', Window:16, Threshold:24, Radial:2, Turn:2}
-];
-// D has the same settings in both generations.
-const previousModes = [
-  {name:'Legacy A: Steady', grade:'A', Window:32, Threshold:64, Radial:3, Turn:2},
-  {name:'Legacy B: Precision', grade:'B', Window:32, Threshold:48, Radial:2, Turn:1},
-  {name:'Legacy C: Balanced', grade:'C', Window:16, Threshold:32, Radial:1, Turn:1},
-  {name:'Legacy E: Agile', grade:'E', Window:4, Threshold:16, Radial:0, Turn:0},
-  {name:'Legacy F: True Raw', grade:'F', Window:1, Threshold:8, Radial:0, Turn:0}
-];
-const legacyFilters = [
-  {name:'Direct 1-Scan', Window:1, Threshold:8},
-  {name:'Responsive', Window:4, Threshold:16},
-  {name:'Balanced', Window:8, Threshold:32},
-  {name:'Snap Stop', Window:4, Threshold:12},
-  {name:'Tracking', leftName:'Strafing', Window:16, Threshold:24, Radial:1},
-  {name:'Precision', Window:32, Threshold:32, Radial:1, Turn:1}
+  {name:'A Steady', left:'Straight pushes · Polar Strong', right:'Damp jitter · Polar Strong', grade:'D', Window:32, Threshold:64, Radial:3, Turn:3},
+  {name:'B Precision', left:'Small steps · R Strong / T Med', right:'Fine aim · R Strong / T Med', grade:'E', Window:32, Threshold:48, Radial:3, Turn:2},
+  {name:'C Balanced', left:'Daily move · Polar Light', right:'Daily aim · Polar Light', grade:'E', Window:32, Threshold:40, Radial:1, Turn:1},
+  {name:'D Tracking', left:'Fluid strafing · Polar Off', right:'Smooth tracking · Polar Off', grade:'F', Window:32, Threshold:32, Radial:0, Turn:0},
+  {name:'E Agile', left:'Quick reversals · R Med / T Light', right:'Target swaps · R Med / T Light', grade:'D', Window:16, Threshold:32, Radial:2, Turn:1},
+  {name:'F Rapid Snap', left:'Snap stops · Polar Med (250 µs)', right:'Fast flicks · Polar Med (250 µs)', grade:'F', Window:16, Threshold:24, Radial:2, Turn:2}
 ];
 const filterFields = ['Window','Threshold','Radial','Turn'];
 const stickFields = ['', ...filterFields, 'Step', 'Snap'];
@@ -46,16 +27,16 @@ const stepChoices = new Map([
 ]);
 
 function stickSettings(config, side, mode) {
-  const settings = {[side]:mode.grade ?? config[side]};
+  const settings = {[side]:mode.grade};
   for (const field of filterFields) {
     const key = side + field;
-    if (Object.hasOwn(config, key)) settings[key] = mode[field] ?? DEFAULTS18[key];
+    if (Object.hasOwn(config, key)) settings[key] = mode[field];
   }
   return settings;
 }
 
-function matchingMode(config, side, modes) {
-  return modes.find(mode => {
+function matchingMode(config, side) {
+  return stickModes.find(mode => {
     const settings = stickSettings(config, side, mode);
     return Object.keys(settings).every(key => config[key] === settings[key]);
   });
@@ -71,33 +52,14 @@ export const isBoard=d=>filters.some(f=>d.vendorId===f.vendorId && d.productId==
 const supports07=d=>d.collections.some(c=>c.usagePage===0xff40&&c.usage===4&&
   [5,6,7,8,9].every(id=>c.featureReports?.some(r=>r.reportId===id)));
 const metrics=['Stick Sampling Rate','Updates per Second','Actual USB Polling Rate','Processing Time','Peak Time','Controller Internal Time'];
-const rateOptions=ratesFor(16,true).map(r=>'<button data-khz="'+r+'" aria-pressed="false">'+r+'<small> kHz</small></button>').join('');
-function stability(side,field,label,hint) {
-  const id=side+field;
-  return `<div>
-    <label for="${id}">${label}</label>
-    <select id="${id}" aria-label="${names[side]} ${label}" aria-describedby="${id}Hint">
-      <option value="0">Off</option><option value="1">Light</option>
-      <option value="2">Medium</option><option value="3">Strong</option>
-    </select>
-    <small id="${id}Hint">${hint}</small>
-  </div>`;
-}
 
 function editor(side) {
   const snapHint = side === 'left'
     ? 'Reduces character bounce-back after release.'
     : 'Reduces reticle bounce-back after release.';
   return `<section class="tune-side">
-    <div class="tune-row"><h3>${names[side]}</h3><span id="${side}Mode" role="status"></span></div>
-    <div class="tune-choices stick-modes" role="group" aria-label="${names[side]} feel presets">
-      ${stickModes.map((mode,i) =>
-        `<button data-stick-mode="${i}" data-side="${side}" aria-pressed="false">
-          ${mode.name}<small>${mode[side]}</small>
-        </button>`
-      ).join('')}
-    </div>
-    <small class="stick-mode-note">D: Tracking is the only A–F button with zero polar filtering (Radial Off, Angular Off). F: Rapid Snap still uses Medium (250 µs) Radial &amp; Angular Stability. Pick Legacy F: True Raw for unfiltered output.</small>
+    ${stickModesPanel(side, names[side], stickModes)}
+    <small class="stick-mode-note">D Tracking is the only A–F button with zero polar filtering (Radial Off, Angular Off). F Rapid Snap uses Medium (250 µs) Radial &amp; Angular Stability.</small>
     <div class="tune-inputs motion09" hidden>
       <div>
         <label for="${side}StepChoice">Step (Output Hysteresis)</label>
@@ -119,73 +81,16 @@ function editor(side) {
         <small id="${side}SnapHint">${snapHint} Too strong slows direction reversals.</small>
       </div>
     </div>
-    <details class="stick-fine" id="${side}Fine">
-    <summary aria-label="${names[side]} Expert Mode">Expert Mode<span class="tune-invalid"> · Check values</span></summary>
-    <div class="tune-row grade-title"><strong>ADC Hysteresis Grade</strong><span id="${side}Actual"></span></div>
-    <div class="tune-choices" role="group" aria-label="${names[side]} ADC Hysteresis Grade" aria-describedby="${side}GradeHint">
-      ${Object.keys(BANDS).map(grade =>
-        `<button data-u2side="${side}" data-grade="${grade}" aria-pressed="false">${grade}</button>`
-      ).join('')}
-    </div>
-    <div class="tune-scale" id="${side}GradeHint">
-      <span>A: 4.00 sticky</span><span>D: 0.50 smooth · E: 0.25 smooth · F: 0.00 off</span>
-    </div>
-    <div class="tune-inputs">
-      <div>
-        <label for="${side}Window">Smoothing Window</label>
-        <select id="${side}Window" aria-describedby="${side}WindowHint">
-          ${RATES.map(n => `<option>${n}</option>`).join('')}
-        </select>
-        <small id="${side}WindowHint">Higher is smoother; 1 disables averaging. Window time depends on Sampling Rate (16 scans = 2.0 ms at 8 kHz, 0.25 ms at 64 kHz, 0.125 ms at 128 kHz).</small>
-      </div>
-      <div>
-        <label for="${side}Threshold">Flick Bypass Threshold</label>
-        <input id="${side}Threshold" aria-describedby="${side}ThresholdHint" type="number" min="0" max="1024" step="1" inputmode="numeric">
-        <small id="${side}ThresholdHint">Skips smoothing after 2 fast jumps in a row (ignores single spikes). Range 4–1024; 0 turns bypass off.</small>
-      </div>
-    </div>
-    <div class="tune-inputs polar18" hidden>
-      ${stability(side,'Radial','Radial Stability','Keeps magnitude steadier when circling; higher values slightly slow radial push/pull.')}
-      ${stability(side,'Turn','Angular Stability','Reduces drift on straight pushes; higher values slightly slow turning response.')}
-    </div>
-    <div class="tune-inputs legacy-filters">
-      <label for="${side}Legacy">Legacy Presets</label>
-      <select id="${side}Legacy" aria-label="${names[side]} Legacy Presets">
-        <option value="" selected disabled>Choose a preset</option>
-        <optgroup label="Legacy Modes">
-          ${previousModes.map(mode => `<option>${mode.name}</option>`).join('')}
-        </optgroup>
-        <optgroup label="Legacy Filter Combos">
-          ${legacyFilters.map((filter,i) =>
-            `<option value="${i}">${side==='left' && filter.leftName ? filter.leftName : filter.name}</option>`
-          ).join('')}
-        </optgroup>
-      </select>
-    </div>
-    </details>
+    ${expertControls(side, names[side])}
   </section>`;
 }
 const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
   '<div id="u2Lab07" hidden></div><div id="u2Base">'+
   '<div class="tune-pair" id="stickFeel">'+sides.map(editor).join('')+'</div>'+
-  '<details id="tuneRates"><summary><span id="tuneRateTitle">Sampling &amp; Polling Rates</span><span id="tuneRateSummary"></span></summary>'+
-  '<div class="rate-settings">'+
-  '<div class="tune-rate"><div class="tune-row"><h3>Stick Sampling Rate</h3><span id="tuneRateActive"></span></div>'+
-  '<div class="tune-choices" role="group" aria-label="Stick Sampling Rate">'+rateOptions+'</div>'+
-  '<p id="sampleNote">Higher rates read stick position more frequently.</p></div>'+
-  '<div class="tune-rate motion09" hidden><div class="tune-row"><h3>USB Polling Rate</h3><span id="usbActual"></span></div>'+
-  '<div class="tune-choices usbChoices" role="group" aria-label="USB Polling Rate">'+
-  USB_RATES.map(n=>'<button data-usb-hz="'+n+'" aria-pressed="false">'+n+' <small>Hz</small></button>').join('')+'</div>'+
-  '<p id="usbNote"></p></div>'+
-  '<details id="u2Presets" hidden><summary>Dual-Stick Performance Mode</summary>'+
-  '<p id="presetName"></p>'+
-  '<div class="tune-choices preset-choices">'+presets.map((p,i)=>'<button data-preset="'+i+'">'+p.name+'</button>').join('')+'</div>'+
-  '<p>Adjusts Smoothing Window and Flick Bypass Threshold on both sticks together (minimum 64 kHz sampling rate). Raw Direct Output uses a single reading, so fine moves may step.</p></details>'+
-  '</div></details>'+
+  rateControls()+
   '<div class="tune-row tune-footer"><strong id="tuneDraft"></strong><div class="tune-actions">'+
   '<button class="button button-ghost" id="tuneUndo">Undo Changes</button>'+
-  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button>'+
-  '<button class="button button-accent" id="tuneApply">Apply Settings</button></div></div>'+
+  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button></div></div>'+
   '</div><section class="tune-rate" id="u2Profiles" hidden></section><div id="u2Measure"></div>'+
   '<details id="tuneDetails"><summary>Live Telemetry</summary>'+
   '<div class="tune-metrics">'+metrics.map((m,i)=>'<div><span>'+m+'</span><strong id="tuneM'+i+'">—</strong></div>').join('')+'</div>'+
@@ -194,7 +99,8 @@ const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
 export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibrateSticks}) {
   root.innerHTML=layout;
   const el=id=>root.querySelector('#'+id);
-  const apply=el('tuneApply'),reset=el('tuneReset'),undo=el('tuneUndo');
+  const syncSliders = Object.fromEntries(sides.map(side => [side, bindStickSliders(el, side)]));
+  const reset=el('tuneReset'),undo=el('tuneUndo');
   let measuring=false;
   const measure=mountMeasure(el('u2Measure'), value=>{measuring=value;refresh();});
   const lab=mountLab07(el('u2Lab07'),el('u2Base'),el('u2Measure'),el('u2Profiles'),exclusive,runFactory);
@@ -222,7 +128,10 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
 
   // F6 and F10 share a revision. Apply one snapshot at a time and compare the
   // latest inputs again after each acknowledgement, including edits made mid-write.
-  function edited() {
+  const legacyFeel = liveSync(() => {
+    if (session && !session.profiles && active && !sameSettings(draft, active.config)) commit(false);
+  }, () => !!(session?.job || session?.write || measuring));
+  function edited(typing = false) {
     const s=session;
     if (isReadOnlyLocked()) {
       guardWrite();
@@ -241,6 +150,8 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       s.edits.deadline=performance.now()+saveDelay;
       s.failure=s.notice='';
       schedule(s,70);
+    } else if (s && active) {
+      legacyFeel.schedule(typing === true ? 240 : 45, typing === true);
     }
     refresh();
   }
@@ -388,16 +299,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     fillFilters(side);
     edited();
   }
-  for (const b of all('[data-preset]')) b.onclick=()=>{
-    const preset=presets[+b.dataset.preset];
-    draft.rate=Math.max(64,draft.rate);
-    for (const side of sides) {
-      draft[side+'Window']=preset.window;
-      draft[side+'Threshold']=preset.threshold;
-      fillFilters(side);
-    }
-    edited();
-  };
   for (const button of all('[data-stick-mode]')) button.onclick=()=>{
     const {side, stickMode} = button.dataset;
     chooseMode(side,stickModes[stickMode]);
@@ -452,7 +353,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     for (const b of all('[data-u2side]')) b.setAttribute('aria-pressed',String(!!active && b.dataset.grade===draft[b.dataset.u2side]));
     for (const side of sides) {
       const w=side+'Window',t=side+'Threshold';
-      const selected = active && (matchingMode(draft,side,stickModes) || matchingMode(draft,side,previousModes));
+      const selected = active && matchingMode(draft,side);
       const dirty = active && stickFields.some(field=>draft[side+field]!==active.config[side+field]);
       const label = selected?.name ?? 'Custom';
       el(side+'Mode').textContent = active ? (dirty ? 'Selected · ' : 'Current · ') + label : '';
@@ -480,28 +381,17 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       const gradeChanged=v && (draft[side]!==v[side] || draft.rate!==v.rate || draft[w]!==v[w]);
       el(side+'Actual').textContent=v ? (gradeChanged?'Selected ':'Current ')+'Grade '+draft[side]+(tracking?' · Micro-tracking':'') : '';
       el(t).setAttribute('aria-invalid',String(!validSettings({...DEFAULTS,[t]:draft[t]})));
+      syncSliders[side]();
     }
     for(const node of all('#u2Base select,#u2Base input,[data-khz],[data-u2side]')) node.disabled=!active||busy||measuring;
     const changed=!sameSettings(draft,active?.config||DEFAULTS);
-    apply.disabled=!active || busy || measuring || !changed || !valid;
     const previous=edits || session?.previous;
-    apply.hidden=!!session?.profiles;
     undo.disabled=busy || measuring || !active || sameSettings(draft,previous?.config || active.config);
     reset.disabled=busy || measuring || !active;
     el('tuneDraft').textContent=!valid?(extended?'Step must be 1–255; Flick Bypass Threshold must be 0 or 4–1024':'Flick Bypass Threshold must be 0 or 4–1024'):session?.write?'Applying…':
-      !active || session?.profiles?'':changed?'Unsaved changes':isReadOnlyLocked()?'Synced (Read-Only)':'Synced';
+      !active || session?.profiles?'':changed?'Syncing…':isReadOnlyLocked()?'Synced (Read-Only)':'Synced';
     el('tuneDraft').classList.toggle('tune-invalid',!valid);
     el('tuneDetails').hidden=!active;
-    el('u2Presets').hidden=!active||version<15;
-    if (active && version>=15) {
-      const selected=presets.findIndex(p=>draft.rate>=64 && sides.every(side=>
-        draft[side+'Window']===p.window && draft[side+'Threshold']===p.threshold));
-      el('presetName').textContent=(changed?'Selected · ':'Current · ')+(presets[selected]?.name??'Custom');
-      for (const b of all('[data-preset]')) {
-        b.disabled=busy||measuring;
-        b.setAttribute('aria-pressed',String(+b.dataset.preset===selected));
-      }
-    }
     const text=session?.failure ? 'Save failed · '+session.failure :
       invalid ? (!valid?'Check Stick Feel values':input.error?'Check deadzone and curve':'Check profile name') :
       input?.composing ? 'Typing profile name…' : session?.action ? 'Switching profile…' :
@@ -518,7 +408,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   for(const side of sides) {
     const w=el(side+'Window'),t=el(side+'Threshold');
     const step=el(side+'Step'),snap=el(side+'Snap');
-    const choice=el(side+'StepChoice'), legacy=el(side+'Legacy');
+    const choice=el(side+'StepChoice');
     choice.onchange=()=>{
       if (choice.value==='custom') {
         step.hidden=false;
@@ -530,16 +420,11 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       }
       edited();
     };
-    legacy.onchange=()=>{
-      const mode=legacyFilters[legacy.value] ?? previousModes.find(item=>item.name===legacy.value);
-      chooseMode(side,mode);
-      legacy.value='';
-    };
-    step.oninput=()=>{draft[step.id]=step.valueAsNumber;edited();};
+    step.oninput=()=>{draft[step.id]=step.valueAsNumber;edited(true);};
     for (const select of [snap,el(side+'Radial'),el(side+'Turn')])
       select.onchange=()=>{draft[select.id]=+select.value;edited();};
     w.onchange=()=>{draft[w.id]=+w.value;edited();};
-    t.oninput=()=>{draft[t.id]=t.valueAsNumber;edited();};
+    t.oninput=()=>{draft[t.id]=t.valueAsNumber;edited(true);};
   }
   function replaceTune(config) {
     draft={...config};
@@ -558,6 +443,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   async function stop(reason) {
     const old=session;
     if (!old) return;
+    legacyFeel.reset();
     session=null;
     clearTimeout(old.timer);
     clearTimeout(old.saveTimer);
@@ -569,8 +455,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     measure.reset();
     showStats(null);
     el('tuneDetails').open=false;
-    el('tuneRates').open=false;
-    el('u2Presets').open=false;
+    el('tuneRates').open=true;
     for (const side of sides) el(side+'Fine').open=false;
     refresh(true);
     if (old.job?.auto) reason='Auto-test interrupted. Reconnect and verify settings.';
@@ -852,10 +737,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     message('Applying…');
     poll(s);
   }
-  apply.onclick=()=>{
-    if (!guardWrite()) return;
-    commit(false);
-  };
   reset.onclick=()=>{
     if (!confirmDestructive('Restore default Stick Feel settings on the controller?')) return;
     commit(true);
@@ -864,6 +745,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     if (isReadOnlyLocked() && session) {
       clearTimeout(session.saveTimer);
       session.saveTimer=null;
+      legacyFeel.reset();
       if (session.edits || session.action || session.write) {
         session.edits=null;
         session.action=null;
@@ -891,6 +773,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   refresh(true);
   return {
     open, stop, firmwareLabel,
+    async drain() {
+      const s=session;
+      if(!s || s.profiles)return;
+      await legacyFeel.drain();
+      while(s===session && s.write)await new Promise(r=>setTimeout(r,25));
+    },
     get buttonTrace() {
       if (!session?.trace || performance.now()-session.traceAt>500) return null;
       return session.trace;

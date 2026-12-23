@@ -59,13 +59,16 @@ export function keyboardVersion(code) {
   return [20,21,22,23,24,25,26,27,28,29].includes(code) ? '0.' + code : null;
 }
 
-// ZDU01 identifies itself in the GET report. Its SET commands still use LM7.
+// Keep the raw ID for readback checks. L94 has the same capabilities as LC7 RC3.
+export const LEGEND_DRIVER_VERSION = '0.29.4';
+const LEGEND_TAG_0294 = 'L94';
+export const legendBridgeFamily = tag => tag === LEGEND_TAG_0294 ? 'LC7' : tag;
 export function legendFirmwareVersion(report) {
   const tag = String.fromCharCode(report.getUint8(29), report.getUint8(30), report.getUint8(31));
+  if (tag === LEGEND_TAG_0294) return '0.29.4';
   if (tag === 'LZ1') return '0.29.2-L1';
   if (tag === 'L92') return '0.29.2';
-  if (tag === 'LC1' || tag === 'LC3' || tag === 'LC4') return '0.29.3';
-  if (tag === 'LMA') return '0.29.3';
+  if (['LC1', 'LC3', 'LC4', 'LC5', 'LC6', 'LC7', 'LMA'].includes(tag)) return '0.29.3';
   if (tag === 'LM9') return '0.29';
   if (tag === 'LM7') return '0.28';
   return null;

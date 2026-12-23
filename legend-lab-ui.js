@@ -103,7 +103,6 @@ const layout=`
       <div class="tune-actions">
         <button id="labFactoryDiscard" class="button button-ghost">Discard Draft</button>
         <button id="labFactoryRestore" class="button button-outline" hidden>Restore Pre-Apply Calibration</button>
-        <button id="labFactoryApply" class="button button-accent">Apply Factory Calibration</button>
       </div>
     </div>
   </section>
@@ -141,7 +140,6 @@ const layout=`
         <button class="button button-ghost" id="labUndo">Undo Changes</button>
         <button class="button button-outline" id="labRestore" hidden>Load Connect-Time Calibration</button>
         <button class="button button-outline" id="labReset">Reset Calibration</button>
-        <button class="button button-accent" id="labApply">Apply Calibration</button>
       </div>
     </div>
   </section>
@@ -253,6 +251,7 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
   const group=q=>[...root.querySelectorAll(q)];
   const bits=group('[data-lab-bit]'), plots=group('[data-lab-axis]');
   let tab=0, stage=0, axis=0, profile, tune, draft, busy, tuneDirty, last, operation, noteTab=0;
+  let canWriteShape=false;
   let steps, stages, endpointCapture, quick, slots, link;
   let factory=null, priorShape=null;
   const factoryPending=()=>!!factory && !factory.applied;
@@ -500,17 +499,16 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
     el('Changes').classList.toggle('lab-dirty',changed||pendingRim());
     el('Record').disabled=lock||!ok||tuneDirty;
     el('Start').disabled=el('Record').disabled||needsEndpoint;
-    el('Apply').disabled=lock||!changed||!validShape(draft,native(),wideCenter(link))||tuneDirty||(!ok&&(legend||draft.flags!==0))||pendingRim();
+    canWriteShape=!(lock||!changed||!validShape(draft,native(),wideCenter(link))||tuneDirty||(!ok&&(legend||draft.flags!==0))||pendingRim());
     el('Undo').disabled=lock||(!changed&&!done.size);
-    el('Apply').textContent='Apply Calibration';
-    el('Reset').disabled=lock||(sameShape(draft,defaultShape())&&!done.size);
+    el('Reset').disabled=lock||tuneDirty||!ok||(sameShape(draft,defaultShape())&&!done.size);
     el('Trigger').disabled=el('Stride').disabled=lock;
-    bits.forEach(b=>b.disabled=lock);
+    bits.forEach(b=>b.disabled=lock||tuneDirty||!ok);
     bits[3].parentNode.hidden=byAxis() && !(profile.shape.flags&8);
     bits[3].parentNode.parentNode.classList.toggle('rim-default',byAxis() && !(profile.shape.flags&8));
     if (is08()) {
       const hasRim=done.has('rim')||draft.rim.some(a=>a.some(value=>value!==32767));
-      bits[2].disabled=lock||pendingRim()||(!hasRim&&!(draft.flags&4))||(byAxis()&&!!(draft.flags&4));
+      bits[2].disabled=lock||tuneDirty||!ok||pendingRim()||(!hasRim&&!(draft.flags&4))||(byAxis()&&!!(draft.flags&4));
       bits[2].nextElementSibling.querySelector('small').textContent=hasRim&&!pendingRim()?
         (byAxis()?(draft.flags&4?'Shared across modes · enabled by default':'Check to enable existing calibration'):native()?'Uniformly scales each stick by max measured radius':'Compensates endpoints and diagonals'):'Requires 4-Way Endpoints and Outer Rim Travel';
     } else bits[2].nextElementSibling.querySelector('small').textContent=switches[2][1];
@@ -563,7 +561,6 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
     el('FactoryCenter').disabled=lock||!full;
     el('FactoryCenter').textContent=factory?.center&&pending?'Recapture Center':'Capture Resting Center';
     el('FactoryCenter').closest('article').dataset.current=String(full&&!ready);
-    el('FactoryApply').disabled=lock||!ready;
     el('FactoryDiscard').disabled=busy||!!operation||!pending;
     el('FactoryRestore').hidden=!priorShape||pending;
     el('FactoryRestore').disabled=lock;
@@ -578,6 +575,7 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
   async function factoryAction(kind) {
     if(tab!==8||!profile||busy||operation||tuneDirty||standardPending()||
        !link?.writable||!native()||!link.snapshot.extension.arc128||!calibrationReady(link,tune))return;
+    let accepted=false;
     const writes=kind==='apply'||kind==='restore';
     if(writes && !guardWrite())return;
     if(kind==='center' && (!factoryPending()||!factory.edges.every(covered)))return;
@@ -628,15 +626,21 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
           'Outer rim captured. Fully release both sticks, let them settle, then click "Capture Resting Center".':
           'Captured directions kept. Click "Continue Rim Capture" to complete up, down, left, and right on both sticks.');
         else if(result.problem)note(result.problem,true);
-        else note('Center is stable. Review the resting positions and endpoints below, then click "Apply Factory Calibration".');
+        else accepted=true;
       }
     } catch(error) {
       if(operation===job)note(signal.aborted?'Capture cancelled; controller calibration unchanged.':error.message,!signal.aborted);
     } finally {
-      if(operation===job){operation=null;render();}
+      if(operation===job){
+        operation=null;render();
+        if(accepted && !signal.aborted) {
+          if(guardWrite()) await factoryAction('apply');
+          else note('Read-Only Lock is ON — center captured in draft. Unlock in top bar to apply.',true);
+        }
+      }
     }
   }
-  for(const key of ['Center','Travel','Apply','Restore'])
+  for(const key of ['Center','Travel','Restore'])
     el('Factory'+key).onclick=()=>factoryAction(key.toLowerCase());
   el('FactoryDiscard').onclick=()=>{
     factory=null;note('Factory calibration draft discarded; controller calibration unchanged.');render();
@@ -800,8 +804,8 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
           draft=clone(next.shape);
           done.add(kind);
           if (stage<steps.length-1) stage++;
-          complete=kind==='rim' && link?.live;
-          note([next.summary,...next.details,'Click "Apply Calibration" to take effect.'].join('\n'));
+          complete=!!link?.writable && !pendingRim();
+          note([next.summary,...next.details,pendingRim()?'Continue capturing the outer rim.':'Auto-applying when writes are unlocked.'].join('\n'));
         }
       }
     } catch(e) {
@@ -819,12 +823,21 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
     } finally {
       if(job===operation) {
         operation=null;render();
-        if(complete && !el('Apply').disabled)await operate('apply');
+        if(complete && !signal.aborted && canWriteShape && guardWrite())await operate('apply');
       }
     }
   }
+  function syncShape() {
+    render();
+    if (canWriteShape) {
+      if (!guardWrite()) return note('Read-Only Lock is ON — calibration draft kept. Unlock in top bar to apply.',true);
+      return operate('apply');
+    }
+    if (pendingRim()) note('Finish outer rim capture; endpoints and rim will sync together.');
+    else if (!sameShape(draft,profile.shape)) note('Calibration values failed validation — check or recapture.',true);
+    else note('Matches current controller calibration.');
+  }
   bits.forEach((b,i)=>b.onchange=()=>{
-    const clean=sameShape(draft,profile.shape)&&!pendingRim();
     draft.flags=b.checked?draft.flags|(1<<i):draft.flags&~(1<<i);
     if (i===0&&is08()&&(endpointCapture||(draft.flags&4)||draft.rim.some(a=>a.some(v=>v!==32767)))) {
       clearSteps(2);
@@ -832,13 +845,8 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
       draft.flags&=~4;
       if (stage===3) stage=2;
       note('Center Offset Calibration toggle changed — cleared endpoints and outer rim from the draft. Re-run steps 3 & 4 or undo.');
-    } else {
-      note('Click "Apply Calibration" to take effect.');
-      render();
-      if(link?.live && clean && !el('Apply').disabled)operate('apply');
-      return;
     }
-    render();
+    syncShape();
   });
   plots.forEach((b,i)=>b.onclick=()=>{axis=i;graph();});
   el('Stride').onchange=el('Trigger').onchange=render;
@@ -852,11 +860,10 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
   el('CenterOnly').onclick=()=>{stage=0;clearSteps();operate('center');};
   el('Restore').onclick=()=>{
     draft=clone(link.snapshot.shape.shape);clearSteps();stage=0;
-    note('Loaded connect-time calibration values. Click "Apply Calibration" to restore.');render();
+    syncShape();
   };
   el('Start').onclick=()=>operate(steps[stage][0]);
   el('Record').onclick=()=>operate('burst');
-  el('Apply').onclick=()=>operate('apply');
   el('Cancel').onclick=()=>{
     if (!operation||operation.writes) return;
     operation.control.abort();
@@ -870,8 +877,7 @@ export function mountLab07(root,base,measure,profiles,run,onFactoryApplied) {
   el('Reset').onclick=()=>{
     if(!confirmDestructive('Reset stick calibration draft to factory defaults (clears center, damping, and rim corrections)?'))return;
     draft=defaultShape();clearSteps();stage=0;
-    note('Click "Apply Calibration" to restore defaults.');
-    render();
+    syncShape();
   };
   el('History').onchange=()=>{
     const record=records.get(el('History').value);

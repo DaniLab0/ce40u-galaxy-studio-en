@@ -1,3 +1,5 @@
+import {liveSync} from './live-sync.js';
+
 const STORAGE_KEY = 'ce40u-studio-stick-calibration-backup-v1';
 const AXES = Object.freeze([
   { index: 0, label: 'Left Stick X' },
@@ -46,6 +48,25 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
   const connected = () => context().kind === 'connected';
   const feedback = message => { try { onFeedback(message); } catch (_) {} };
   const setStatus = (message, error = false) => { state.status = message; state.error = error; };
+  const edited = new Set();
+  const writes = liveSync(async () => {
+    const epoch = context().epoch;
+    for (const index of edited) {
+      if (epoch !== context().epoch || state.uncertain || !connected()) break;
+      edited.delete(index);
+      if (!rangeError(AXES[index])) await applyAxis(index);
+    }
+  }, () => state.busy || context().busy);
+  function queueAxis(axis, delay = 300) {
+    const error = rangeError(axis);
+    if (error) edited.delete(axis.index);
+    else {
+      edited.add(axis.index);
+      writes.schedule(delay, true);
+    }
+    setStatus(error || (changed(axis.index) ? (writes.pending ? axis.label + ' syncing…' : 'Read-Only Lock is ON — unlock in top bar to write calibration.') : 'Matches controller.'), !!error);
+    render();
+  }
 
   function persistBackup() {
     if (!state.original) throw new Error('Please read the current calibration values first.');
@@ -65,7 +86,7 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
     try {
       if (state.original) backup = {
         format: 'ce40u-stick-calibration-backup', version: 1, savedAt: new Date().toISOString(),
-        device: { name: context().info?.name || 'CE40U', version: context().info?.version || null, rightVersion: context().info?.rightVersion || null, mode: Number.isInteger(context().info?.mode) ? context().info.mode : null },
+        device: { name: context().info?.name || 'CE40U', version: context().info?.version || null, rightVersion: context().info?.rightVersion || null, mode: Number.isInteger(context().info?.mode) ? context().info?.mode : null },
         units: 'unsigned 16-bit firmware counts', axes: clone(state.original)
       };
       else {
@@ -117,9 +138,11 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
 
   async function readAll() {
     if (!client) return;
-    state.uncertain = false;
+    edited.clear(); writes.reset(); state.uncertain = false;
+    const epoch = context().epoch;
     return run(async () => {
       const values = await client.readStickCalibration();
+      if (epoch !== context().epoch) return;
       if (!Array.isArray(values) || values.length !== 4) throw new Error('The controller did not return complete 4-axis calibration data.');
       state.current = clone(values); state.original = clone(values); state.drafts = clone(values);
       persistBackup();
@@ -132,11 +155,13 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
     const axis = AXES[index]; const error = rangeError(axis);
     if (error) { setStatus(error, true); render(); return; }
     if (!changed(index)) return;
+    const epoch = context().epoch;
     return run(async () => {
       persistBackup();
       let actual;
       try { actual = await client.writeStickCalibration(index, clone(target)); }
-      catch (error) { state.uncertain = true; throw error; }
+      catch (error) { if (epoch === context().epoch) { edited.clear(); state.uncertain = true; } throw error; }
+      if (epoch !== context().epoch) return;
       state.current[index] = clone(actual); state.drafts[index] = clone(actual);
       return actual;
     }, `${axis.label} written and verified by readback.`);
@@ -147,7 +172,7 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
     const card = element('section', { class: 'calibration-card' });
     card.append(element('div', { class: 'calibration-kicker', text: '4-AXIS PARAMETERS' }));
     card.append(element('h2', { text: 'Stick Calibration Data' }));
-    card.append(element('p', { class: 'calibration-intro', text: 'Back up first, then adjust only the axes that need calibration.' }));
+    card.append(element('p', { class: 'calibration-intro', text: 'Back up first, then adjust only the axes that need calibration. Edits auto-sync when writes are unlocked.' }));
     const actions = element('div', { class: 'calibration-toolbar' });
     const read = element('button', { type: 'button', class: 'button button-accent', text: 'Read & Back Up', on: { click: readAll } });
     const exportButton = element('button', { type: 'button', class: 'button button-outline', text: 'Export Original Backup', on: { click: exportBackup } });
@@ -168,26 +193,25 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
           type: 'number', min: 0, max: 65535, step: 1, inputmode: 'numeric',
           placeholder: 'Unread',
           'aria-label': `${axis.label} ${label}`,
-          on: { change: event => {
-            const text = event.target.value.trim(); const value = Number(text);
-            if (!text || !Number.isInteger(value) || value < 0 || value > 65535 || !state.drafts) { render(); return; }
-            state.drafts[axis.index][field] = value;
-            if (field !== 'calibrated') state.drafts[axis.index].calibrated = true;
-            setStatus(`${axis.label} updated in draft (not yet written to the controller).`); render();
+          on: { input: event => {
+            if (!state.drafts || state.busy || state.uncertain) return;
+            const value = event.target.valueAsNumber;
+            state.drafts[axis.index][field] = Number.isFinite(value) ? value : null;
+            state.drafts[axis.index].calibrated = true;
+            queueAxis(axis);
           } }
         });
         inputs[field] = input; values.append(element('label', {}, label, input));
       }
       const calibrated = element('span', { class: 'calibration-help' });
-      const apply = element('button', { type: 'button', class: 'button button-accent', text: 'Apply Axis', on: { click: () => applyAxis(axis.index) } });
       const restore = element('button', { type: 'button', class: 'button button-outline calibration-restore', text: 'Restore Read Value', on: { click: () => {
         if (!state.original || !state.current || state.busy) return;
         state.drafts[axis.index] = clone(state.original[axis.index]);
-        setStatus(`Restored original values for ${axis.label} in draft. Click "Apply Axis" to revert.`); render();
+        queueAxis(axis, 0);
       } } });
-      const axisActions = element('div', { class: 'calibration-axis-actions' }, apply, restore);
+      const axisActions = element('div', { class: 'calibration-axis-actions' }, restore);
       row.append(header, values, calibrated, axisActions); axisGrid.append(row);
-      rows.push({ axis, tag, inputs, calibrated, apply, restore });
+      rows.push({ axis, tag, inputs, calibrated, restore });
     }
     card.append(axisGrid);
     card.append(element('p', { class: 'calibration-help calibration-global-help', text: 'Adjust one axis at a time and check stick position after applying.' }));
@@ -200,7 +224,7 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
     createView();
     const ctx = context(); const refs = state.refs;
     const usable = connected();
-    refs.read.disabled = !usable || state.busy;
+    refs.read.disabled = !usable || state.busy || writes.pending;
     refs.exportButton.disabled = !state.original && !hasStoredBackup() && !state.busy;
     refs.status.textContent = state.status || (usable ? 'Click "Read & Back Up" to load current values.' : 'Connect via USB to read.');
     refs.status.classList.toggle('error', !!state.error);
@@ -209,23 +233,23 @@ export function mountCalibration({ client, getContext, onFeedback = () => {}, on
       const canEdit = usable && !!draft && !state.busy && !state.uncertain;
       for (const field of ['min', 'mid', 'max']) {
         row.inputs[field].disabled = !canEdit;
-        row.inputs[field].value = draft ? String(draft[field]) : '';
+        if (document.activeElement !== row.inputs[field] || !canEdit) row.inputs[field].value = draft?.[field] ?? '';
       }
       row.tag.textContent = current ? (current.calibrated ? 'Calibrated' : 'Uncalibrated') : 'Unread';
       row.tag.classList.toggle('unset', !current?.calibrated);
       const validation = rangeError(row.axis);
       row.calibrated.textContent = validation || (current && draft && !equal(current, draft) ? 'Unwritten changes.' : 'Valid range: 0–65535.');
-      row.apply.disabled = !canEdit || !changed(index) || !!validation;
-      row.restore.disabled = !usable || !state.original || !draft || state.busy || equal(draft, state.original[index]);
+      row.restore.disabled = !usable || !state.original || !draft || state.busy || state.uncertain || equal(draft, state.original[index]);
     }
   }
 
   function reset() {
+    edited.clear(); writes.reset();
     state.current = null; state.original = null; state.drafts = null; state.status = ''; state.error = false; state.uncertain = false; state.busy = false;
     try { onBusyChange(false); } catch (_) {}
     render();
   }
 
   render();
-  return { render, reset };
+  return { render, reset, drain: writes.drain };
 }

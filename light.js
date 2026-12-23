@@ -1,3 +1,5 @@
+import {liveSync} from './live-sync.js';
+
 const palette = [
   ['Mint Green', '#56d5ae'], ['Sky Blue', '#39bcff'], ['Indigo', '#536dff'], ['Purple', '#bb83ff'],
   ['Pink', '#ff75bf'], ['Red', '#ff5252'], ['Orange', '#ff9a42'], ['White', '#ffffff']
@@ -13,7 +15,12 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
   const reload = byId('Reload');
   const status = byId('Status');
   const modes = panel.querySelectorAll('[data-effect]');
-  let current = null;
+  let current = null, draft = null;
+  const writes = liveSync(() => {
+    if (!draft || !current) return;
+    if (Object.keys(draft).every(k => draft[k] === current[k])) return render('Synced');
+    return sync({ ...draft });
+  }, () => state.busy);
 
   const colors = palette.map(([name, color]) => {
     const button = document.createElement('button');
@@ -48,9 +55,9 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     power.disabled = busy || !current;
     options.disabled = power.disabled || !current?.enabled;
     options.hidden = !current;
-    reload.disabled = busy;
+    reload.disabled = busy || writes.pending;
     reload.hidden = false;
-    if (current) preview(current);
+    if (current) preview(draft || current);
     else {
       panel.dataset.effect = 0;
       panel.style.setProperty('--intensity', 0);
@@ -68,16 +75,19 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     }
     const epoch = state.epoch;
     setBusy(true);
-    render(request ? 'Saving…' : 'Reading…', true);
+    render(request ? 'Saving…' : 'Reading…', !request);
+    reload.disabled = true;
     if (request) preview(request);
     try {
       const actual = await withButtons(() => client.homeLight(request));
       if (epoch !== state.epoch) return;
       current = actual;
-      render(request ? 'Saved to controller' : '');
+      if (!writes.pending) draft = { ...actual };
+      render(writes.pending ? 'Syncing…' : request ? 'Saved to controller' : '');
     } catch (error) {
       if (epoch !== state.epoch) return;
-      current = null;
+      current = draft = null;
+      writes.reset();
       if (client.numbered && client.info && !client.info.capabilities.homeLight) {
         render(firmware() === '0.27'
           ? 'Please upgrade to Galaxy Firmware 0.28 before adjusting lighting.'
@@ -92,22 +102,25 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     }
   }
 
-  function save(change) {
-    if (current) sync({ ...current, ...change });
+  function save(change, delay = 0) {
+    if (!current || !draft) return;
+    Object.assign(draft, change);
+    writes.schedule(delay);
+    render(writes.pending ? 'Syncing…' : 'Read-Only Lock is ON — unlock in top bar to change LED.');
   }
-  power.onclick = () => save({ enabled: !current.enabled });
+  power.onclick = () => save({ enabled: !draft.enabled });
   for (const button of modes) button.onclick = () => save({ effect: Number(button.dataset.effect) });
   const brightness = () => Math.round(level.valueAsNumber * 255 / 100);
-  level.oninput = () => preview({ ...current, brightness: brightness() });
-  level.onchange = () => save({ brightness: brightness() });
-  picker.oninput = () => preview({ ...current, color: picker.value });
-  picker.onchange = () => save({ color: picker.value });
+  level.oninput = () => save({ brightness: brightness() }, 90);
+  picker.oninput = () => save({ color: picker.value }, 90);
   reload.onclick = () => sync();
   return {
+    drain: writes.drain,
     open() {
-      current = null;
+      writes.reset();
+      current = draft = null;
       return sync();
     },
-    reset() { current = null; render(''); }
+    reset() { writes.reset(); current = draft = null; render(''); }
   };
 }

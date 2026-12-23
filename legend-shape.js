@@ -1,9 +1,9 @@
-import {crc16,numberedReport} from './u2-codec.js';
+import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js';
 import {nativeShape,readShape as readDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js';
 
 export * from './u2-lab07.js';
 
-// LC3 and LC4 keep the same calibration layout but can report a center up to
+// LC3 and later revisions keep the same calibration layout but can report a center up to
 // the released ten percent limit. Remember those readbacks so the following
 // consistency check accepts the same validated device data.
 const lc3Readbacks = new WeakSet();
@@ -25,7 +25,7 @@ export function sameShape(a,b) {
 }
 
 export async function readShape(device,signal,compact=nativeShape(device),tag=device.snapshot?.extension?.tag) {
-  if (!compact || !['LC3','LC4'].includes(tag)) return readDefault(device,signal,compact);
+  if (!compact || !['LC3','LC4','LC5','LC6','LC7'].includes(legendBridgeFamily(tag))) return readDefault(device,signal,compact);
   const d=numberedReport(await transfer(()=>device.receiveFeatureReport(7),signal),7);
   if (d.getUint32(0,true)!==0x37454307 || d.getUint8(4)!==1 ||
       d.getUint16(62,true)!==crc16(new Uint8Array(d.buffer,d.byteOffset,62)))

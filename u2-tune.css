@@ -21,26 +21,204 @@
 .tune-choices button:hover:not(:disabled){border-color:var(--green)}
 .tune-choices small{font-size:10px;font-weight:400}
 .tune-pair,.tune-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.tune-side{border-radius:10px;border:1px solid var(--line);padding:18px}
+.tune-side {
+  --inset:18px;
+  container-type:inline-size;
+  position:relative;
+  min-width:0;
+  padding:var(--inset);
+  border:1px solid var(--line);
+  border-radius:14px;
+}
 .tune-side .tune-row>span{color:var(--green)}
 #stickFeel { align-items:start }
+.stick-heading { min-height:34px; padding-right:124px; justify-content:flex-start; gap:0 12px }
+.stick-heading span { overflow-wrap:anywhere }
 .stick-modes { grid-template-columns:repeat(3,minmax(0,1fr)) }
-.stick-modes button { height:auto; min-height:64px; padding:9px 4px; line-height:1.45 }
-.stick-modes small { display:block; margin-top:3px; color:var(--muted); font-size:12px }
+.stick-modes button {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  height:auto;
+  min-height:64px;
+  padding:9px 12px;
+  text-align:left;
+  line-height:1.45;
+  border-radius:9px;
+}
+.mode-key {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:34px;
+  border-radius:7px;
+  font-size:17px;
+  color:var(--green-dark);
+  background:var(--surface);
+}
+.stick-modes small { display:block; margin-top:2px; color:var(--muted); font-size:12px }
+.stick-modes [aria-pressed="true"] .mode-key { background:var(--green); color:var(--bg) }
 .stick-modes [aria-pressed="true"] small { color:inherit }
-.grade-title { margin-top:12px; font-size:13px }
+@container (max-width:440px) {
+  .stick-modes button { display:block; padding-inline:3px; text-align:center }
+  .stick-modes button > span { display:inline }
+  .mode-key,.stick-modes [aria-pressed="true"] .mode-key { background:none; color:inherit; font-size:inherit }
+}
+.grade-title { font-size:13px }
 .grade-title + .tune-choices { margin-top:8px }
 .tune-scale{margin:5px 0 0;row-gap:2px}
-#u2Tune .stick-fine { margin-top:14px; padding-top:12px }
-#u2Tune :is(.stick-fine,#tuneRates) summary { font-size:13px; font-weight:600; color:var(--ink) }
-#u2Tune :is(.stick-fine,#tuneRates) summary:hover { color:var(--green) }
+#u2Tune .stick-fine { margin:0; padding:0; border:0 }
+#u2Tune .stick-fine[open] {
+  margin-top:16px;
+  padding:14px 0;
+  border-block:1px solid var(--line);
+}
+#u2Tune .stick-fine summary {
+  position:absolute;
+  top:var(--inset);
+  right:var(--inset);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  height:34px;
+  padding:0 12px;
+  background:var(--pale);
+  color:var(--green-dark);
+  border:1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+}
+#u2Tune .stick-fine summary:hover { border-color:var(--green); color:var(--green) }
+#u2Tune .stick-fine[open] summary { color:var(--bg); background:var(--green); border-color:var(--green) }
+.fine-icon {
+  width:15px;
+  height:14px;
+  background:
+    radial-gradient(circle 2.5px at 4px 4px,currentColor 90%,transparent),
+    radial-gradient(circle 2.5px at 11px 10px,currentColor 90%,transparent),
+    linear-gradient(currentColor,currentColor) 0 3px/100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) 0 9px/100% 1.5px no-repeat;
+}
+.stick-fine summary::after, .rate-action::after {
+  content:"";
+  width:6px;
+  height:6px;
+  margin-top:-3px;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+}
+.stick-fine[open] summary::after, #tuneRates[open] .rate-action::after {
+  transform:rotate(225deg);
+  margin-top:3px;
+}
+.stick-fine summary::-webkit-details-marker, #tuneRates > summary::-webkit-details-marker { display:none }
+.fine-warning { display:none }
+.stick-fine:has([aria-invalid="true"]) .fine-warning {
+  display:block;
+  position:absolute;
+  top:-7px;
+  right:-6px;
+  background:var(--amber);
+  color:var(--bg);
+  border-radius:50%;
+  width:16px;
+  line-height:16px;
+  text-align:center;
+}
 .stick-fine .tune-inputs { margin-top:12px }
-.stick-fine:not(:has([aria-invalid="true"])) summary span { display:none }
+.fine-sliders {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  margin-top:14px;
+}
+.fine-control {
+  display:grid;
+  grid-template-columns:1fr 76px;
+  align-items:center;
+  font-size:13px;
+  font-weight:600;
+}
+.fine-control :is(select,input[type=number]) {
+  width:100%;
+  min-width:0;
+  height:32px;
+  padding:0 6px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:7px;
+  font:inherit;
+  color:var(--green-dark);
+  text-align:center;
+}
+.fine-control small {
+  grid-column:1/-1;
+  align-self:start;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:400;
+  line-height:1.55;
+}
+#stickFeel .fine-control input[type="range"] {
+  --track:linear-gradient(to right,var(--green) var(--progress),var(--line) var(--progress));
+  grid-column:1/-1;
+  min-width:0;
+  height:34px;
+  margin:1px 0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+  touch-action:pan-y;
+}
+#stickFeel .fine-control input[type="range"]::-webkit-slider-runnable-track { background:var(--track); height:5px; border-radius:5px }
+#stickFeel .fine-control input[type="range"]::-moz-range-track { background:var(--track); height:5px; border-radius:5px }
+#stickFeel .fine-control input[type="range"]::-webkit-slider-thumb { width:17px; height:17px; margin-top:-6px; border-width:2px }
+#stickFeel .fine-control input[type="range"]::-moz-range-thumb { width:13px; height:13px; border-width:2px }
+#stickFeel .fine-control input:disabled { cursor:default }
+#stickFeel .fine-control input[aria-invalid="true"] { border-color:var(--amber) }
+#stickFeel .fine-control:has([aria-invalid="true"]) small { color:var(--amber) }
+#u2Base :is(summary,input,select,button):focus-visible { outline:2px solid var(--green); outline-offset:3px }
 .stick-step { display:flex; gap:6px }
 #u2Tune .stick-step input { flex:0 0 42%; max-width:90px }
-.legacy-filters { align-items:center }
-#tuneRateSummary { margin-left:12px; font-weight:400; color:var(--green); white-space:nowrap }
-#tuneRates { border-bottom:1px solid var(--line); padding-bottom:15px }
+#u2Tune #tuneRates {
+  padding:0 18px;
+  margin:0 0 15px;
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+#u2Tune #tuneRates > summary {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:2px 14px;
+  padding:13px 0;
+  color:var(--ink);
+  font-size:15px;
+  font-weight:600;
+}
+#tuneRateSummary { font-size:13px; font-weight:500; color:var(--green); white-space:nowrap }
+#tuneRates[open] #tuneRateSummary { display:none }
+.rate-action { display:flex; align-items:center; gap:8px; margin-left:auto; padding-right:3px; font-size:12px; color:var(--muted) }
+.rate-action::before { content:"Expand" }
+#tuneRates[open] .rate-action::before { content:"Collapse" }
+#tuneRates > summary:hover .rate-action { color:var(--green) }
+.rate-settings { display:grid; gap:14px 24px; padding:0 0 14px }
+.rate-settings > .tune-rate { border:0; padding:0; margin:0; min-width:0 }
+#u2Tune .rate-settings h3 { font-size:13px; font-weight:500 }
+#u2Tune .rate-settings .tune-row span { color:var(--green) }
+#u2Tune .rate-settings .tune-choices { margin-top:8px; gap:6px }
+#u2Tune .rate-settings p { margin-top:6px }
+@media(min-width:1080px) {
+  .rate-settings:has(.motion09:not([hidden])) { grid-template-columns:minmax(0,2fr) minmax(0,1fr) }
+  .rate-settings .tune-choices:has([data-khz]) { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
+}
+@media(max-width:560px) {
+  .fine-sliders { grid-template-columns:1fr; gap:12px }
+  #u2Tune #tuneRates { padding:0 12px }
+  #tuneRateSummary { order:1; flex-basis:100% }
+}
 @media(max-width:380px) { .stick-modes { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 #stickFeel .tune-inputs label{font-weight:600;color:var(--ink)}
 #stickFeel .tune-inputs small{display:block;margin-top:6px;font:inherit;line-height:1.55;text-wrap:balance}
@@ -52,7 +230,7 @@
 #tuneDraft{font-size:13px;color:var(--green)}
 #u2Tune details{margin-top:18px;border-top:1px solid var(--line);padding-top:15px}
 #u2Tune summary{cursor:pointer}
-@media(max-width:920px){.tune-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.tune-side{padding:12px}.tune-choices{gap:4px}}
+@media(max-width:920px){.tune-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.tune-side{--inset:12px}.tune-choices{gap:4px}}
 @media(max-width:720px){.tune-pair{grid-template-columns:1fr}.tune-rate .tune-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.tune-inputs{gap:8px}.tune-actions{gap:5px}.tune-actions .button{padding:7px}}
 @media(max-width:420px){.tune-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tune-actions{width:100%}.tune-actions .button{flex:auto}}
 .motion09[hidden],.polar18[hidden]{display:none!important}
@@ -60,7 +238,6 @@
 #u2Tune .usbChoices{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:480px){#u2Tune .usbChoices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-#u2Tune .preset-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
 #u2Tune .slot-choices { grid-template-columns:repeat(4,minmax(0,1fr)) }
 #u2Tune .slot-choices button { height:auto; min-height:66px; padding:10px 12px; text-align:left }
 .slot-choices strong,.slot-choices small { display:block; overflow-wrap:anywhere; line-height:1.45 }
@@ -84,7 +261,7 @@
   .slot-edit:not([hidden]) { gap:8px }
   #u2Tune .slot-choices button { padding:9px }
 }
-#u2Profiles[hidden],#u2Presets[hidden]{display:none!important}
+#u2Profiles[hidden]{display:none!important}
 #u2Tune #u2Profiles:has([data-editor]:not([hidden])) { margin-top:0 }
 .response-toolbar { padding-bottom:16px; border-bottom:1px solid var(--line) }
 .response-switch { display:flex; padding:4px; border-radius:9px; background:var(--bg); gap:3px }
@@ -292,14 +469,16 @@
 }
 #u2Tune #u2Profiles { margin-top:18px; margin-bottom:0 }
 #u2Tune .tune-status { margin:0 0 16px }
+/* Keep the controls stationary when a live write reports progress. */
+#u2Tune:not([hidden]):has(> #u2Base:not([hidden])) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+#u2Tune:has(> #u2Base:not([hidden])) > #tuneStatus:not(.tune-alert) { margin:12px 0 0 }
+#u2Tune > #tuneStatus:not(.tune-alert) ~ :is(#u2Lab07,#u2Base) { order:-1 }
 #u2Tune .tune-metrics { margin-top:12px }
 #u2Tune [hidden] { display:none!important }
 #u2Tune .tune-choices button { cursor:pointer }
 #u2Tune .tune-choices button:disabled { cursor:default }
 #u2Profiles .tune-rate { margin-bottom:0 }
 #u2Profiles [data-reply]:empty { display:none }
-@media(min-width:960px) {
-  .rate-settings:has(.motion09:not([hidden])) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
-  .rate-settings > .tune-rate { border:0; padding:0; margin:16px 0 0 }
-  #u2Tune #u2Presets { grid-column:1/-1; margin:0; padding-top:12px }
-}

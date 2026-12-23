@@ -554,10 +554,116 @@
   color: #9be4be;
 }
 
+.tg-topbar-tabs {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid #3c4548;
+  background: #23282a;
+  padding: 2px;
+  gap: 2px;
+}
+
+.tg-topbar-tabs .button {
+  border: 0;
+  background: transparent;
+  color: #c5d0ca;
+  border-radius: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tg-topbar-tabs .button:hover {
+  background: #2e3538;
+  color: #edf1ef;
+}
+
+#whatsNewToggle[aria-expanded="true"],
+#allSettingsToggle[aria-expanded="true"],
 #tuningGuideToggle[aria-expanded="true"] {
   background: #26362f;
-  border-color: #58c997;
   color: #9be4be;
+  box-shadow: inset 0 -2px 0 #58c997;
+}
+
+.tg-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #9fb0a8;
+  border-top: 1px dashed #2e3538;
+  padding-top: 5px;
+}
+
+.tg-whatsnew-lead {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cfd8d3;
+}
+
+.tg-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.2px;
+  margin-top: 4px;
+}
+
+.tg-diff-table th {
+  text-align: left;
+  font-weight: 650;
+  color: #9be4be;
+  padding: 5px 6px 5px 0;
+  border-bottom: 1px solid #374043;
+}
+
+.tg-diff-table td {
+  color: #cfd8d3;
+  padding: 6px 6px 6px 0;
+  border-bottom: 1px solid #2b3134;
+  vertical-align: top;
+}
+
+.tg-diff-table td:first-child {
+  color: #edf1ef;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tg-diff-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.tg-badge-new {
+  color: #90d5ff;
+  background: #1f2f3d;
+  border-color: #34536e;
+}
+
+.tg-badge-ref {
+  color: #c8b3ff;
+  background: #2a243b;
+  border-color: #4a3f6b;
+}
+
+.tg-item-row-new {
+  border-left: 2px solid #5cb8ff;
+}
+
+.tg-new-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #90d5ff;
+  background: #1f2f3d;
+  border: 1px solid #34536e;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-left: 5px;
+  vertical-align: middle;
 }
 
 #externalFirmwareDialog,

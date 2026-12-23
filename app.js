@@ -1,3 +1,4 @@
+import { liveSync } from './live-sync.js';
 import { mountOutputPicker, pickKeyboard } from './bindings.js';
 import { ControllerClient, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js';
 import { mountAdvanced } from './advanced-ui.js';
@@ -9,20 +10,20 @@ import { FIRMWARE_NAME, hasButtonReport, keyboardVersion, legendFirmwareVersion,
 import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
-import { mountTriggerCalibration } from './trigger-calibration.js';
+import { mountTriggerCalibrationForDevice as mountTriggerCalibration } from './legend-trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=3';
-import { mountHelpTips } from './help-tips.js';
+import { mountTuningGuide } from './tuning-guide.js?v=5';
+import { mountHelpTips } from './help-tips.js?v=5';
 
 import { transfer } from './u2-lab07.js';
 
 let updates;
 let legend;
 let legendLink;
-const activeModel = () => legendLink ? LEGEND : CLASSIC;
+let stockMapping, detectedLegend;
+const activeModel = () => legendLink || stockMapping ? LEGEND : CLASSIC;
 const legendPages = new Set(['legendKeys', 'legendLights', 'legendTriggers', 'tuneFactory', 'tuneAdvanced']);
-const sharedPages = new Set(['buttonTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency',
-  'tuneRecord', 'tuneMeasure', 'tuneAuto']);
+const sharedPages = new Set(['buttonTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency']);
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -70,7 +71,38 @@ let processingProfile = { known: false, flags: null, current: null, selected: nu
 let editingMapping = null;
 let mappingDialogEpoch = 0;
 let buttonFrame = null;
-let triggerZones = null;
+let triggerZones = null, numberEdit;
+let verifiedTravel = null;
+const travelSync = liveSync(() => {
+  if (!triggerZones || equal(triggerZones, verifiedTravel)) {
+    $('triggerStatus').textContent = 'Synced'; renderTravel();
+    return;
+  }
+  return syncTravel(clone(triggerZones));
+}, () => state.busy || tune.locked || tune.saving);
+const settingsSync = liveSync(apply, () => state.busy || tune.locked || tune.saving);
+const canAdjust = () => editable() || (settingsSync.busy && state.known && state.kind === 'connected');
+function editedSettings(delay = 65) {
+  if (!guardWrite()) {
+    if (state.baseline) state.settings = clone(state.baseline);
+    render();
+    return;
+  }
+  state.appliedAt = null;
+  settingsSync.schedule(delay, delay >= 200);
+  render();
+}
+async function finishPage() {
+  commitNumber();
+  if (legendLink) return legend.drain(state.page);
+  if (state.tuning && state.page === 'u2Tune') return tune.drain();
+  if (state.page === 'lighting') return light.drain();
+  if (state.page === 'shortcut') return refreshShortcut.drain();
+  if (state.page === 'trigger' && instantMapping()) return travelSync.drain();
+  if (state.page === 'curves') return advanced.drain();
+  if (state.page === 'calibration') return calibration.drain();
+  return settingsSync.drain();
+}
 const client = new ControllerClient({
   onDisconnect: () => {
     if (state.kind !== 'connected' && state.kind !== 'connecting') return;
@@ -160,6 +192,12 @@ function clearFunctionControls() {
   processingProfile = { known: false, flags: null, current: null, selected: null, changed: false };
 }
 function setOffline() {
+  if (stockMapping) {
+    const raw = stockMapping.raw;
+    stockMapping = null;
+    state.page = 'u2Tune';
+    if (raw.opened) raw.close().catch(() => {});
+  }
   if (legendLink) {
     legendLink = null;
     legend.root.replaceWith(classicRoot);
@@ -169,7 +207,8 @@ function setOffline() {
   localInstallDialog.close();
   $('localInstallButton').hidden = true;
   light.reset();
-  triggerZones = null;
+  cancelNumber(); settingsSync.reset(); travelSync.reset();
+  triggerZones = verifiedTravel = null;
   $('triggerStatus').textContent = '';
   refreshShortcut();
   offlineTools = false;
@@ -200,8 +239,12 @@ function workbenchGroup(page) {
 }
 
 function availablePage(page) {
-  if (page === 'triggerCalibration')
-    return state.kind === 'connected' && !!state.tuning && !!triggerCalibrationKind() && calibrationUnlocked();
+  if (stockMapping) return page === 'legendKeys' || page === 'buttonTest';
+  if (page === 'triggerCalibration') {
+    if (state.kind !== 'connected' || !state.tuning) return false;
+    const model = triggerCalibrationKind();
+    return !!model && (model === 'legend' || calibrationUnlocked());
+  }
   if (!calibrationUnlocked() && ['calibration','tuneCalibration','tuneAdvanced'].includes(page)) return false;
   if (legendLink) return legendPages.has(page) || sharedPages.has(page);
   if (legendPages.has(page)) return false;
@@ -243,7 +286,7 @@ const localUpdateIssue = document.querySelector('meta[name="galaxy-update-issue"
 const localInstallDialog = $('localInstallDialog');
 
 function resumeFactorySettings() {
-  if (state.kind === 'connected' && !state.tuning && !state.known) reread();
+  if (!stockMapping && state.kind === 'connected' && !state.tuning && !state.known) reread();
 }
 
 function showLocalInstall() {
@@ -307,6 +350,8 @@ function renderConnection(busy) {
   if (button.parentNode !== container) container.append(button);
   button.disabled = busy || !supportsHid;
   $('legendConnect').disabled = busy || !waiting || !supportsHid;
+  $('legendStockKeys').hidden = !detectedLegend || !waiting;
+  $('legendStockKeys').disabled = busy || !waiting || !supportsHid;
   $('connectPanel').hidden = !waiting;
   document.body.classList.toggle('awaiting-pad', waiting);
   if (state.kind !== 'offline') connectionHint.hidden = true;
@@ -315,7 +360,7 @@ function renderConnection(busy) {
 function renderNavigation(locked) {
   const busy = locked || state.busy;
   document.querySelector('[data-page="tuneCalibration"]').textContent = legendLink ? 'Circle Calibration' : 'Stick Calibration';
-  legend?.sync(legendLink, busy, state.page);
+  legend?.sync(legendLink || stockMapping, busy, state.page);
   syncTriggerCalibration();
   for (const nav of document.querySelectorAll('[data-page]')) {
     nav.hidden = !availablePage(nav.dataset.page);
@@ -330,7 +375,7 @@ function renderNavigation(locked) {
 function render() {
   const connected = state.kind === 'connected';
   const pending = state.busy;
-  const keysOnly = !!state.tuning || !!state.info?.capabilities.keysOnly;
+  const keysOnly = !!stockMapping || !!state.tuning || !!state.info?.capabilities.keysOnly;
   renderNavigation(tune.locked);
   if (!availablePage(state.page))
     state.page = landing(workbenchGroup(state.page)) || landing('performance') || 'mapping';
@@ -347,17 +392,15 @@ function render() {
   $('connectedModel').textContent = MODEL_NAMES[activeModel()];
   $('exportButton').disabled = keysOnly || !state.settings || pending;
   $('importButton').disabled = keysOnly || !editable();
-  $('reloadButton').disabled = !connected || pending;
+  $('reloadButton').disabled = !connected || pending || settingsSync.pending;
   $('retryMapping').hidden = !instantMapping();
   $('retryMapping').disabled = pending;
-  $('applyButton').disabled = !editable() || !dirty();
-  $('applyButton').textContent = pending ? 'Working…' : 'Apply to Controller';
   document.querySelector('.config-tools').hidden = keysOnly;
   $('saveState').textContent = pending ? 'Working…' : !connected ? '' : !state.known ? 'Please reload' :
-    dirty() ? 'Unapplied changes' : state.appliedAt ? 'Applied' : 'Synced';
+    dirty() ? 'Syncing…' : state.appliedAt ? 'Applied' : 'Synced';
   $('draftIndicator').classList.toggle('dirty', dirty());
   $('draftTitle').textContent = !connected ? 'Connect a controller first' :
-    pending ? 'Working…' : !state.known ? 'Please reload' : dirty() ? 'Unapplied changes' : 'Synced';
+    pending ? 'Working…' : !state.known ? 'Please reload' : dirty() ? 'Syncing…' : 'Synced';
   const deviceLabel = MODEL_NAMES[activeModel()];
   $('deviceName').textContent = appearance.nickname ? `${appearance.nickname} · ${deviceLabel}` : deviceLabel;
   const version = state.tuning ? tune.firmwareLabel() : state.info?.rightVersion || '—';
@@ -368,8 +411,8 @@ function render() {
     version.startsWith('1.') ? 'Factory ' + version : 'Unknown firmware';
   $('modeValue').textContent = state.info ? 'Slot ' + (Number(state.info.mode) + 1) : '—';
   for (const id of ['stickInner', 'stickOuter', 'vibrationLeft', 'vibrationRight']) {
-    $(id).disabled = !editable();
-    $(`${id}Number`).disabled = !editable();
+    $(id).disabled = !canAdjust();
+    $(`${id}Number`).disabled = !canAdjust();
   }
   $('syncSticks').disabled = !editable();
   renderPerformance();
@@ -389,9 +432,8 @@ function renderOversampling() {
   $('oversamplingToggle').checked = !!oversampling.enabled;
   $('oversamplingToggle').disabled = !available || !oversampling.known || state.busy;
   $('readOversamplingButton').disabled = !available || state.busy;
-  $('applyOversamplingButton').disabled = !available || !oversampling.known || !oversampling.changed || state.busy;
   $('oversamplingStatus').textContent = !available ? 'Not supported in this mode' :
-    !oversampling.known ? 'Read current status first.' : oversampling.changed ? 'Unapplied changes' :
+    !oversampling.known ? 'Read current status first.' : oversampling.changed ? 'Syncing…' :
     antiJitter.known && (antiJitter.flags & 1) ? 'Anti-jitter is ON — sticks fixed at 8 samples.' :
     oversampling.enabled ? 'Enabled' : 'Disabled';
 }
@@ -409,7 +451,6 @@ function renderProcessingProfile() {
     button.setAttribute('aria-pressed', String(processingProfile.selected === id));
   }
   $('readProcessingProfileButton').disabled = !enabled;
-  $('applyProcessingProfileButton').disabled = !enabled || !processingProfile.known || !processingProfile.changed;
   $('processingProfileCurrent').textContent = !available ? 'Not supported in this controller mode'
     : !confirmed ? 'Confirm firmware version to read'
     : !processingProfile.known ? 'Not read yet'
@@ -419,13 +460,13 @@ function renderProcessingProfile() {
   const samples = { A:8, B:6, C:4, D:3, E:2, F:1 };
   detail.hidden = !processingProfile.known;
   detail.querySelector('strong').textContent = key === 'OFFICIAL'
-    ? processingProfile.changed ? 'Factory Feel selected — apply to take effect.' : 'Restored to Factory Feel.'
+    ? processingProfile.changed ? 'Factory Feel selected — applying…' : 'Restored to Factory Feel.'
     : antiJitter.known && (antiJitter.flags & 1) ? 'Anti-jitter is ON — fixed 8 samples.'
     : !antiJitter.known || !oversampling.known ? 'Read oversampling and anti-jitter status to inspect details.'
     : oversampling.flags & 0x10 ? samples[key] + ' samples per reading.' : 'Current grade mainly affects large deflections.';
   $('processingProfileStatus').textContent = !available ? 'Not supported in this mode' :
     !confirmed ? 'Confirm firmware version.' : !processingProfile.known ? 'Read current grade first.' :
-    processingProfile.changed ? 'Unapplied changes' : key === 'OFFICIAL' ? 'Using Factory Feel.' : 'Synced';
+    processingProfile.changed ? 'Syncing…' : key === 'OFFICIAL' ? 'Using Factory Feel.' : 'Synced';
 }
 
 function renderAntiJitter() {
@@ -436,10 +477,9 @@ function renderAntiJitter() {
   $('antiJitterToggle').checked = !!antiJitter.enabled;
   $('antiJitterToggle').disabled = !enabled || !antiJitter.known;
   $('readAntiJitterButton').disabled = !enabled;
-  $('applyAntiJitterButton').disabled = !enabled || !antiJitter.known || !antiJitter.changed;
   $('antiJitterStatus').textContent = !available ? 'Not supported in this mode' :
     !confirmed ? 'Confirm anti-jitter firmware support.' : !antiJitter.known ? 'Read current status first.' :
-    antiJitter.changed ? 'Unapplied changes' : antiJitter.enabled ? 'Anti-jitter ON' : 'Anti-jitter OFF';
+    antiJitter.changed ? 'Syncing…' : antiJitter.enabled ? 'Anti-jitter ON' : 'Anti-jitter OFF';
 }
 
 function syncFunctionFlags(flags) {
@@ -656,16 +696,20 @@ function renderMappings() {
   $('advancedExtras').hidden = !editingExtra;
   const mappings = state.settings?.mappings;
   const count = Object.keys(mappings || {}).length;
-  const instant = instantMapping();
   const defaults = defaultMappings();
   const current = mappings?.[selectedKey];
   const active = editable() && !!current;
   const mode = state.info?.mode;
-  $('mappingMode').textContent = mode == null ? (instant ? 'Button Mapping' : '') : 'Slot ' + (mode + 1);
+  if (editingMapping !== null) {
+    $('mappingFirst').disabled = $('mappingSecond').disabled = $('mappingEditorOriginal').disabled = !editable();
+    $('mappingCurrent').textContent = 'Current: ' + mappingLabel(mappings?.[editingMapping]);
+    if (!state.known && !state.busy) closeMappingEditor();
+  }
+  $('mappingMode').textContent = mode == null ? 'Button Mapping' : 'Slot ' + (mode + 1);
   $('mappingCount').textContent = state.known ? count + ' / 16' : '';
   const status = $('mappingStatus');
-  status.classList.toggle('binding-error', instant && !state.busy && !state.known);
-  status.textContent = !instant || advanced?.isBusy() ? '' : state.busy ? (dirty() ? 'Saving…' : 'Reading…') :
+  status.classList.toggle('binding-error', !state.busy && !state.known);
+  status.textContent = advanced?.isBusy() ? '' : state.busy ? (dirty() ? 'Saving…' : 'Reading…') :
     !state.known ? 'Please reload' : state.appliedAt ? 'Saved to controller' : 'Changes auto-save';
   for (const input of mappingInputs) {
     const value = mappings?.[input.id];
@@ -700,8 +744,8 @@ function renderMappings() {
   renderPicker(output?.firstKey, active, output?.secondKey || null);
   $('swapABButton').disabled = !editable() || !mappings?.[5] || !mappings?.[6];
   $('swapXYButton').disabled = !editable() || !mappings?.[7] || !mappings?.[8];
-  $('restoreMappingsButton').textContent = instant ? 'Undo Button Edit' : 'Undo Button Changes';
-  $('restoreMappingsButton').disabled = !editable() || (instant ? !previousMappings : equal(mappings, state.baseline?.mappings));
+  $('restoreMappingsButton').textContent = 'Undo Button Edit';
+  $('restoreMappingsButton').disabled = !editable() || !previousMappings;
   $('mappingNote').textContent = state.known && count < 16 ? 'Some buttons were not read. Please reload.' : '';
 }
 
@@ -713,26 +757,21 @@ function changeMappings(changes, undo = false) {
     renderMappings();
     return;
   }
-  const instant = instantMapping();
-  if (instant && !guardWrite()) {
+  if (!guardWrite()) {
     renderMappings();
     return;
   }
   const reversible = ids.every(id => isSupportedMapping(mappings[id]) &&
     (mappings[id].type === 1 || (keyboardEnabled() && mappings[id].firstKey)));
-  if (instant && !reversible && !confirmDestructive('This change overwrites an existing special binding and cannot be undone. Replace it?')) {
+  if (!reversible && !confirmDestructive('This change overwrites an existing special binding and cannot be undone. Replace it?')) {
     renderMappings();
     return;
   }
   const previous = Object.fromEntries(ids.map(id => [id, mappings[id]]));
   buttonTest.clearRecent();
   Object.assign(mappings, changes);
-  state.appliedAt = null;
-  if (instant) {
-    previousMappings = reversible && !undo ? previous : null;
-    return apply();
-  }
-  render();
+  previousMappings = reversible && !undo ? previous : null;
+  editedSettings(0);
 }
 
 function fillMappingEditor(first, second) {
@@ -750,12 +789,12 @@ function openMappingEditor(id) {
   const value = state.settings?.mappings?.[id];
   if (!editable() || !value) return;
   editingMapping = id; mappingDialogEpoch = state.epoch;
-  $('mappingEditorSave').textContent = instantMapping() ? 'Save to Controller' : 'OK';
+  $('mappingFirst').disabled = $('mappingSecond').disabled = $('mappingEditorOriginal').disabled = false;
   $('mappingDialogTitle').textContent = mappingInputs.find(input => input.id === id).label + ' · Dual-Key Combo';
   $('mappingCurrent').textContent = `Current: ${preservedMappingLabel(value)}`;
   const gamepad = value.type === 1 && isSupportedMapping(value) ? value : defaultMappings()[id];
   fillMappingEditor(gamepad.firstKey, gamepad.secondKey);
-  $('mappingEditorMessage').textContent = '';
+  $('mappingEditorMessage').textContent = 'Changes auto-sync when unlocked. Click Done to close.';
   $('mappingDialog').hidden = false;
   document.querySelector('.app-shell').inert = true;
   $('mappingFirst').focus();
@@ -778,8 +817,10 @@ function saveMappingEditor() {
     $('mappingEditorMessage').textContent = 'Choose outputs from the list. To disable, set both to None.'; return;
   }
   const id = editingMapping;
-  closeMappingEditor();
   changeMappings({ [id]: value });
+  const actual = state.settings.mappings[id];
+  fillMappingEditor(actual.firstKey, actual.secondKey);
+  $('mappingEditorMessage').textContent = 'Changes auto-sync when unlocked. Click Done to close.';
 }
 
 function swapMappings(first, second) {
@@ -796,7 +837,7 @@ function swapMappings(first, second) {
 function renderPerformance() {
   const values = state.settings?.performance;
   const rateEnabled = editable() && values?.usbRate !== null && values?.usbRate !== undefined;
-  const stepEnabled = editable() && values?.stickStep !== null && values?.stickStep !== undefined
+  const stepEnabled = canAdjust() && values?.stickStep !== null && values?.stickStep !== undefined
     && state.info?.capabilities?.stickStep !== false;
   const supported = allowedRates();
   $('rateSummary').textContent = values?.usbRate !== null && values?.usbRate !== undefined ? rateLabel(values.usbRate) : '—';
@@ -816,7 +857,7 @@ function renderPerformance() {
   $('stickStep').disabled = !stepEnabled;
   $('stickStepNumber').disabled = !stepEnabled;
   $('stickStep').value = values?.stickStep || 1;
-  $('stickStepNumber').value = values?.stickStep || 1;
+  if (numberEdit?.id !== 'stickStep') $('stickStepNumber').value = values?.stickStep || 1;
   $('stickStep').style.setProperty('--progress', `${((values?.stickStep || 1) - 1) / 254 * 100}%`);
   $('performanceNote').textContent = state.info?.capabilities.stickStep === false
     ? 'Step cannot be adjusted in DS4 mode.' : '';
@@ -825,16 +866,17 @@ function renderPerformance() {
 function renderTravel() {
   const direct = instantMapping();
   const zone = (direct ? triggerZones : state.settings?.trigger)?.[state.trigger];
-  const disabled = direct ? !zone || state.busy : !editable();
+  const disabled = direct ? !zone || (state.busy && !travelSync.busy) : !canAdjust();
   $('triggerRange').hidden = !zone;
   $('triggerPage').classList.toggle('travel-unavailable', direct && !zone);
   $('triggerActions').hidden = !direct;
-  $('triggerReload').disabled = state.busy;
+  $('triggerReload').disabled = state.busy || travelSync.pending;
   $('syncTriggers').disabled = disabled;
   for (const button of document.querySelectorAll('[data-trigger]')) button.disabled = direct && disabled;
   for (const [id, value] of [['triggerInner', zone?.inner ?? 0], ['triggerOuter', zone ? 100 - zone.outer : 0]]) {
     $(id).disabled = $(id + 'Number').disabled = disabled;
-    $(id).value = $(id + 'Number').value = value;
+    $(id).value = value;
+    if (numberEdit?.id !== id) $(id + 'Number').value = value;
     $(id).style.setProperty('--progress', value + '%');
   }
   showTravelRange();
@@ -856,7 +898,7 @@ async function syncTravel(request) {
   status.classList.remove('failed');
   status.textContent = request ? 'Saving…' : 'Reading…';
   $('triggerReload').hidden = false;
-  if (!request) $('syncTriggers').checked = false;
+  if (!request) { $('syncTriggers').checked = false; verifiedTravel = null; travelSync.reset(); }
   triggerZones = request || null;
   state.busy = true;
   renderNavigation(tune.locked);
@@ -864,11 +906,12 @@ async function syncTravel(request) {
   try {
     const actual = await withButtons(() => client.triggerZones(request));
     if (epoch !== state.epoch) return;
-    triggerZones = actual;
-    status.textContent = request ? 'Saved to controller' : 'Changes auto-save';
+    verifiedTravel = actual;
+    if (!travelSync.pending) triggerZones = actual;
+    status.textContent = travelSync.pending ? 'Syncing…' : request ? 'Saved to controller' : 'Changes auto-save';
   } catch (error) {
     if (epoch !== state.epoch) return;
-    triggerZones = null;
+    triggerZones = verifiedTravel = null; travelSync.reset();
     $('syncTriggers').checked = false;
     const unsupported = client.info?.capabilities.triggerZones === false;
     $('triggerReload').hidden = unsupported;
@@ -887,7 +930,7 @@ async function syncTravel(request) {
 }
 
 function saveTravel() {
-  if (state.busy || !triggerZones) return;
+  if ((state.busy && !travelSync.busy) || !triggerZones) return;
   const inner = $('triggerInnerNumber').valueAsNumber;
   const outer = $('triggerOuterNumber').valueAsNumber;
   if (![inner, outer].every(value => Number.isInteger(value) && value >= 0) || inner + outer >= 100) {
@@ -898,7 +941,12 @@ function saveTravel() {
   const travel = { inner, outer: 100 - outer };
   const requested = { ...triggerZones, [state.trigger]: travel };
   if ($('syncTriggers').checked) requested[state.trigger === 'left' ? 'right' : 'left'] = travel;
-  if (!equal(requested, triggerZones)) syncTravel(requested);
+  if (!equal(requested, triggerZones)) {
+    triggerZones = requested;
+    $('triggerStatus').textContent = 'Syncing…';
+    travelSync.schedule(65);
+    renderTravel();
+  }
 }
 
 function renderFields() {
@@ -911,7 +959,7 @@ function renderFields() {
   } : { stickInner: 0, stickOuter: 0, vibrationLeft: 0, vibrationRight: 0 };
   for (const [id, value] of Object.entries(values)) {
     $(id).value = value;
-    $(`${id}Number`).value = value;
+    if (numberEdit?.id !== id) $(`${id}Number`).value = value;
     $(id).style.setProperty('--progress', `${value / Number($(id).max) * 100}%`);
   }
 }
@@ -920,7 +968,7 @@ function renderPage() {
   document.body.dataset.studioPage = state.page;
   const tuningPage = tunePages.has(state.page);
   const mappingPage = state.page === 'mapping';
-  const advancedPage = !!legendLink || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'calibration', 'triggerCalibration'].includes(state.page);
+  const advancedPage = !!legendLink || !!stockMapping || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'calibration', 'triggerCalibration'].includes(state.page);
   syncTriggerCalibration();
   if (tuningPage) tune.select(tunePages.get(state.page));
   document.querySelector('.workspace').classList.toggle('advanced-workspace', advancedPage || mappingPage);
@@ -966,15 +1014,16 @@ function renderPage() {
 
 function updateField(id, text, fromNumber = false) {
   if (id.startsWith('trigger') && instantMapping()) {
-    if (fromNumber) saveTravel();
+    if (fromNumber) { $(id + 'Number').value = text; saveTravel(); }
     else {
       $(id + 'Number').value = text;
       $(id).style.setProperty('--progress', text + '%');
       showTravelRange();
+      saveTravel();
     }
     return;
   }
-  if (!editable()) return;
+  if (!canAdjust()) return;
   const value = Number(text);
   if (String(text).trim() === '' || !Number.isInteger(value) || value < 0 || value > Number($(id).max)) {
     if (fromNumber) { renderFields(); showToast('Enter a whole number within the valid range.'); }
@@ -999,9 +1048,9 @@ function updateField(id, text, fromNumber = false) {
     if (!draft.vibration) return;
     draft.vibration[id.endsWith('Left') ? 'left' : 'right'] = value;
   }
+  if (equal(state.settings, draft)) return;
   state.settings = draft;
-  state.appliedAt = null;
-  render();
+  editedSettings(fromNumber ? 0 : 75);
 }
 
 // CE40U and ZDU share USB IDs. Windows also caches the product name across flashes.
@@ -1043,8 +1092,12 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
   if (state.busy || tune.locked || tune.saving) return;
   dismissError();
   if (state.kind === 'connected') {
+    const connectedEpoch = state.epoch;
+    await finishPage();
+    if (connectedEpoch !== state.epoch || state.busy || tune.locked || tune.saving) return;
     state.epoch += 1;
     state.busy = true; render();
+    if (stockMapping) await stockMapping.close();
     try { await client.disconnect(); } catch (error) { console.debug(error); }
     await tune.stop();
     setOffline(); return;
@@ -1077,11 +1130,13 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
     if (requestedModel && model !== requestedModel)
       throw Error('Please use Connect Controller under "' + MODEL_NAMES[model] + '".');
     if (info?.factoryModel === LEGEND) {
+      detectedLegend = info;
       setOffline();
       showError('Factory Ultimate Legend Firmware Detected',
-        'Firmware flashing is disabled on this local mirror. Click Firmware Updates (External) in the top bar to visit https://ce40u.michong.vip/.');
+        'You can click "Factory Button Mapping" under Ultimate Legend to remap buttons, combos, Turbo, and macros on stock firmware. Firmware flashing is disabled on this mirror — use Firmware Updates (External) to visit https://ce40u.michong.vip/.');
       return info;
     }
+    detectedLegend = null;
     if (model === LEGEND) return await openLegend(device, epoch);
     if (device) {
       const version = await tune.open(device);
@@ -1183,7 +1238,7 @@ async function reread() {
 }
 
 async function apply() {
-  if (!editable() || !dirty()) return;
+  if (!editable() || !dirty()) { render(); return; }
   if (!guardWrite()) return;
   dismissError();
   const epoch = state.epoch;
@@ -1194,8 +1249,10 @@ async function apply() {
     if (epoch !== state.epoch) return;
     const actual = validateSettings(settings, state.info.capabilities.keysOnly);
     if (!equal(actual, requested)) throw new Error('Read-back config differs from draft. Some settings may have been written; please reload and verify.');
-    Object.assign(state, { settings: actual, baseline: clone(actual), known: true, appliedAt: Date.now() });
-    if (!instantMapping()) showToast('Applied to controller.');
+    state.baseline = clone(actual);
+    if (!settingsSync.pending) state.settings = actual;
+    state.known = true;
+    state.appliedAt = Date.now();
   } catch (error) {
     if (epoch !== state.epoch) return;
     if (error?.readOnlyBlocked) return;
@@ -1205,6 +1262,7 @@ async function apply() {
       state.settings = null;
       state.baseline = null;
     }
+    settingsSync.reset();
     showError(instantMapping() ? 'Save Unconfirmed' : 'Apply Unconfirmed', error?.message || 'Please reload and verify.');
   } finally { if (epoch === state.epoch) { state.busy = false; render(); } }
 }
@@ -1252,8 +1310,7 @@ function loadPersonalDraft(settings, meta = {}) {
     throw new Error('Preset model mismatch. Load on the matching controller model.');
   }
   const imported = validateBasicDraft(settings);
-  state.settings = imported; state.appliedAt = null; render();
-  showToast('Preset loaded as draft — click "Apply to Controller" to write.');
+  state.settings = imported; editedSettings(0);
   return { loaded: true };
 }
 
@@ -1291,8 +1348,8 @@ async function importSettings(event) {
         }
       }
     }
-    state.settings = imported; state.appliedAt = null; render();
-    showToast(legacy ? 'Imported legacy draft (missing fields preserved). Click Apply to write.' : 'Imported as draft. Click Apply to write to controller.');
+    if (!confirmDestructive('Importing will immediately sync to the controller and overwrite matching settings. Continue?')) return;
+    state.settings = imported; editedSettings(0);
   } catch (error) { showError('Cannot Import Config', error.message || 'Invalid file format.'); }
 }
 
@@ -1305,12 +1362,16 @@ function renderButtonTest() {
   buttonFrame = requestAnimationFrame(renderButtonTest);
 }
 
-function navigate(page) {
+let navigation = 0;
+async function navigate(page) {
   if (!page || !availablePage(page) || tune.locked || state.busy) return;
+  const id = ++navigation, epoch = state.epoch;
+  await finishPage();
+  if (id !== navigation || epoch !== state.epoch || !availablePage(page) || tune.locked || state.busy) return;
   dismissError();
   state.page = page;
   renderPage();
-  legend?.sync(legendLink, state.busy || tune.locked, page);
+  legend?.sync(legendLink || stockMapping, state.busy || tune.locked, page);
   if (page === 'lighting') light.open();
   if (page === 'trigger') syncTravel();
   if (page === 'mapping') openMappings();
@@ -1325,27 +1386,50 @@ for (const button of document.querySelectorAll('[data-rate]')) button.addEventLi
   const code = Number(button.dataset.rate);
   if (!editable() || !state.settings?.performance || state.settings.performance.usbRate === null || !allowedRates().includes(code)) return;
   state.settings.performance.usbRate = code;
-  state.appliedAt = null; render();
+  editedSettings(0);
 });
+// Keep partially typed numbers out of the shared device snapshot.
+function cancelNumber() {
+  clearTimeout(numberEdit?.timer);
+  numberEdit = null;
+}
+function commitNumber() {
+  const edit = numberEdit;
+  if (!edit) return;
+  cancelNumber();
+  if (edit.epoch !== state.epoch || edit.page !== state.page) return;
+  if (edit.id === 'stickStep') updateStep(edit.value, true);
+  else updateField(edit.id, edit.value, true);
+}
+function bindNumber(id) {
+  const field = $(id + 'Number');
+  field.addEventListener('input', () => {
+    cancelNumber();
+    numberEdit = { id, value: field.value, epoch: state.epoch, page: state.page, timer: setTimeout(commitNumber, 230) };
+  });
+  field.addEventListener('change', commitNumber);
+  field.addEventListener('blur', commitNumber);
+}
 function updateStep(text, fromNumber = false) {
-  if (!editable() || !state.settings?.performance || state.settings.performance.stickStep === null
+  if (!canAdjust() || !state.settings?.performance || state.settings.performance.stickStep === null
     || state.info?.capabilities?.stickStep === false) return;
   const value = Number(text);
   if (String(text).trim() === '' || !Number.isInteger(value) || value < 1 || value > 255) {
     if (fromNumber) { renderPerformance(); showToast('Enter a whole number from 1 to 255 for Step.'); }
     return;
   }
+  if (state.settings.performance.stickStep === value) return;
   state.settings.performance.stickStep = value;
-  state.appliedAt = null; render();
+  editedSettings(fromNumber ? 0 : 80);
 }
 $('stickStep').addEventListener('input', event => updateStep(event.target.value));
-$('stickStepNumber').addEventListener('change', event => updateStep(event.target.value, true));
+bindNumber('stickStep');
 for (const group of ['stick', 'trigger']) {
   for (const button of document.querySelectorAll(`[data-${group}]`)) button.addEventListener('click', () => { state[group] = button.dataset[group]; render(); });
 }
 for (const id of ['stickInner', 'stickOuter', 'triggerInner', 'triggerOuter', 'vibrationLeft', 'vibrationRight']) {
   $(id).addEventListener('input', (event) => updateField(id, event.target.value));
-  $(`${id}Number`).addEventListener('change', (event) => updateField(id, event.target.value, true));
+  bindNumber(id);
 }
 $('triggerReload').onclick = () => syncTravel();
 for (const id of ['triggerInner', 'triggerOuter'])
@@ -1358,13 +1442,52 @@ for (const [id, group] of [['syncSticks', 'stick'], ['syncTriggers', 'trigger']]
   if (!editable() || !$(id).checked) return;
   const selected = state[group];
   state.settings[group][selected === 'left' ? 'right' : 'left'] = clone(state.settings[group][selected]);
-  state.appliedAt = null; render();
+  editedSettings(0);
 });
 $('connectButton').addEventListener('click', connectOrDisconnect);
 $('legendConnect').addEventListener('click', event => connectOrDisconnect(event, null, LEGEND));
+$('legendStockKeys').addEventListener('click', async () => {
+  if (!detectedLegend || state.kind !== 'offline' || state.busy || tune.locked) return;
+  const { device: raw, version } = detectedLegend;
+  const epoch = ++state.epoch;
+  state.busy = true;
+  dismissError();
+  render();
+  let openedHere = false;
+  try {
+    const [{ mountLegend }, { createLegendMappingPort }] = await Promise.all([
+      import('./legend-workspace.js'), import('./legend-native-protocol.js')
+    ]);
+    if (state.epoch !== epoch) return;
+    if (raw.opened) throw Error('Close other controller utilities first.');
+    await raw.open();
+    openedHere = true;
+    const mode = await createLegendMappingPort(raw).getProfile();
+    if (state.epoch !== epoch) return;
+    legend ??= mountLegend(classicRoot.cloneNode(false), tuneOptions, () => state.page);
+    stockMapping = { raw, stock: true, get opened() { return raw.opened; },
+      close: async () => { if (raw.opened) await raw.close().catch(() => {}); } };
+    Object.assign(state, { kind: 'connected', page: 'legendKeys', info: { mode, rightVersion: version, capabilities: {} } });
+    buttonTest.reset(legend.testLayout);
+  } catch (error) {
+    if (state.epoch === epoch) showError('Factory Mapping Connection Failed', error.message || 'Please reconnect Ultimate Legend.');
+  } finally {
+    if (openedHere && raw.opened && stockMapping?.raw !== raw) await raw.close().catch(() => {});
+    if (state.epoch === epoch) { state.busy = false; render(); }
+  }
+});
+navigator.hid?.addEventListener('disconnect', event => {
+  if (event.device !== detectedLegend?.device) return;
+  detectedLegend = null;
+  $('legendStockKeys').hidden = true;
+  if (event.device !== stockMapping?.raw) return;
+  state.epoch++;
+  setOffline();
+  showError('Controller Disconnected', 'Please reconnect Ultimate Legend.');
+});
+window.addEventListener('pagehide', () => stockMapping?.close());
 $('showSupportCode').addEventListener('click', () => $('supportDialog').showModal());
 $('closeSupportCode').addEventListener('click', () => $('supportDialog').close());
-$('applyButton').addEventListener('click', apply);
 $('reloadButton').addEventListener('click', reread);
 $('retryMapping').addEventListener('click', reread);
 $('exportButton').addEventListener('click', exportSettings);
@@ -1375,23 +1498,20 @@ $('oversamplingToggle').addEventListener('change', event => {
   if (!oversampling.known || state.busy) return;
   oversampling.enabled = event.target.checked;
   oversampling.changed = oversampling.enabled !== !!(oversampling.flags & 0x10);
-  renderOversampling();
+  applyOversampling();
 });
-$('applyOversamplingButton').addEventListener('click', applyOversampling);
 $('readAntiJitterButton').addEventListener('click', readAntiJitter);
-$('applyAntiJitterButton').addEventListener('click', applyAntiJitter);
 $('antiJitterToggle').addEventListener('change', event => {
   if (!antiJitter.known || state.busy || (state.kind === 'connected' && !$('antiJitterFirmwareConfirm').checked)) return;
   antiJitter.enabled = event.target.checked;
   antiJitter.changed = antiJitter.enabled !== !!(antiJitter.flags & 0x01);
-  renderAntiJitter();
+  applyAntiJitter();
 });
 $('antiJitterFirmwareConfirm').addEventListener('change', () => {
   antiJitter = { known: false, enabled: false, flags: null, changed: false };
   renderAntiJitter();
 });
 $('readProcessingProfileButton')?.addEventListener('click', readProcessingProfile);
-$('applyProcessingProfileButton')?.addEventListener('click', applyProcessingProfile);
 $('unifiedFirmwareConfirm')?.addEventListener('change', () => {
   processingProfile = { known: false, flags: null, current: null, selected: null, changed: false };
   renderProcessingProfile();
@@ -1401,30 +1521,25 @@ for (const button of document.querySelectorAll('[data-processing-profile]')) but
   if (!processingProfile.known || state.busy) return;
   processingProfile.selected = id;
   processingProfile.changed = id !== processingProfile.current;
-  renderProcessingProfile();
+  applyProcessingProfile();
 });
 $('swapABButton').addEventListener('click', () => swapMappings(5, 6));
 $('swapXYButton').addEventListener('click', () => swapMappings(7, 8));
 $('restoreMappingsButton').addEventListener('click', () => {
   if (!editable() || !state.settings?.mappings || !state.baseline?.mappings) return;
-  if (instantMapping()) {
-    if (previousMappings) changeMappings(previousMappings, true);
-    return;
-  }
-  state.settings.mappings = clone(state.baseline.mappings);
-  state.appliedAt = null; render();
-  showToast('Changes reverted.');
+  if (previousMappings) changeMappings(previousMappings, true);
 });
 $('mappingEditorCancel').addEventListener('click', closeMappingEditor);
-$('mappingEditorSave').addEventListener('click', saveMappingEditor);
 $('mappingFirst').addEventListener('change', () => {
   if ($('mappingFirst').value === '0') $('mappingSecond').value = '0';
+  saveMappingEditor();
 });
+$('mappingSecond').addEventListener('change', saveMappingEditor);
 $('mappingEditorOriginal').addEventListener('click', () => {
   const input = mappingInputs.find(input => input.id === editingMapping);
   if (!input) return;
   fillMappingEditor(input.output, 0);
-  $('mappingEditorMessage').textContent = 'Click OK to restore this button to its default function.';
+  saveMappingEditor();
 });
 $('mappingDialog').addEventListener('keydown', event => {
   if (event.key === 'Escape' && event.target.tagName !== 'SELECT') { event.preventDefault(); closeMappingEditor(); }

@@ -29,35 +29,36 @@ const keyboardGroups = [
   ]]
 ];
 
-export function pickKeyboard({source, firstKey, secondKey, allowPair, saveLabel, onSave}) {
+export function pickKeyboard({source, firstKey, secondKey, allowPair, onSave}) {
   const dialog = document.getElementById('keyboardDialog');
   const pair = dialog.querySelector('#keyboardPair');
   const groups = dialog.querySelector('#keyboardGroups');
   const keys = dialog.querySelector('#keyboardKeys');
-  const save = dialog.querySelector('#keyboardSave');
   const clear = dialog.querySelector('#keyboardClear');
   const selected = [firstKey, allowPair && secondKey].filter(code => KEYBOARD_OUTPUTS[code]);
   dialog.querySelector('#keyboardSource').textContent = source;
   pair.parentElement.hidden = !allowPair;
   pair.checked = selected.length === 2;
-  save.textContent = saveLabel;
+  let picking = false;
 
   function refresh() {
     const labels = selected.map(code => KEYBOARD_OUTPUTS[code]);
     if (pair.checked && labels.length === 1) labels.push('Choose another key');
     dialog.querySelector('output').textContent = labels.join(' + ') || 'Select a key';
     clear.disabled = !selected.length;
-    save.disabled = selected.length !== (pair.checked ? 2 : 1);
     for (const button of keys.querySelectorAll('button'))
       button.setAttribute('aria-pressed', String(selected.includes(Number(button.dataset.usage))));
   }
 
   function choose(code) {
-    const index = selected.indexOf(code);
-    if (index !== -1) selected.splice(index, 1);
-    else if (pair.checked && selected.length) selected[1] = code;
-    else selected[0] = code;
+    if (!picking) selected.length = 0;
+    picking = true;
+    if (selected.includes(code)) selected.length = 0;
+    else selected.push(code);
     refresh();
+    if (selected.length !== (pair.checked ? 2 : 1)) return;
+    dialog.close();
+    onSave(selected[0], selected[1] || 0);
   }
 
   function showGroup(index) {
@@ -88,13 +89,8 @@ export function pickKeyboard({source, firstKey, secondKey, allowPair, saveLabel,
     return button;
   }));
   clear.onclick = () => { selected.length = 0; refresh(); };
-  pair.onchange = () => { if (!pair.checked) selected.splice(1); refresh(); };
+  pair.onchange = () => { picking = true; selected.length = 0; refresh(); };
   dialog.querySelector('#keyboardCancel').onclick = () => dialog.close();
-  save.onclick = () => {
-    if (save.disabled) return;
-    dialog.close();
-    onSave(selected[0], selected[1] || 0);
-  };
   const current = keyboardGroups.findIndex(([, rows]) => rows.some(row => row.includes(selected[0])));
   showGroup(Math.max(0, current));
   dialog.showModal();

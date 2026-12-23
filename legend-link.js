@@ -2,7 +2,7 @@ import {decodeSettings, sameSettings, crc16} from './legend-codec.js';
 import {decodeTrace06} from './lab-trace.js';
 import {validShapeReadback, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js';
 import {readProfiles} from './legend-profiles.js';
-import {readExtension,triggerRequest,checkedKeyPacket} from './legend-extension.js';
+import {readExtension,triggerRequest} from './legend-extension.js';
 import {assertWritable} from './safety.js';
 
 export async function checkedLink(raw) {
@@ -74,8 +74,7 @@ export async function checkedLink(raw) {
           if(!expected.every((v,i)=>packet[i]===v))throw Error('Invalid trigger report.');
           return raw.sendFeatureReport(id,expected.slice(1));
         }
-        const valid=checkedKeyPacket(packet,b.extension.version,b.extension.keyboard);
-        return raw.sendFeatureReport(id,valid.slice(1));
+        throw Error('Legacy U2 mapping writes are disabled on this page.');
       }
       if(!b.extension.arc128 && ((id===6 && packet[16]===128)||(id===8 && packet[7]===128)))throw Error('Current firmware does not support 128 kHz.');
       if (![6,7,8,10].includes(id) || packet.length!==64 || packet[1]!==83 || packet[2]!==69 ||

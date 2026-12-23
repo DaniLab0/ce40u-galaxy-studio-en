@@ -16,7 +16,7 @@ export const nativeShape=device=>!!device?.legend && shortTable(device.snapshot?
 // values within ten percent of the origin. Keep the old helper for callers
 // that still use it to choose the calibration origin.
 export const wideCenter=device=>nativeShape(device) &&
-  ['0.29.2-L1','0.29.3'].includes(device.snapshot?.extension?.galaxyVersion);
+  ['0.29.2-L1','0.29.3','0.29.4'].includes(device.snapshot?.extension?.galaxyVersion);
 export const CENTER_LIMIT=Math.floor(32767/10);
 export function validShape(s,compact=false,wide=false) {
   const limit=compact ? CENTER_LIMIT : 1638;

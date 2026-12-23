@@ -567,14 +567,14 @@ export class ControllerClient {
           }
           if (!this.buttonFeature) device.addEventListener('inputreport', this.handleReport);
           const bytes = await this._read(SUB.INFO, [], 19);
-          // The stock controllers share an interface. A ZDU01 identity is only
-          // used to offer installation, never to open the Classic editor.
+          // Keep the ZDU01 probe closed for installation. Only the explicit
+          // factory mapping action may open it again in the Legend editor.
           // The first byte after the model can be padding or the U2 version's major byte.
           if (detectLegend && !shared && !numbered && bytes[5] <= 3 &&
               String.fromCharCode(...bytes.slice(11, 16)) === 'ZDU01' && [0, 1].includes(bytes[16])) {
             this._release();
             await device.close().catch(() => {});
-            return { factoryModel: 'ZDU01' };
+            return { factoryModel: 'ZDU01', device, version: version(bytes, 7) };
           }
           this.info = parseInfo(bytes, device);
           if (this.numbered) {

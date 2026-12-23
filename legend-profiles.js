@@ -4,6 +4,7 @@ import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LI
 import {validateCurve} from './protocol.js';
 import {curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse, unpackCurve,
   bezierPoints, isBezier, validateBezier} from './u2-curves.js';
+import {liveSync} from './live-sync.js';
 import {assertWritable, confirmDestructive} from './safety.js';
 
 const axes=['Left Stick','Right Stick'];
@@ -679,8 +680,7 @@ const turboEditor=`<section data-turbo-editor hidden>
     ${turboSpeeds.map(([code,hz])=>`<button type="button" data-turbo-speed="${code}">${hz} /s</button>`).join('')}
   </div>
   <div class="tune-row tune-footer"><span data-turbo-state role="status"></span>
-    <div class="tune-actions"><button class="button button-ghost" data-turbo-undo>Undo Changes</button>
-      <button class="button button-accent" data-op="4">Apply Turbo</button></div>
+    <div class="tune-actions"><button class="button button-ghost" data-turbo-undo>Undo Changes</button></div>
   </div>
 </section>`;
 
@@ -694,15 +694,13 @@ export function mountProfiles(root,command) {
     </div>
     ${axes.map(editor).join('')}`+
     '<div class="tune-row tune-footer"><span data-validation role="status"></span><div class="tune-actions">'+
-    '<button class="button button-ghost" data-undo>Undo Changes</button>'+
-    '<button class="button button-accent" data-op="1">Apply Settings</button></div></div></div>'+
+    '<button class="button button-ghost" data-undo>Undo Changes</button></div></div></div>'+
     turboEditor+
     '<section class="tune-rate"><div class="tune-row"><h3>Controller Profiles</h3><span data-boot></span></div>'+
     '<div class="tune-choices slot-choices" role="group" aria-label="Select profile">'+
     slots.map(i=>'<button data-slot="'+i+'"><strong></strong><small></small></button>').join('')+'</div>'+
     '<div class="slot-edit" hidden><label for="slotName">Profile Name</label>'+
     '<input id="slotName" data-slot-name type="text" autocomplete="off" spellcheck="false" aria-describedby="slotHint">'+
-    '<button class="button button-outline" data-op="6">Save Name</button>'+
     '<button class="response-link" data-op="7">Delete Profile</button></div>'+
     '<p id="slotHint" role="status" hidden></p>'+
     '<p data-save-hint></p>'+
@@ -717,10 +715,9 @@ export function mountProfiles(root,command) {
   const speeds=[...root.querySelectorAll('[data-turbo-speed]')];
   let turbo=0;
   let state,selected=1,locked=false,baseDirty=false,side=0,axisShape=null,calibrationDirty=false;
-  let hasTriggers=false,saveFlip=false,feelQueued=false, live=false, timer, pending=false, sending=false, generation=0;
+  let hasTriggers=false,saveFlip=false,feelQueued=false, live=false, sending=false, generation=0, composing=false;
   const nameInput=find('[data-slot-name]');
   const nameHint=find('#slotHint');
-  const rename=find('[data-op="6"]');
   const remove=find('[data-op="7"]');
   const slotLabel=n=>state.names[n-1] ? 'Profile '+n+' "'+state.names[n-1]+'"' : 'Profile '+n;
   const localCenter=()=>axisShape?.center.some(value=>Math.abs(value)>CENTER_LIMIT);
@@ -754,24 +751,28 @@ export function mountProfiles(root,command) {
   function edit(data) {
     rows.forEach((row,i)=>fill(row,data.slice(i*23,i*23+23)));
   }
+  const queued=new Set();
+  const writes=liveSync(flush,()=>locked || sending || (baseDirty && feelQueued));
   function render() {
     if (!state) return;
-    const editorLocked=locked && !sending;
+    const editorLocked=(locked && !sending) || calibrationDirty || baseDirty;
     const v=values();
     const mapDirty=!same(v,state.values);
     const baseline=axisShape && defaultRim(axisShape);
     const enable=baseline!==axisShape;
-    const dirty=mapDirty||enable;
     let error='';
     try { validate(v,state.curveVersion??state.profileVersion,state.galaxy28); } catch (e) { error=e.message; }
     const info=find('[data-validation]');
-    info.textContent=error || (calibrationDirty?'Apply or undo calibration draft first':baseDirty?'Apply or undo Stick Feel changes first':
-      enable?'Applying will enable existing 8-Direction Rim Calibration; each stick controls its own boundary shape.':
-      axisShape?'Current: Left '+boundName(state.values[5])+' · Right '+boundName(state.values[28])+(mapDirty?' · unapplied changes':''):
-      dirty?'Unapplied changes':'In sync');
-    info.classList.toggle('tune-invalid',!!error);
-    root.querySelectorAll('button,input,select').forEach(el=>el.disabled=locked);
-    if(sending) find('[data-editor]').querySelectorAll('button,input,select').forEach(el=>el.disabled=false);
+    info.textContent=error || (calibrationDirty?'Finish or discard calibration draft first':baseDirty?'Finish or undo Stick Feel changes first':
+      enable?'Changing settings will enable 8-Direction Rim Calibration; each stick controls its own boundary shape.':
+      axisShape?'Current: Left '+boundName(state.values[5])+' · Right '+boundName(state.values[28])+(mapDirty?' · syncing…':''):
+      mapDirty?'Syncing…':'In sync');
+    const failed=reply.classList.contains('tune-invalid') && reply.textContent;
+    if (failed && !error) info.textContent=failed;
+    info.classList.toggle('tune-invalid',!!(error||failed));
+    root.querySelectorAll('button,input,select').forEach(el=>{
+      el.disabled=el.closest('[data-editor],[data-turbo-editor]')?editorLocked:locked;
+    });
     rows.forEach((row,i)=>{
       const data=v.slice(i*23,i*23+23);
       const changed=!same(data,state.values.slice(i*23,i*23+23));
@@ -793,7 +794,7 @@ export function mountProfiles(root,command) {
           axisShape.flags&4?'8-Direction Rim Calibration ON':baseline.flags&4?'Rim calibration pending enable':'Rim not calibrated yet';
         const detail=['Keeps the natural calibrated rim outline.','Clamps only overshoot beyond the unit circle.',
           'Squareness Blend '+percent+'% — higher reaches closer to corners.','Extends diagonals toward corners while keeping cardinal reach unchanged.'][mode];
-        row.querySelector('[data-rim-hint]').textContent=(baseline.flags&4?detail:'Complete and apply circle calibration under "Calibration" first.')+
+        row.querySelector('[data-rim-hint]').textContent=(baseline.flags&4?detail:'Complete circle calibration under "Calibration" first.')+
           (axisShape.flags&8?' Applying will turn off the legacy dual-stick Circular Magnitude Cap.':'');
       }
       row.querySelector('[data-field="5"]').hidden=!blend;
@@ -815,21 +816,20 @@ export function mountProfiles(root,command) {
         : 'Raise slightly if light pushes feel unresponsive. Center stays at zero.';
       curves[i](data,editorLocked,state.curveVersion??state.profileVersion,state.galaxy28);
     });
-    find('[data-undo]').disabled=locked || !mapDirty;
-    find('[data-op="1"]').textContent=enable?'Apply Settings & Rim Calibration':'Apply Settings';
-    find('[data-op="1"]').disabled=locked || baseDirty || calibrationDirty || !dirty || !!error;
+    find('[data-undo]').disabled=editorLocked || !mapDirty;
     const turboDirty=turbo!==state.turbo;
     for (const button of keys)
       button.setAttribute('aria-pressed',String(!!(turbo & (1<<button.dataset.turboKey))));
     for (const button of speeds)
       button.setAttribute('aria-pressed',String(+button.dataset.turboSpeed===((turbo>>8)&3)));
     const names=turboKeys.filter(([bit])=>turbo & (1<<bit)).map(([,name])=>name);
-    find('[data-turbo-state]').textContent=baseDirty?'Apply or undo Stick Feel changes first':
+    find('[data-turbo-state]').textContent=baseDirty?'Finish or undo Stick Feel changes first':
       (turboDirty?'Pending · ':'')+(names.length ? names.join(', ') : 'Turbo off');
-    find('[data-clear-turbo]').disabled=locked || !names.length;
-    find('[data-turbo-undo]').disabled=locked || !turboDirty;
-    find('[data-op="4"]').disabled=locked || baseDirty || !turboDirty || state.profileVersion<22;
-    const blockSlots=locked || sending || pending || mapDirty || calibrationDirty || baseDirty || turboDirty;
+    find('[data-clear-turbo]').disabled=editorLocked || !names.length;
+    find('[data-turbo-undo]').disabled=editorLocked || !turboDirty;
+    nameInput.disabled=locked||calibrationDirty||baseDirty;
+    const blockSlots=locked || sending || queued.size>0 || mapDirty || calibrationDirty || baseDirty || turboDirty;
+    for (const slot of root.querySelectorAll('[data-slot]')) slot.disabled=blockSlots;
     const named=state.profileVersion>=27;
     const exists=saved(state.mask,selected);
     const changedName=nameInput.value.trim()!==(state.names[selected-1]||'');
@@ -838,22 +838,20 @@ export function mountProfiles(root,command) {
       try { encodeName(nameInput.value); } catch (e) { nameError=e.message; }
     }
     find('.slot-edit').hidden=!named;
-    rename.hidden=remove.hidden=!named || !exists;
-    rename.disabled=blockSlots || !changedName || !!nameError;
+    remove.hidden=!named || !exists;
     remove.disabled=blockSlots;
     const resetName=changedName && !nameInput.value.trim();
-    rename.textContent=resetName?'Restore Default Name':'Save Name';
     nameHint.hidden=!named;
     nameHint.classList.toggle('tune-invalid',!!nameError);
     nameInput.setAttribute('aria-invalid',String(!!nameError));
-    nameHint.textContent=nameError || (resetName?'Resets label to "Profile '+selected+'" while keeping saved settings.':
-      exists?'Click "Save Name" to rename only.':'Optional name (max 24 UTF-8 bytes / 24 ASCII letters).');
+    nameHint.textContent=nameError || (resetName?'Clearing resets label to "Profile '+selected+'" while keeping saved settings.':
+      exists?'Edits auto-save the profile name when writes are unlocked.':'Optional name (max 24 UTF-8 bytes / 24 ASCII letters).');
     find('[data-op="2"]').disabled=blockSlots || !!nameError || resetName;
     find('[data-op="3"]').disabled=blockSlots || !exists;
     const pendingPage=calibrationDirty?'Calibration':baseDirty?'Feel':mapDirty?'Deadzones & Curves':turboDirty?'Turbo (Hold-to-Repeat)':'';
     const contents=saveFlip?'stick settings, X/Y flip, calibration, and trigger deadzones':hasTriggers?'stick settings, calibration, and trigger deadzones':state.profileVersion>=22?'stick settings, calibration, and Turbo':'stick settings and calibration';
     find('[data-save-hint]').classList.toggle('tune-invalid',!!localCenter());
-    find('[data-save-hint]').textContent=pendingPage?'Apply or undo changes under "'+pendingPage+'" first.':
+    find('[data-save-hint]').textContent=pendingPage?'Finish or undo changes under "'+pendingPage+'" first.':
       localCenter() ? (state.mask===15?'All four profile slots are occupied. ':'')+localWarning :
       'Saves applied '+contents+'. The last saved profile loads automatically on power-up.'+(saveFlip?' Use an empty slot for first-time testing.':hasTriggers?' Use an empty slot for testing. Before downgrading firmware, set used profiles back to 64 kHz with trigger deadzones at 0 and save.':'');
     find('[data-boot]').textContent=state.boot?'Boot profile: '+slotLabel(state.boot):'Boot profile: Defaults';
@@ -866,33 +864,50 @@ export function mountProfiles(root,command) {
     });
   }
   const reply=find('[data-reply]');
-  function queueLive(delay=38) {
+  function queueLive(delay=38,op=1) {
     if(!live || !state)return;
-    pending=true;
-    clearTimeout(timer);
-    timer=setTimeout(flush,delay);
+    queued.add(op);
+    writes.schedule(delay,delay>=200);
   }
   async function flush(){
-    if(!state || !pending || !live)return;
-    if(locked || sending || (baseDirty && feelQueued)){timer=setTimeout(flush,45);return}
-    pending=false;
-    render();
-    if(find('[data-op="1"]').disabled)return;
+    if(!state || !live)return;
     const id=generation;
     sending=true;
     reply.textContent='Syncing…';
     try{
-      await command(1,0,values());
-      if(id===generation) {
+      while(queued.size && state && id===generation){
+        const op=queued.values().next().value;
+        queued.delete(op);
+        if(baseDirty||calibrationDirty){
+          reply.textContent='Finish calibration or check Stick Feel inputs first.';
+          continue;
+        }
+        let payload,slot=0;
+        if(op===1){
+          payload=values();
+          try { validate(payload,state.curveVersion??state.profileVersion,state.galaxy28); } catch {continue}
+          if(same(payload,state.values)&&(!axisShape||defaultRim(axisShape)===axisShape))continue;
+        }else if(op===4){
+          if(state.profileVersion<22 || turbo===state.turbo)continue;
+          payload=turbo;
+        }else{
+          if(composing||state.profileVersion<27||!saved(state.mask,selected))continue;
+          slot=selected;
+          payload=nameInput.value.trim();
+          if(payload===(state.names[slot-1]||''))continue;
+          try {encodeName(payload)} catch {continue}
+        }
+        await command(op,slot,payload);
+        if(id!==generation)return;
         reply.classList.remove('tune-invalid');
-        reply.textContent=pending?'Syncing…':'Synced to controller (not saved).';
+        reply.textContent=op===6?'Profile name saved to controller.':'Synced to controller (not saved to boot profile yet).';
+        if(queued.size){writes.schedule(40);break}
       }
     }catch(error){
       if(id!==generation)return;
-      clearTimeout(timer);
-      pending=false;
+      queued.clear();
       reply.classList.add('tune-invalid');
-      reply.textContent=error.message;
+      reply.textContent='Sync unconfirmed — check connection. '+error.message;
     }finally{
       if(id===generation){sending=false;render()}
     }
@@ -902,8 +917,10 @@ export function mountProfiles(root,command) {
     queueLive(delay);
     render();
   }
+  nameInput.oncompositionstart=()=>{composing=true;};
+  nameInput.oncompositionend=()=>{composing=false;queueLive(450,6);render();};
   root.oninput=e=>{
-    if (e.target===nameInput) return render();
+    if (e.target===nameInput) {if(!composing && saved(state.mask,selected))queueLive(450,6);return render();}
     const row=e.target.closest('[data-response]');
     if (!row) return;
     const bound=row.querySelector('[data-bound]');
@@ -934,7 +951,8 @@ export function mountProfiles(root,command) {
     if (b.hasAttribute('data-reset')) fill(row,defaults);
     if (b.hasAttribute('data-undo')) edit(state.values);
     if(b.matches('[data-rim-mode],[data-curve],[data-level],[data-adjust],[data-reset]'))queueLive();
-    if(b.hasAttribute('data-undo') || b.dataset.op==='1'){pending=false;clearTimeout(timer)}
+    if(b.matches('[data-turbo-key],[data-turbo-speed],[data-clear-turbo],[data-turbo-undo]'))queueLive(35,4);
+    if(b.hasAttribute('data-undo')) queueLive();
     render();
     const op=+b.dataset.op;
     if (!op) return;
@@ -951,9 +969,7 @@ export function mountProfiles(root,command) {
     reply.textContent='Processing…';
     try {
       let payload;
-      if (op===1) payload=values();
-      if (op===4) payload=turbo;
-      if (op===6 || (op===2 && state.profileVersion>=27)) payload=nameInput.value;
+      if (op===2 && state.profileVersion>=27) payload=nameInput.value;
       await command(op,selected,payload);
       if (!state) return;
       if ([2,3,6,7].includes(op)) {
@@ -962,16 +978,16 @@ export function mountProfiles(root,command) {
       }
       reply.classList.remove('tune-invalid');
       reply.textContent={
-        1:'Settings applied.', 2:'Saved to '+slotLabel(selected)+'. Will load automatically on next boot.',
-        3:'Loaded '+slotLabel(selected)+'.', 4:'Turbo settings applied.',
-        6:'Profile name saved to controller.', 7:'Deleted Profile '+selected+'.'
+        2:'Saved to '+slotLabel(selected)+'. Will load automatically on next boot.',
+        3:'Loaded '+slotLabel(selected)+'.',
+        7:'Deleted Profile '+selected+'.'
       }[op];
     } catch(e) {
       reply.classList.add('tune-invalid');
       reply.textContent=e.message;
     }
   };
-  return (next,busy,dirty,shape=null,calibration=false,realtime=false,feelPending=false,arc128=false,persistentFlip=false)=>{
+  function update(next,busy,dirty,shape=null,calibration=false,realtime=false,feelPending=false,arc128=false,persistentFlip=false){
     saveFlip=persistentFlip;
     hasTriggers=arc128;
     feelQueued=feelPending;
@@ -981,8 +997,8 @@ export function mountProfiles(root,command) {
     root.hidden=!next;
     if (!next) {
       generation++;
-      clearTimeout(timer);
-      sending=pending=false;
+      writes.reset();queued.clear();
+      sending=composing=false;
       state=null;
       reply.textContent='';
       return;
@@ -991,7 +1007,7 @@ export function mountProfiles(root,command) {
     const resetLabel=first || next.names[selected-1]!==state.names[selected-1] ||
       saved(next.mask,selected)!==saved(state.mask,selected);
     if (first) side=0;
-    if (!state || next.turbo!==state.turbo) turbo=next.turbo;
+    if (!state || (!queued.has(4) && next.turbo!==state.turbo)) turbo=next.turbo;
     if (!state || next.profileVersion!==state.profileVersion || (!sending && !same(next.values,state.values))) edit(next.values);
     if (!state && next.result===6) reply.textContent='Stick orientation or calibration changed. Please recalibrate.';
     state=next;
@@ -999,5 +1015,7 @@ export function mountProfiles(root,command) {
     locked=busy;
     baseDirty=dirty;
     render();
-  };
+  }
+  update.drain=writes.drain;
+  return update;
 }
