@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Galaxy Studio · Controller Tuning</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="bindings.css">
+  <link rel="stylesheet" href="button-test.css">
+  <link rel="stylesheet" href="u2-tune.css">
+  <link rel="stylesheet" href="u2-measure.css">
+  <link rel="stylesheet" href="u2-lab-ui.css">
+  <link rel="stylesheet" href="legend.css">
+  <meta name="ce40u-release-key" content="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbQip7rtbr1JT+B64g3VeV3CRn+YmHRrw2NrJ1a0d2wQBdUAtN23iIsqVAwy4UKhCzGYzxS8qY8AfwYMpqzmy5Q==">
+  <link rel="stylesheet" href="update.css">
+  <link rel="stylesheet" href="tuning-guide.css">
+  <link rel="stylesheet" href="help-tips.css">
+</head>
+<body data-ui="dark" class="awaiting-pad" data-read-only="true">
+  <div class="app-shell">
+    <main>
+      <header class="topbar">
+        <div class="breadcrumb"><strong>Galaxy Studio</strong><span id="connectedModel" hidden></span><span id="connectedFirmware" hidden></span></div>
+        <div class="connection">
+          <a class="button button-ghost" id="shortcutLink" target="_blank" rel="noopener noreferrer" hidden>Open Webpage ↗</a>
+          <span id="statusBadge" class="status-badge"><i></i><span>Disconnected</span></span>
+          <button type="button" class="button button-outline is-locked" id="readOnlyLockButton" aria-pressed="true"><span aria-hidden="true">🔒</span> Read-Only Lock: ON</button>
+          <button type="button" class="button button-ghost" id="externalFirmwareButton" aria-haspopup="dialog" aria-controls="externalFirmwareDialog">Firmware Updates (External)</button>
+          <button type="button" class="button button-outline" id="tuningGuideToggle" aria-expanded="false" aria-controls="tuningGuideDrawer">Tuning Guide</button>
+          <button type="button" class="button button-ghost" id="localInstallButton" aria-haspopup="dialog" aria-controls="localInstallDialog" hidden>Install Galaxy Firmware</button>
+        </div>
+      </header>
+      <section id="connectPanel" aria-label="Select Controller">
+        <p id="connectSteps">Switch to <strong>XBOX mode</strong>, connect via USB data cable, then choose your controller.</p>
+        <article class="pad-card" aria-labelledby="classicTitle">
+          <img src="ce40u-front.png" width="810" height="550" alt="">
+          <h1 id="classicTitle">Classic Equation Ultra (CE40U)</h1>
+          <div id="connectStart"><button class="button button-accent" id="connectButton">Connect Controller</button></div>
+          <div id="connectHelp"></div>
+        </article>
+        <article class="pad-card" aria-labelledby="legendTitle">
+          <img src="legend-front.png" alt="">
+          <h1 id="legendTitle">Ultimate Legend</h1>
+          <button class="button button-accent" id="legendConnect">Connect Controller</button>
+          <div id="legendHelp"></div>
+        </article>
+        <p data-hint role="status" hidden>Controller not found? Connect directly with a USB data cable, close other controller utilities, and try again.</p>
+        <button type="button" class="button button-ghost" id="offlineTest" hidden>Test Buttons Directly</button>
+      </section>
+      <div class="content">
+        <nav class="workbench-tabs" aria-label="Tuning Workbench">
+          <button data-workbench-page="calibration"><span>Calibration</span></button>
+          <button data-workbench-page="sticks"><span>Deadzone &amp; Curves</span></button>
+          <button data-workbench-page="performance"><span>Stick Feel</span></button>
+          <button data-workbench-page="buttons"><span>Buttons</span></button>
+          <button data-workbench-page="lighting"><span>Lighting</span></button>
+        </nav>
+        <nav class="workbench-subnav" aria-label="Current Workbench Pages">
+          <div data-subnav-group="lighting"><button data-page="legendLights" hidden>Lighting Settings</button><button data-page="lighting">Home LED</button></div>
+          <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Stick Calibration</button><button data-page="tuneFactory" data-lab-tab="8" hidden>Factory Calibration</button><button data-page="tuneAdvanced" data-lab-tab="9" hidden>Advanced Calibration</button><button data-page="calibration">Stick Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button></div>
+          <div data-subnav-group="sticks"><button data-page="tuneResponse" data-lab-tab="5" hidden>Deadzone &amp; Curves</button><button data-page="stick">Stick Deadzone</button><button data-page="legendTriggers" hidden>Trigger Deadzone</button><button data-page="trigger">Trigger Deadzone</button><button data-page="curves">8-Point Curve</button></div>
+          <div data-subnav-group="performance">
+            <button data-page="performance">Feel &amp; Performance</button>
+            <button data-page="u2Tune" data-lab-tab="2">Stick Feel</button>
+            <button data-page="tuneLatency" data-lab-tab="6" hidden>Latency Test</button>
+            <button data-page="tuneRecord" data-lab-tab="1" hidden>High-Speed Capture</button>
+            <button data-page="tuneMeasure" data-lab-tab="3" hidden>Stick Diagnostics</button>
+            <button data-page="tuneAuto" data-lab-tab="4" hidden>Auto Test</button>
+            <button data-page="vibration">Rumble / Vibration</button>
+          </div>
+          <div data-subnav-group="buttons"><button data-page="legendKeys" hidden>Button Mapping</button><button data-page="mapping">Free Remap</button><button data-page="tuneTurbo" data-lab-tab="7" hidden>Turbo (Hold-to-Repeat)</button><button data-page="shortcut">Webpage Shortcut</button><button data-page="buttonTest">Button Test</button><button data-page="personal">My Presets</button></div>
+        </nav>
+        <section class="page-heading compact-heading"><div><h1 id="pageTitle">Stick Deadzone</h1></div><div class="heading-tools"><div class="config-tools"><input id="importFile" type="file" accept="application/json,.json" hidden><button id="importButton" class="button button-outline" disabled><span>↑</span> Import Config</button><button id="exportButton" class="button button-outline" disabled><span>↓</span> Export Config</button></div><span class="save-state" id="saveState"></span></div></section>
+        <div class="workspace">
+          <div class="settings-column">
+            <section class="card settings-card" id="stickPage" data-panel="stick">
+              <div class="segmented" aria-label="Select Stick"><button class="selected" data-stick="left" aria-pressed="true">Left Stick <span>L</span></button><button data-stick="right" aria-pressed="false">Right Stick <span>R</span></button></div>
+              <div class="settings-fields">
+                <div class="field"><div class="field-title"><label for="stickInner">Inner Deadzone</label><div class="number-wrap"><input id="stickInnerNumber" type="number" min="0" max="100" step="1" value="0" aria-label="Inner deadzone percent" disabled><span>%</span></div></div><p>Raise to reduce drift; lower for finer micro-adjustments.</p><input id="stickInner" type="range" min="0" max="100" step="1" value="0" disabled><div class="range-labels"><span>More responsive</span><span>More stable</span></div></div>
+                <div class="field"><div class="field-title"><label for="stickOuter">Outer Deadzone</label><div class="number-wrap"><input id="stickOuterNumber" type="number" min="0" max="100" step="1" value="0" aria-label="Outer deadzone percent" disabled><span>%</span></div></div><p>Raise so smaller deflections reach maximum output.</p><input id="stickOuter" type="range" min="0" max="100" step="1" value="0" disabled><div class="range-labels"><span>0%</span><span>100%</span></div></div>
+              </div>
+              <label class="toggle-row"><span><strong>Sync Left &amp; Right Sticks</strong></span><input type="checkbox" id="syncSticks" disabled><span class="toggle" aria-hidden="true"></span></label>
+            </section>
+            <section class="card settings-card" id="triggerPage" data-panel="trigger" hidden>
+              <div class="segmented" aria-label="Select Trigger"><button class="selected" data-trigger="left" aria-pressed="true">Left Trigger <span>LT</span></button><button data-trigger="right" aria-pressed="false">Right Trigger <span>RT</span></button></div>
+              <div class="settings-fields"><div class="field"><div class="field-title"><label for="triggerInner">Start Deadzone</label><div class="number-wrap"><input id="triggerInnerNumber" type="number" min="0" max="100" value="0" aria-label="Trigger start deadzone percent" disabled><span>%</span></div></div><p>Ignores light touches until past this travel percentage.</p><input id="triggerInner" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Instant touch</span><span>Deeper press</span></div></div><div class="field"><div class="field-title"><label for="triggerOuter">End Deadzone</label><div class="number-wrap"><input id="triggerOuterNumber" type="number" min="0" max="100" value="0" aria-label="Trigger end deadzone percent" disabled><span>%</span></div></div><p>Raise so the trigger hits full output sooner.</p><input id="triggerOuter" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>0%</span><span>100%</span></div></div></div>
+              <output id="triggerRange" for="triggerInner triggerOuter"></output>
+              <label class="toggle-row"><span><strong>Sync Left &amp; Right Triggers</strong></span><input type="checkbox" id="syncTriggers" disabled><span class="toggle" aria-hidden="true"></span></label>
+              <div id="triggerActions" hidden>
+                <span id="triggerStatus" role="status"></span>
+                <button class="text-button" id="triggerReload">Reload</button>
+              </div>
+            </section>
+            <section class="card settings-card performance-card" id="performancePage" data-panel="performance" hidden>
+              <div class="feel-grid">
+                <div class="feel-card"><div class="feel-card-head"><div><strong>USB Polling Rate</strong><small>Wired USB</small></div><strong id="rateSummary" class="feel-value">—</strong></div><div class="field"><div class="field-title"><span class="field-label" id="usbRateLabel">Report Rate</span><span class="value-caption" id="rateAvailability">Read after connecting</span></div><div class="rate-options" role="group" aria-labelledby="usbRateLabel"><button data-rate="1" aria-pressed="false" disabled><strong>250</strong><span>Hz</span></button><button data-rate="2" aria-pressed="false" disabled><strong>500</strong><span>Hz</span></button><button data-rate="3" aria-pressed="false" disabled><strong>1000</strong><span>Hz</span></button><button data-rate="4" aria-pressed="false" disabled><strong>2000</strong><span>Hz</span></button><button data-rate="5" aria-pressed="false" disabled><strong>4000</strong><span>Hz</span></button><button data-rate="6" aria-pressed="false" disabled><strong>8000</strong><span>Hz</span></button></div><p class="unknown-rate" id="unknownRate" hidden></p><p class="feel-help">Higher sends controller reports more frequently.</p></div></div>
+                <div class="feel-card"><div class="feel-card-head"><div><strong>Step (Output Hysteresis)</strong><small>Shared by both sticks</small></div><strong id="stepSummary" class="feel-value">—</strong></div><div class="field"><div class="field-title"><label for="stickStep">Step</label><div class="number-wrap step-number"><input id="stickStepNumber" type="number" min="1" max="255" step="1" value="1" aria-label="Stick step level" disabled><span>lvl</span></div></div><input id="stickStep" type="range" min="1" max="255" step="1" value="1" disabled><div class="range-labels"><span>More responsive</span><span>More stable</span></div><p class="feel-help">Lower is finer; higher suppresses jitter.</p></div></div>
+              </div>
+              <div class="oversampling-card"><div><strong>Oversampling</strong><p>Steadier stick readings; fast reversals may feel slightly slower.</p></div><div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="oversamplingToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readOversamplingButton">Read Status</button><button class="button button-outline" id="applyOversamplingButton" disabled>Apply Changes</button></div><p class="oversampling-status" id="oversamplingStatus" role="status"></p></div>
+              <div class="oversampling-card anti-jitter-card" id="antiJitterCard">
+                <div><strong>Anti-Jitter</strong><p>Reduces tiny stick micro-jitter.</p></div>
+                <label class="profile-firmware-confirm"><input id="antiJitterFirmwareConfirm" type="checkbox"><span>I have firmware with Anti-Jitter support installed</span></label>
+                <div class="oversampling-actions"><label class="oversampling-toggle"><input type="checkbox" id="antiJitterToggle" disabled><span>Read to toggle On / Off</span></label><button class="button button-outline" id="readAntiJitterButton" disabled>Read Status</button><button class="button button-outline" id="applyAntiJitterButton" disabled>Apply Changes</button></div>
+                <p class="oversampling-status" id="antiJitterStatus" role="status"></p>
+              </div>
+              <div class="inline-note"><span>↗</span><p id="performanceNote"></p></div>
+            </section>
+            <section class="card" id="u2Tune" data-panel="u2Tune" hidden></section>
+            <section class="card home-light" id="homeLight" data-panel="lighting" hidden>
+              <div class="light-preview" aria-hidden="true">
+                <div class="light-pad">
+                  <img src="zdongaming-ce40u-controller.png" alt="">
+                  <i></i>
+                </div>
+              </div>
+              <div class="light-controls">
+                <div class="light-line">
+                  <h2>Home LED</h2>
+                  <button id="lightPower" role="switch" aria-label="Home LED" aria-checked="false" disabled></button>
+                </div>
+                <fieldset id="lightOptions" disabled>
+                  <div class="light-modes" role="group" aria-label="Lighting Effect">
+                    <button data-effect="1">Solid</button>
+                    <button data-effect="2">Breathing</button>
+                    <button data-effect="3">Rainbow</button>
+                    <button data-effect="4">Flow</button>
+                  </div>
+                  <div class="light-line">
+                    <label for="lightLevel">Brightness</label>
+                    <output id="lightPercent" for="lightLevel"></output>
+                  </div>
+                  <input id="lightLevel" type="range" min="0" max="100" value="0">
+                  <div id="lightColors">
+                    <div class="light-line">
+                      <label for="lightColor">Color</label>
+                      <label class="light-picker"><input type="color" id="lightColor" value="#56d5ae"><span>Custom</span></label>
+                    </div>
+                    <div id="lightPalette" role="group" aria-label="Preset Colors"></div>
+                  </div>
+                </fieldset>
+                <div class="light-line light-footer">
+                  <span id="lightStatus" role="status"></span>
+                  <button class="text-button" id="lightReload">Reload</button>
+                </div>
+              </div>
+            </section>
+            <section class="card settings-card shortcut-card" data-panel="shortcut" hidden>
+              <form id="shortcutForm" autocomplete="off">
+                <fieldset disabled>
+                  <div class="shortcut-row">
+                    <label for="shortcutUrl">Target URL</label>
+                    <button type="button" class="text-button" id="shortcutReset">Use Factory URL</button>
+                  </div>
+                  <div class="shortcut-row">
+                    <input id="shortcutUrl" type="text" inputmode="url" spellcheck="false" placeholder="example.com" maxlength="4096" dir="ltr">
+                    <button type="button" class="button button-outline" id="shortcutOpen">Open Webpage ↗</button>
+                  </div>
+                  <div id="shortcutControls" hidden>
+                    <div class="shortcut-row">
+                      <label>Controller Shortcut
+                        <select id="shortcutKey">
+                          <option value="off">Off</option>
+                          <option value="back-start">Back + Start</option>
+                          <option value="back">Back</option>
+                          <option value="start">Start</option>
+                          <option value="ls-rs">LS + RS</option>
+                        </select>
+                      </label>
+                      <label>XInput Controller Slot
+                        <select id="shortcutPad">
+                          <option value="1">1</option><option value="2">2</option>
+                          <option value="3">3</option><option value="4">4</option>
+                        </select>
+                      </label>
+                    </div>
+                    <p>Hold for 0.8 seconds to open the webpage. The game also receives the button press; keep the launcher running.</p>
+                  </div>
+                  <p id="shortcutStorage"></p>
+                  <div class="shortcut-row">
+                    <button class="button button-accent" type="submit">Save Settings</button>
+                    <span id="shortcutStatus" role="status"></span>
+                  </div>
+                </fieldset>
+              </form>
+            </section>
+            <section class="card" id="legendKeys" data-panel="legendKeys" hidden></section>
+            <section class="card" id="legendTriggers" data-panel="legendTriggers" hidden></section>
+            <section class="card trigger-calibration" id="triggerCalibration" data-panel="triggerCalibration" hidden></section>
+            <section class="card" id="legendLights" data-panel="legendLights" hidden></section>
+            <section id="buttonTest" hidden></section>
+            <section class="card binding-panel" id="mappingPage" data-panel="mapping" hidden>
+              <div class="binding-bar">
+                <div class="binding-info">
+                  <strong id="mappingMode"></strong>
+                  <span id="mappingCount"></span>
+                  <span id="mappingStatus" role="status"></span>
+                </div>
+                <div class="binding-actions">
+                  <button id="restoreMappingsButton" disabled>Undo Changes</button>
+                  <button id="retryMapping" hidden>Reload</button>
+                </div>
+              </div>
+              <div class="binding-columns">
+                <div class="binding-source">
+                  <div class="binding-heading">
+                    <h2>Select Button</h2>
+                    <div class="binding-actions">
+                      <button id="swapABButton" disabled>A ⇄ B</button>
+                      <button id="swapXYButton" disabled>X ⇄ Y</button>
+                    </div>
+                  </div>
+                  <div id="mappingList">
+                    <div class="binding-pad">
+                      <img src="ce40u-front.png" width="810" height="550" alt="">
+                    </div>
+                  </div>
+                  <p id="mappingNote" role="status"></p>
+                  <section id="extraSources"></section>
+                </div>
+                <div class="binding-target" id="normalTarget">
+                  <div class="binding-heading">
+                    <h2 id="mappingCurrentKey"></h2>
+                    <button id="resetMappingKey" class="binding-link" disabled>Reset to Default</button>
+                  </div>
+                  <div class="binding-preview" id="mappingPreview"></div>
+                  <div id="mappingPicker"></div>
+                  <div id="mappingTools" class="binding-tools">
+                    <button id="mappingKeyboard" aria-haspopup="dialog" disabled>Map Keyboard</button>
+                    <button id="mappingMore">Dual-Key Combo</button>
+                  </div>
+                  <p id="keyboardUpgrade" hidden>Update to firmware 0.20 to map keyboard keys.</p>
+                </div>
+                <div class="binding-target" id="advancedExtras" hidden></div>
+              </div>
+            </section>
+            <section id="advancedCurves" data-panel="curves" hidden></section>
+            <section id="stickCalibration" data-panel="calibration" hidden></section>
+            <section id="personalPresets" data-panel="personal" hidden></section>
+            <section class="card settings-card" id="vibrationPage" data-panel="vibration" hidden>
+              <div class="settings-fields"><div class="field"><div class="field-title"><label for="vibrationLeft">Left Motor</label><div class="number-wrap"><input id="vibrationLeftNumber" type="number" min="0" max="100" value="0" aria-label="Left rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the left motor.</p><input id="vibrationLeft" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div><div class="field"><div class="field-title"><label for="vibrationRight">Right Motor</label><div class="number-wrap"><input id="vibrationRightNumber" type="number" min="0" max="100" value="0" aria-label="Right rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the right motor.</p><input id="vibrationRight" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div></div>
+            </section>
+            <section class="apply-card"><div><span id="draftIndicator" class="draft-dot"></span><div><strong id="draftTitle">Connect a controller first</strong></div></div><div class="apply-actions"><button id="reloadButton" class="button button-outline" disabled>Reload</button><button id="applyButton" class="button button-accent" disabled>Apply to Controller</button></div></section>
+          </div>
+          <aside class="device-column">
+            <section class="device-card"><div class="device-meta"><div><h3 id="deviceName">Classic Equation Ultra (CE40U)</h3></div><span class="usb-label">USB</span></div><svg class="controller-art" viewBox="0 0 320 175" aria-hidden="true"><path d="M67 40 C45 43 35 68 27 99 L17 137 C12 162 34 174 50 157 L86 124 H234 L270 157 C286 174 308 162 303 137 L293 99 C285 68 275 43 253 40 L219 34 H101Z" fill="#ecf0eb" stroke="#b8c5bb" stroke-width="2"/><path d="M64 38 Q73 16 107 23 L114 35 M206 35 L213 23 Q247 16 256 38" fill="#d4dfd5" stroke="#b8c5bb" stroke-width="2"/><rect x="128" y="50" width="64" height="46" rx="9" fill="#dce6dc"/><path d="M140 62H180 M140 69H180 M140 76H169" stroke="#bccdbf" stroke-width="2"/><circle cx="91" cy="71" r="20" fill="#ccd8cd" stroke="#a5b8a9"/><circle cx="91" cy="71" r="13" fill="#e5ece4" stroke="#adbeaf"/><circle cx="204" cy="114" r="20" fill="#ccd8cd" stroke="#a5b8a9"/><circle cx="204" cy="114" r="13" fill="#e5ece4" stroke="#adbeaf"/><path d="M111 99H121V110H132V120H121V131H111V120H100V110H111Z" fill="#b5c7b7"/><g fill="#a9c4b2"><circle cx="248" cy="60" r="8"/><circle cx="265" cy="78" r="8"/><circle cx="248" cy="96" r="8"/><circle cx="231" cy="78" r="8"/></g><g fill="#f8fbf7" font-size="8" text-anchor="middle" font-family="Arial"><text x="248" y="63">Y</text><text x="265" y="81">B</text><text x="248" y="99">A</text><text x="231" y="81">X</text></g><circle cx="160" cy="109" r="7" fill="#a6bba9"/><path d="M146 127H174" stroke="#9caf9e" stroke-width="3" stroke-linecap="round"/></svg><div class="device-details"><span>Firmware <strong id="firmwareValue">—</strong></span><span>Profile Mode <strong id="modeValue">—</strong></span></div></section>
+          </aside>
+        </div>
+      </div>
+    </main>
+    <footer class="author-footer">
+      <div>
+        <p class="author-name">Original Author <strong>Galaxy</strong></p>
+        <p>If you enjoy this tool, consider buying the author a milk tea!</p>
+      </div>
+      <button type="button" id="showSupportCode" aria-haspopup="dialog" aria-controls="supportDialog">
+        <img src="galaxy-wechat.png" width="135" height="135" alt="Galaxy WeChat tip QR code">
+        <span>WeChat QR · Click to enlarge</span>
+      </button>
+    </footer>
+  </div>
+  <dialog id="externalFirmwareDialog" aria-labelledby="externalFirmwareTitle">
+    <h2 id="externalFirmwareTitle">Firmware Updates (External)</h2>
+    <p>Firmware flashing, update catalog checks, and Factory 1.09 recovery are disabled in this local English mirror (server-only endpoints <code>/api/releases</code>, <code>/api/transfer/</code>, and <code>/stage2/</code> are locked out).</p>
+    <p>To flash Galaxy firmware or recover Factory 1.09, open the official upstream site directly.</p>
+    <div class="install-actions">
+      <button type="button" id="externalFirmwareClose" class="button button-outline" autofocus>Close</button>
+      <a href="https://ce40u.michong.vip/" target="_blank" rel="noopener noreferrer" class="button button-accent">Open Official Updater ↗</a>
+    </div>
+  </dialog>
+  <dialog id="localInstallDialog" aria-labelledby="localInstallTitle" aria-describedby="localInstallVersion localInstallHint">
+    <h2 id="localInstallTitle">Install Galaxy Firmware?</h2>
+    <p id="localInstallVersion"></p>
+    <p id="localInstallHint"></p>
+    <div class="install-actions">
+      <button type="button" id="localInstallSkip" class="button button-outline" autofocus>Not Now</button>
+      <button type="button" id="localInstallGo" class="button button-accent">Open Official Site</button>
+    </div>
+  </dialog>
+  <dialog id="supportDialog" aria-labelledby="supportTitle">
+    <div class="support-heading">
+      <h2 id="supportTitle">Support Galaxy via WeChat</h2>
+      <button type="button" id="closeSupportCode" aria-label="Close QR code">×</button>
+    </div>
+    <img src="galaxy-wechat.png" width="315" height="315" alt="Galaxy WeChat tip QR code">
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="keyboardDialog" aria-labelledby="keyboardTitle" class="binding-panel">
+    <div class="binding-heading">
+      <h2 id="keyboardTitle">Map Keyboard</h2>
+      <label><input type="checkbox" id="keyboardPair"> Dual-Key Combo</label>
+    </div>
+    <div class="keyboard-preview">
+      <span id="keyboardSource"></span><span aria-hidden="true">→</span>
+      <output id="keyboardOutput"></output>
+      <button type="button" id="keyboardClear">Clear</button>
+    </div>
+    <div id="keyboardGroups" role="group" aria-label="Keyboard Sections"></div>
+    <div id="keyboardKeys" role="group" aria-label="Keyboard Keys"></div>
+    <div class="mapping-dialog-actions">
+      <button id="keyboardCancel">Cancel</button>
+      <button id="keyboardSave">OK</button>
+    </div>
+  </dialog>
+  <div id="mappingDialog" class="mapping-dialog" role="dialog" aria-modal="true" aria-labelledby="mappingDialogTitle" hidden>
+    <h2 id="mappingDialogTitle">Button Mapping</h2>
+    <p id="mappingCurrent" class="mapping-current"></p>
+    <div id="mappingEditorFields" class="mapping-editor-fields"><div><label for="mappingFirst">Primary Output</label><select id="mappingFirst"></select></div><div><label for="mappingSecond">Secondary Output (optional)</label><select id="mappingSecond"></select></div></div>
+    <p id="mappingEditorMessage" class="mapping-editor-message" role="status"></p>
+    <button id="mappingEditorOriginal" class="text-button">Restore Original Button Function</button>
+    <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Cancel</button><button id="mappingEditorSave" class="button button-accent">OK</button></div>
+  </div>
+  <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
