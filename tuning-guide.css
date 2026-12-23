@@ -345,7 +345,8 @@
   color: #9be4be;
 }
 
-#externalFirmwareDialog {
+#externalFirmwareDialog,
+#offlineDownloadDialog {
   background: #232729;
   color: #edf1ef;
   border: 1px solid #454e4b;
@@ -355,32 +356,47 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
-#externalFirmwareDialog::backdrop {
+#externalFirmwareDialog::backdrop,
+#offlineDownloadDialog::backdrop {
   background: rgba(10, 14, 15, 0.65);
   backdrop-filter: blur(2px);
 }
 
-#externalFirmwareDialog h2 {
+#externalFirmwareDialog h2,
+#offlineDownloadDialog h2 {
   font-size: 18px;
   margin: 0 0 10px;
   color: #edf1ef;
 }
 
-#externalFirmwareDialog p {
+#externalFirmwareDialog p,
+#offlineDownloadDialog p {
   font-size: 13px;
   line-height: 1.65;
   color: #c2cdc7;
   margin: 0 0 12px;
 }
 
-#externalFirmwareDialog .install-actions {
+#offlineDownloadDialog code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11.5px;
+  background: #171a1c;
+  color: #b9e5cf;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid #32393b;
+}
+
+#externalFirmwareDialog .install-actions,
+#offlineDownloadDialog .install-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
 }
 
-#externalFirmwareDialog a.button {
+#externalFirmwareDialog a.button,
+#offlineDownloadDialog a.button {
   text-decoration: none;
 }
 

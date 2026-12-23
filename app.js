@@ -274,6 +274,11 @@ $('externalFirmwareClose')?.addEventListener('click', () => $('externalFirmwareD
 $('externalFirmwareDialog')?.addEventListener('click', event => {
   if (event.target === $('externalFirmwareDialog')) $('externalFirmwareDialog').close();
 });
+$('offlineDownloadButton')?.addEventListener('click', () => $('offlineDownloadDialog').showModal());
+$('offlineDownloadClose')?.addEventListener('click', () => $('offlineDownloadDialog').close());
+$('offlineDownloadDialog')?.addEventListener('click', event => {
+  if (event.target === $('offlineDownloadDialog')) $('offlineDownloadDialog').close();
+});
 
 let offlineTools = false;
 $('offlineTest').hidden = !!updateKey && !document.querySelector('meta[name="ce40u-launcher"]');
