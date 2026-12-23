@@ -11,7 +11,7 @@ import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibration } from './trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js';
+import { mountTuningGuide } from './tuning-guide.js?v=3';
 import { mountHelpTips } from './help-tips.js';
 
 import { transfer } from './u2-lab07.js';
