@@ -377,6 +377,37 @@
   margin: 0 0 12px;
 }
 
+#offlineDownloadDialog {
+  width: min(540px, calc(100vw - 32px));
+}
+
+#offlineDownloadDialog .od-label {
+  margin: 4px 0 6px;
+  color: #edf1ef;
+}
+
+#offlineDownloadDialog .od-list {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: #c9d4ce;
+}
+
+#offlineDownloadDialog .od-note {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b4c0ba;
+  background: #1b2022;
+  border: 1px solid #343b3e;
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin: 0 0 10px;
+}
+
 #offlineDownloadDialog code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 11.5px;

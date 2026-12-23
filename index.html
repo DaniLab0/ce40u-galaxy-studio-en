@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="legend.css">
   <meta name="ce40u-release-key" content="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbQip7rtbr1JT+B64g3VeV3CRn+YmHRrw2NrJ1a0d2wQBdUAtN23iIsqVAwy4UKhCzGYzxS8qY8AfwYMpqzmy5Q==">
   <link rel="stylesheet" href="update.css">
-  <link rel="stylesheet" href="tuning-guide.css">
+  <link rel="stylesheet" href="tuning-guide.css?v=2">
   <link rel="stylesheet" href="help-tips.css">
 </head>
 <body data-ui="dark" class="awaiting-pad" data-read-only="true">
@@ -270,12 +270,20 @@
     </div>
   </dialog>
   <dialog id="offlineDownloadDialog" aria-labelledby="offlineDownloadTitle">
-    <h2 id="offlineDownloadTitle">Download Offline Copy</h2>
-    <p>Save a self-contained static bundle of this configurator (all HTML, CSS, JS, artwork, local server launchers, and the complete settings text guide) to run on your own PC.</p>
-    <p><strong>How to run:</strong> Unzip the folder, then launch <code>start-local.bat</code> (Windows) or <code>start-local.sh</code> (macOS/Linux) and open <code>http://localhost:4173/</code> in Chrome or Edge. Double-clicking <code>index.html</code> directly will not work because browsers block WebHID and ES modules on <code>file://</code> URLs.</p>
+    <h2 id="offlineDownloadTitle">Download Offline Copy (ZIP · ~2.0 MB)</h2>
+    <p>Optional standalone copy of this exact site so you can keep it and run it locally on your own computer with zero internet needed.</p>
+    <p class="od-label"><strong>What is inside the ZIP:</strong></p>
+    <ul class="od-list">
+      <li><strong>No .exe, no installer, no compiled binaries.</strong> Only plain-text web files, images, and readable scripts you can open in Notepad first.</li>
+      <li>The same HTML, CSS, JS, and controller artwork running on this page (with no hidden network calls or firmware flashers).</li>
+      <li><code>CE40U-Settings-Guide.txt</code> &amp; <code>README-OFFLINE.txt</code> — full plain-text reference of every setting and dropdown.</li>
+      <li>Tiny local server helpers (<code>serve.py</code>, <code>start-local.bat</code>, <code>start-local.sh</code>) that only listen on <code>127.0.0.1:4173</code> on your own PC and stop when you close the window.</li>
+    </ul>
+    <p class="od-note"><strong>Why a local server?</strong> Chrome and Edge block ES modules and WebHID when you double-click <code>index.html</code> directly (<code>file://</code>). Unzip the folder and run <code>start-local.bat</code> (Windows) or <code>sh start-local.sh</code> (macOS/Linux), then open <code>http://localhost:4173/</code>.</p>
+    <p class="od-note"><strong>Prefer not to run the helper scripts?</strong> Delete them and run your own server in the unzipped folder:<br><code>python -m http.server 4173 --bind 127.0.0.1</code></p>
     <div class="install-actions">
       <button type="button" id="offlineDownloadClose" class="button button-outline" autofocus>Close</button>
-      <a href="galaxy-studio-en-offline.zip" download="galaxy-studio-en-offline.zip" class="button button-accent">Download ZIP</a>
+      <a href="galaxy-studio-en-offline.zip" download="galaxy-studio-en-offline.zip" class="button button-accent">Download ZIP (~2.0 MB)</a>
     </div>
   </dialog>
   <dialog id="localInstallDialog" aria-labelledby="localInstallTitle" aria-describedby="localInstallVersion localInstallHint">
@@ -321,6 +329,6 @@
     <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Cancel</button><button id="mappingEditorSave" class="button button-accent">OK</button></div>
   </div>
   <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
