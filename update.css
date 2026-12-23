@@ -1,0 +1,75 @@
+#firmwareUpdate figure img {
+  display:block; width:100%; filter:invert(1); mix-blend-mode:screen; opacity:.82
+}
+#firmwareUpdate figure img.legend { filter:none; mix-blend-mode:normal; opacity:1 }
+#firmwareUpdate figure img.legend + b { left:64%; top:46% }
+#firmwareUpdate strong { color:var(--green-dark) }
+#firmwareUpdate .button-accent {
+  background:#73dfb0; color:#102b22; font-weight:650; box-shadow:none
+}
+#firmwareUpdate .button-accent:hover { background:#94edc6 }
+#connectPanel :is(#firmwareButton, #legendFirmwareButton) {
+  margin-top:12px; padding:6px 0; font-size:13px; color:#c0cfd6; white-space:normal
+}
+#connectPanel :is(#firmwareButton, #legendFirmwareButton):hover { color:var(--green-dark); text-decoration:underline }
+#firmwareButton { flex-shrink:0; font-size:13px }
+#firmwareButton.has-update { border-color:#59ce9960; background:#5fda971a; color:#80e6b6 }
+#firmwareUpdate {
+  background:#1b242a; color:var(--ink); border:1px solid #b2dced30;
+  width:min(476px,92vw); padding:26px; border-radius:18px; line-height:1.6;
+  max-height:92dvh; overflow:auto; box-shadow:0 20px 80px #0006
+}
+#firmwareUpdate::backdrop { background:#050a0ed4 }
+#firmwareUpdate h2 { font-size:21px; margin:0 0 4px }
+#firmwareUpdate p { font-size:14px; color:#bdcbd0; margin:8px 0 18px }
+#firmwareUpdate [data-current] { color:#8ee7bf; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
+#firmwareUpdate [data-guide] { margin:0 0 18px; font-size:14px }
+#firmwareUpdate figure { position:relative; width:164px; margin:8px auto 16px }
+#firmwareUpdate figure b {
+  position:absolute; left:62.8%; top:55.5%; transform:translate(-50%,-50%);
+  width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%;
+  color:#0a2c20; background:#81efbc; box-shadow:0 0 0 5px #6afabc54,0 0 24px #63e8bd9c;
+  font-size:12px
+}
+#firmwareUpdate ol { padding-left:1.5em; margin:0 }
+#firmwareUpdate li { padding-left:4px; margin-bottom:8px }
+#firmwareUpdate li::marker { font-weight:700; color:#81efbc }
+#firmwareUpdate details { font-size:13px; color:#bdcbd0; line-height:1.75 }
+#firmwareUpdate summary { cursor:pointer; color:var(--green-dark); padding:4px 0 }
+#firmwareUpdate label { font-weight:600; font-size:13px }
+#firmwareUpdate [data-target]:not([hidden]) {
+  display:flex; align-items:baseline; gap:10px; font-size:14px; font-weight:600
+}
+#firmwareUpdate [data-version] { font-size:17px; font-variant-numeric:tabular-nums }
+#firmwareUpdate [data-status] { border-top:1px solid var(--line); padding-top:16px; color:var(--ink) }
+#firmwareUpdate [data-status].update-error { color:var(--amber) }
+#firmwareUpdate [data-disclaimer] { padding-top:4px }
+#firmwareUpdate [data-disclaimer] p { line-height:1.8; margin:8px 0 14px }
+.disclaimer-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:20px }
+.disclaimer-actions .button { font-size:13px; padding:8px 12px }
+#firmwareUpdate [data-choice]:not([hidden]) {
+  display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px;
+  margin:0 0 14px; background:var(--bg); border-radius:10px; border:1px solid var(--line)
+}
+#firmwareUpdate [data-choice] button {
+  background:transparent; border:1px solid transparent; border-radius:7px;
+  color:var(--muted); padding:8px 2px; font-size:13px; font-weight:600; cursor:pointer
+}
+#firmwareUpdate [data-choice] button[aria-pressed="true"] {
+  background:var(--surface); color:var(--ink); border-color:var(--line); box-shadow:0 1px 3px #0001
+}
+#firmwareUpdate [data-repair]:not([hidden]) {
+  display:flex; align-items:center; gap:7px; font-weight:400; margin-bottom:12px
+}
+#firmwareUpdate [data-retry] { accent-color:var(--green); margin:0 }
+#firmwareUpdate progress { accent-color:var(--green); width:100%; margin-bottom:14px }
+.update-actions { display:flex; flex-wrap:wrap; gap:7px; justify-content:flex-end }
+.update-actions .button { font-size:13px; padding:8px 12px }
+@media(max-width:740px) {
+  .topbar:has(#firmwareButton) { flex-wrap:wrap; justify-content:space-between; padding:10px 16px; gap:8px }
+  .topbar:has(#firmwareButton) .connection { order:3; width:100%; justify-content:flex-end; flex-wrap:wrap }
+  #firmwareButton { margin:0; min-height:30px; padding:6px 10px }
+  #firmwareUpdate { padding:18px }
+}
+
+#firmwareUpdate [data-model] { display:block; margin-top:10px; font-size:14px }

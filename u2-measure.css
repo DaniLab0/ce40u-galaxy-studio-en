@@ -1,0 +1,32 @@
+#u2Measure{min-width:0;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);margin-top:24px;padding-top:22px}
+#u2Measure .um-head,#u2Measure .um-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#u2Measure .um-head h3{font-size:16px;margin:0;color:var(--ink)}
+#u2Measure .um-head .um-state{margin-right:auto;font-size:12px;color:var(--muted)}
+#u2Measure .um-controls{margin-top:14px;justify-content:space-between}
+#u2Measure .um-choices{display:flex;gap:4px;flex-wrap:wrap}
+#u2Measure .um-choices button{font-size:12px;color:var(--muted);padding:9px 12px;border-radius:6px;border:1px solid transparent;background:transparent}
+#u2Measure .um-choices button[aria-pressed=true]{color:var(--green-dark);border-color:var(--line);background:var(--pale);font-weight:650;opacity:1}
+#u2Measure .um-choices small:not(:empty){margin-left:6px;color:var(--green);font-size:11px}
+#u2Measure p{color:var(--muted);font-size:12px;line-height:1.65;margin:12px 0 0}
+#u2Measure .um-scroll{overflow-x:auto;margin-top:12px}
+#u2Measure table{width:100%;border-collapse:collapse;white-space:nowrap}
+#u2Measure th,#u2Measure td{border-bottom:1px solid var(--line);text-align:right;padding:10px 6px;font-size:13px;color:var(--ink)}
+#u2Measure thead th{font-size:12px;font-weight:400;color:var(--muted)}
+#u2Measure th:first-child{padding-left:0;text-align:left}
+#u2Measure tbody td:first-of-type{position:relative;width:calc(clamp(64px,9vw,164px) + 110px)}
+#u2Measure .um-track{position:absolute;top:calc(50% - 2px);left:14px;width:clamp(64px,9vw,164px);height:4px;border-radius:2px;background:var(--line)}
+#u2Measure .um-track:before,#u2Measure .um-track i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:10px;width:1px;background:var(--muted);content:""}
+#u2Measure .um-track i{height:8px;width:8px;border-radius:50%;background:var(--green)}
+@media(max-width:800px){
+  #u2Measure .um-controls{gap:8px}
+  #u2Measure .um-choices button{padding:8px}
+  #u2Measure .um-track{display:none}
+  #u2Measure tbody td:first-of-type{width:auto}
+  #u2Measure td,#u2Measure th,#u2Measure thead th{font-size:11px;padding:9px 5px}
+}
+@media(max-width:500px){
+  #u2Measure .um-head{gap:8px}
+  #u2Measure .um-choices{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  #u2Measure .um-choices small:not(:empty){display:block;margin:2px 0 0}
+  #u2Measure [data-um=start]{width:100%}
+}
