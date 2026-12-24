@@ -12,8 +12,10 @@ import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibrationForDevice as mountTriggerCalibration } from './legend-trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=5';
-import { mountHelpTips } from './help-tips.js?v=5';
+import { mountTuningGuide } from './tuning-guide.js?v=7';
+import { mountHelpTips } from './help-tips.js?v=7';
+import { mountShareCodes } from './share-codes-ui.js?v=7';
+import { createShareAdapter } from './share-codes-adapter.js?v=7';
 
 import { transfer } from './u2-lab07.js';
 
@@ -23,7 +25,7 @@ let legendLink;
 let stockMapping, detectedLegend;
 const activeModel = () => legendLink || stockMapping ? LEGEND : CLASSIC;
 const legendPages = new Set(['legendKeys', 'legendLights', 'legendTriggers', 'tuneFactory', 'tuneAdvanced']);
-const sharedPages = new Set(['buttonTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency']);
+const sharedPages = new Set(['buttonTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency', 'shareCodes']);
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -64,6 +66,7 @@ let advanced;
 let personal;
 let calibration;
 let buttonTest;
+let shareCodes;
 let appearance = { theme: 'sage', nickname: '' };
 let oversampling = { known: false, enabled: false, flags: null, changed: false };
 let antiJitter = { known: false, enabled: false, flags: null, changed: false };
@@ -120,7 +123,7 @@ const autoStart = new URLSearchParams(location.search).get('auto') === '1';
 const pageTitles = {
   stick: 'Stick Deadzone', trigger: 'Linear Trigger Deadzone', performance: 'Feel & Performance', vibration: 'Rumble / Vibration',
   triggerCalibration: 'Trigger Calibration',
-  mapping: 'Button Mapping', shortcut: 'Webpage Shortcut'
+  mapping: 'Button Mapping', shortcut: 'Webpage Shortcut', shareCodes: 'Share Codes'
 };
 const rateLabels = USB_RATES;
 function allowedRates() {
@@ -239,7 +242,7 @@ function workbenchGroup(page) {
 }
 
 function availablePage(page) {
-  if (stockMapping) return page === 'legendKeys' || page === 'buttonTest';
+  if (stockMapping) return page === 'legendKeys' || page === 'buttonTest' || page === 'shareCodes';
   if (page === 'triggerCalibration') {
     if (state.kind !== 'connected' || !state.tuning) return false;
     const model = triggerCalibrationKind();
@@ -251,7 +254,7 @@ function availablePage(page) {
   if (page === 'lighting') return state.kind === 'connected';
   if (page === 'trigger' && instantMapping())
     return ['0.27', '0.28', '0.29', '0.29.2','0.29.3'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
-  if (['buttonTest', 'shortcut'].includes(page)) return true;
+  if (['buttonTest', 'shortcut', 'shareCodes'].includes(page)) return true;
   if (state.tuning) {
     if (page === 'mapping') return state.tuning >= 16;
     if (page === 'tuneResponse') return state.tuning >= 15;
@@ -261,7 +264,7 @@ function availablePage(page) {
     if (page === 'tuneRecord' || page === 'tuneMeasure') return autoStart && state.tuning >= 7;
     return page === 'u2Tune' || (state.tuning >= 7 && tunePages.has(page));
   }
-  if (state.info?.capabilities.keysOnly) return page === 'mapping';
+  if (state.info?.capabilities.keysOnly) return page === 'mapping' || page === 'shareCodes';
   if (tunePages.has(page)) return page === 'u2Tune' && ['offline', 'connecting'].includes(state.kind);
   if (page === 'performance' && ['offline', 'connecting'].includes(state.kind)) return false;
   if (page === 'vibration') return state.info?.capabilities.vibration !== false;
@@ -330,6 +333,11 @@ $('offlineTest').onclick = () => {
   state.page = 'buttonTest';
   render();
 };
+$('offlineShareCodes').onclick = () => {
+  offlineTools = true;
+  state.page = 'shareCodes';
+  render();
+};
 
 const connectionHint = $('connectPanel').querySelector('[data-hint]');
 const defaultHint = connectionHint.textContent;
@@ -343,6 +351,7 @@ if (!supportsHid) {
 function renderConnection(busy) {
   const waiting = state.kind !== 'connected' && !offlineTools;
   $('offlineTest').disabled = busy;
+  $('offlineShareCodes').disabled = busy;
   $('localInstallButton').disabled = busy;
   $('localInstallGo').disabled = busy;
   const button = $('connectButton');
@@ -370,6 +379,7 @@ function renderNavigation(locked) {
     tab.disabled = busy || !landing(tab.dataset.workbenchPage);
   renderConnection(busy || tune.saving);
   updates?.sync();
+  shareCodes?.sync();
 }
 
 function render() {
@@ -968,7 +978,7 @@ function renderPage() {
   document.body.dataset.studioPage = state.page;
   const tuningPage = tunePages.has(state.page);
   const mappingPage = state.page === 'mapping';
-  const advancedPage = !!legendLink || !!stockMapping || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'calibration', 'triggerCalibration'].includes(state.page);
+  const advancedPage = !!legendLink || !!stockMapping || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'calibration', 'triggerCalibration', 'shareCodes'].includes(state.page);
   syncTriggerCalibration();
   if (tuningPage) tune.select(tunePages.get(state.page));
   document.querySelector('.workspace').classList.toggle('advanced-workspace', advancedPage || mappingPage);
@@ -1375,6 +1385,7 @@ async function navigate(page) {
   if (page === 'lighting') light.open();
   if (page === 'trigger') syncTravel();
   if (page === 'mapping') openMappings();
+  if (page === 'shareCodes') shareCodes?.sync();
 }
 for (const nav of document.querySelectorAll('[data-page]'))
   nav.addEventListener('click', () => navigate(nav.dataset.page));
@@ -1631,6 +1642,15 @@ const light = mountLight({
   firmware: () => state.tuning ? tune.firmwareLabel() : state.info?.rightVersion,
   setBusy(busy) { state.busy = busy; renderNavigation(tune.locked); }
 });
+shareCodes = mountShareCodes($('shareCodesPage'), createShareAdapter({
+  state,
+  getLegendLink: () => legendLink,
+  getStockMapping: () => stockMapping,
+  getTune: () => tune,
+  client,
+  withButtons,
+  refreshClassic: reread
+}));
 initializeMappings();
 mountReadOnlyLock();
 mountTuningGuide();

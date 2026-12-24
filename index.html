@@ -15,8 +15,9 @@
   <link rel="stylesheet" href="legend-native.css">
   <meta name="ce40u-release-key" content="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbQip7rtbr1JT+B64g3VeV3CRn+YmHRrw2NrJ1a0d2wQBdUAtN23iIsqVAwy4UKhCzGYzxS8qY8AfwYMpqzmy5Q==">
   <link rel="stylesheet" href="update.css">
-  <link rel="stylesheet" href="tuning-guide.css?v=5">
-  <link rel="stylesheet" href="help-tips.css?v=5">
+  <link rel="stylesheet" href="tuning-guide.css?v=7">
+  <link rel="stylesheet" href="help-tips.css?v=7">
+  <link rel="stylesheet" href="share-codes.css?v=7">
 </head>
 <body data-ui="dark" class="awaiting-pad" data-read-only="true">
   <div class="app-shell">
@@ -53,6 +54,7 @@
         </article>
         <p data-hint role="status" hidden>Controller not found? Connect directly with a USB data cable, close other controller utilities, and try again.</p>
         <button type="button" class="button button-ghost" id="offlineTest" hidden>Test Buttons Directly</button>
+        <button type="button" class="button button-ghost" id="offlineShareCodes">Preview Share Code</button>
       </section>
       <div class="content">
         <nav class="workbench-tabs" aria-label="Tuning Workbench">
@@ -61,9 +63,11 @@
           <button data-workbench-page="performance"><span>Stick Feel</span></button>
           <button data-workbench-page="buttons"><span>Buttons</span></button>
           <button data-workbench-page="lighting"><span>Lighting</span></button>
+          <button data-workbench-page="share"><span>Share Codes</span></button>
         </nav>
         <nav class="workbench-subnav" aria-label="Current Workbench Pages">
           <div data-subnav-group="lighting"><button data-page="legendLights" hidden>Lighting Settings</button><button data-page="lighting">Home LED</button></div>
+          <div data-subnav-group="share"><button data-page="shareCodes">Share Codes</button></div>
           <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Stick Calibration</button><button data-page="tuneFactory" data-lab-tab="8" hidden>Factory Calibration</button><button data-page="tuneAdvanced" data-lab-tab="9" hidden>Advanced Calibration</button><button data-page="calibration">Stick Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button></div>
           <div data-subnav-group="sticks"><button data-page="tuneResponse" data-lab-tab="5" hidden>Deadzone &amp; Curves</button><button data-page="stick">Stick Deadzone</button><button data-page="legendTriggers" hidden>Trigger Deadzone</button><button data-page="trigger">Trigger Deadzone</button><button data-page="curves">8-Point Curve</button></div>
           <div data-subnav-group="performance">
@@ -245,6 +249,7 @@
             <section class="card settings-card" id="vibrationPage" data-panel="vibration" hidden>
               <div class="settings-fields"><div class="field"><div class="field-title"><label for="vibrationLeft">Left Motor</label><div class="number-wrap"><input id="vibrationLeftNumber" type="number" min="0" max="100" value="0" aria-label="Left rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the left motor.</p><input id="vibrationLeft" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div><div class="field"><div class="field-title"><label for="vibrationRight">Right Motor</label><div class="number-wrap"><input id="vibrationRightNumber" type="number" min="0" max="100" value="0" aria-label="Right rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the right motor.</p><input id="vibrationRight" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div></div>
             </section>
+            <section class="card share-codes-panel" id="shareCodesPage" data-panel="shareCodes" hidden></section>
             <section class="apply-card"><div><span id="draftIndicator" class="draft-dot"></span><div><strong id="draftTitle">Connect a controller first</strong></div></div><div class="apply-actions"><button id="reloadButton" class="button button-outline" disabled>Reload</button></div></section>
           </div>
           <aside class="device-column">
@@ -332,6 +337,6 @@
     <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Done</button></div>
   </div>
   <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

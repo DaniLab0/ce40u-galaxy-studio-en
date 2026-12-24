@@ -3,7 +3,7 @@
 .config-tools{display:flex;gap:7px}
 
 /* Workbench navigation */
-.workbench-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#e9ece8;border-radius:7px;padding:4px;margin:0 0 28px}
+.workbench-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#e9ece8;border-radius:7px;padding:4px;margin:0 0 28px}
 .workbench-tabs button{border:0;border-radius:5px;background:transparent;color:#7c897f;padding:10px 14px;min-height:48px;text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center}
 .workbench-tabs button span{font-size:12px;font-weight:650}
 .workbench-tabs button small{font-size:9px;color:#9ba69c}
@@ -163,7 +163,7 @@ body[data-studio-page="triggerCalibration"] .page-heading { max-width:760px; mar
 #triggerStatus.failed { color:#f5a375 }
 #triggerReload { color:var(--green); flex-shrink:0; font-size:13px }
 @media(max-width:720px) {
-  .workbench-tabs { grid-template-columns:1fr 1.5fr 1fr 1fr 1fr }
+  .workbench-tabs { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .home-light { grid-template-columns:1fr; max-width:460px }
   .light-preview { padding:22px; }
   .light-pad { max-width:210px }
@@ -337,7 +337,7 @@ body[data-ui="dark"] .topbar {
   margin: clamp(36px, 8vh, 108px) auto 48px;
   text-align: center;
 }
-#connectSteps, #connectPanel [data-hint], #offlineTest { grid-column: 1 / -1; margin: 0; justify-self: center }
+#connectSteps, #connectPanel [data-hint], #offlineTest, #offlineShareCodes { grid-column: 1 / -1; margin: 0; justify-self: center }
 #connectSteps { color: #c7d6dd; font-size: 15px; line-height: 1.8; text-wrap: balance }
 #connectSteps strong { color: #8de5bf }
 #connectPanel [data-hint] { font-size: 14px; color: #f5ca89 }

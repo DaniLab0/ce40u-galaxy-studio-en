@@ -443,6 +443,10 @@ const DRAWER_HTML = `
           <div class="tg-item-top"><strong>Webpage Shortcut</strong><span class="tg-pill">0.26+ FW</span></div>
           <p>Stores an HTTPS URL on the controller for the Windows launcher app (API is disabled on this static mirror). Shortcut options: Off, Back+Start, Back, Start, LS+RS (hold 0.8 s), XInput Slot 1&ndash;4.</p>
         </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">New</span></strong><span class="tg-pill">GS1- Compact</span></div>
+          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data. Pick which tabs to include (Left and Right Stick are separate and both checked by default; Button Mapping &amp; Macros only exports custom remaps/macros and is unchecked by default). Codes from newer schemas, newer firmware, or unknown tags are blocked. CE40U and Ultimate Legend can cross-import shared tabs with warnings (Legend triggers can clamp Start DZ to &ge;7%). Pick live-only or replace Profile 1&ndash;4.</p>
+        </div>
       </section>
     </section>
 
