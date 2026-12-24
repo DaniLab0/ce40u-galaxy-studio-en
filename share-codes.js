@@ -11,8 +11,8 @@ export const SHARE_SCHEMA = 1;
 export const SHARE_PREFIX = `GS${SHARE_SCHEMA}-`;
 
 export const SUPPORTED_MAX_FW = Object.freeze({
-  CE40U: '0.29.3',
-  ZDU01: '0.29.4'
+  CE40U: '0.3',
+  ZDU01: '0.3'
 });
 export const SUPPORTED_MAX_PROFILE_FORMAT = 27;
 
@@ -26,7 +26,7 @@ const MODEL_BY_ID = ['CE40U', 'ZDU01'];
 const GRADE_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const ALL_RATES = ratesFor(16, true); // [1,2,4,8,16,32,64,128]
 const FLIP_FIELDS = ['leftFlipX', 'leftFlipY', 'rightFlipX', 'rightFlipY'];
-const DEFAULT_LEGEND_SLOTS = { 0: 9, 1: 10, 4: 23, 5: 24, 6: 19, 7: 20 };
+const DEFAULT_LEGEND_SLOTS = { 0: 9, 1: 10, 2: 40, 3: 41, 4: 23, 5: 24, 6: 19, 7: 20 };
 
 const TAG_STICK_FEEL = 0x01;
 const TAG_LEFT_STICK = 0x02;
@@ -52,9 +52,16 @@ const tenths = v => Math.round(v * 10);
 const clone = v => JSON.parse(JSON.stringify(v));
 const isLinear = pts => pts.length === linear.length && pts.every((n, i) => n === linear[i]);
 
+function versionParts(v) {
+  const parts = String(v || '0').split('.').map(n => parseInt(n, 10) || 0);
+  // Galaxy 0.3 is release 30 after 0.29.x; treat 0.3–0.5 as 30–50 while preserving historical 0.6–0.9.
+  if (parts[0] === 0 && parts[1] >= 3 && parts[1] <= 5) parts[1] *= 10;
+  return parts;
+}
+
 export function compareVersions(a, b) {
-  const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
-  const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+  const pa = versionParts(a);
+  const pb = versionParts(b);
   const len = Math.max(pa.length, pb.length);
   for (let i = 0; i < len; i++) {
     const da = pa[i] || 0, db = pb[i] || 0;
@@ -328,8 +335,9 @@ function validateLegendMappings(raw, stripDefaults = false) {
         return { keyType: s.keyType, keyCode: s.keyCode, durationMs: s.durationMs, delayMs: s.delayMs };
       });
       const defCode = DEFAULT_LEGEND_SLOTS[id];
+      const defTrigger = (id === '2' || id === '3') ? 0 : 1;
       const isDefaultSlot = steps.length === 1 && steps[0].keyType === 0 && steps[0].keyCode === defCode &&
-        entry.mode.triggerMode === 1 && entry.mode.loopMode === 0;
+        entry.mode.triggerMode === defTrigger && entry.mode.loopMode === 0;
       if (stripDefaults && isDefaultSlot) continue;
       out.slots[id] = { steps, mode: { triggerMode: entry.mode.triggerMode, loopMode: entry.mode.loopMode } };
     }
@@ -1001,7 +1009,7 @@ export function planShareImport(decoded, target, selected, { clampLegendTriggers
     } else if (hasKeyboard && caps.keyboard === false) {
       sectionStatus.mappings = { available: false, reason: 'Keyboard mappings not supported on this Legend bridge' };
     } else if (hasMulti && caps.multiStep === false) {
-      sectionStatus.mappings = { available: false, reason: 'Multi-step macros need LC5/LC6/LC7/L94 or stock ZDU01' };
+      sectionStatus.mappings = { available: false, reason: 'Multi-step macros need LC5/LC6/LC7/L94/L9M/L9R/L95/L30 or stock ZDU01' };
     } else {
       sectionStatus.mappings = { available: true };
       if (hasTurbo && caps.turboWrite === false) {

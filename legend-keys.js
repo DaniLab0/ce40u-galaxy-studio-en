@@ -34,7 +34,7 @@ export function mountKeys(root, withDevice) {
     ui.sync(current, locked || (current?.numbered && !link.writable), shown);
   }
   sync.input = (link, source, trace) => {
-    if (current?.link === link) ui.input(trace);
+    if (current?.link === link) ui.input(trace, source);
   };
   return sync;
 }

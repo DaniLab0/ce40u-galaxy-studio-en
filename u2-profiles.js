@@ -49,6 +49,7 @@ function validate(values,version) {
 const nameEncoder=new TextEncoder();
 const nameDecoder=new TextDecoder('utf-8',{fatal:true});
 const slots=[1,2,3,4];
+export const REFERENCE_CHANGED=6;
 const saved=(mask,slot)=>!!(mask & (1<<(slot-1)));
 const nextBoot=(boot,mask)=>saved(mask,boot) ? boot : slots.find(n=>saved(mask,n)) || 0;
 
@@ -584,7 +585,7 @@ const turboEditor=`<section data-turbo-editor hidden>
   </div>
 </section>`;
 
-export function mountProfiles(root,{onEdit,onSlot,onRetry}) {
+export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration}) {
   root.innerHTML=`<div data-editor>
     <div class="tune-row response-toolbar">
       <div class="response-switch" role="group" aria-label="Choose stick">
@@ -598,6 +599,7 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry}) {
     turboEditor+
     '<section class="tune-rate"><div class="tune-row"><h3>Controller Profiles</h3>'+
     '<div class="tune-actions"><span data-reply role="status"></span>'+
+    '<button class="button button-accent" data-profile-calibrate hidden>Go to Factory Calibration</button>'+
     '<button class="response-link" data-retry hidden>Retry</button></div></div>'+
     '<div class="tune-choices slot-choices" role="group" aria-label="Choose profile">'+
     slots.map(i=>'<button data-slot="'+i+'"><strong></strong><small></small></button>').join('')+'</div>'+
@@ -615,6 +617,7 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry}) {
   let state,previous,locked=false,composing=false,side=0;
   const nameInput=find('[data-slot-name]');
   const nameHint=find('#slotHint');
+  const calibrate=find('[data-profile-calibrate]');
   const retry=find('[data-retry]');
   const reply=find('[data-reply]');
   const remove=find('[data-op="7"]');
@@ -704,8 +707,10 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry}) {
     nameHint.textContent=nameError;
     retry.hidden=!status.failure;
     retry.disabled=locked || composing || !!nameError || !!error || status.invalid;
+    calibrate.hidden=!status.canCalibrate;
+    calibrate.disabled=locked;
     reply.textContent=status.text;
-    reply.classList.toggle('tune-invalid',!!status.failure || status.invalid);
+    reply.classList.toggle('tune-invalid',!!status.failure || status.invalid || !!status.referenceChanged);
     root.querySelectorAll('[data-slot]').forEach(b=>{
       const n=+b.dataset.slot;
       b.querySelector('strong').textContent=state.names[n-1] || 'Profile '+n;
@@ -740,6 +745,7 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry}) {
     const b=e.target.closest('button');
     if (!state || !b || locked || b.disabled || b.hasAttribute('data-dot')) return;
     if (b===retry) return onRetry();
+    if (b===calibrate) return openFactoryCalibration?.();
     if (b.dataset.slot) {
       const n=Number(b.dataset.slot);
       if (b.getAttribute('aria-pressed')!=='true') {

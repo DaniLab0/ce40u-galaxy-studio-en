@@ -1,4 +1,4 @@
-// Help tooltips for dropdowns, sliders, and 0.29.4 controls.
+// Help tooltips for dropdowns, sliders, and 0.3 controls.
 // Read-only UI overlay. Never touches HID packets, values, or event handlers.
 
 const STEP_OPTS = {
@@ -256,14 +256,14 @@ const DIRECTION_TIP = {
 };
 
 const LEGEND_KEY_TIP = {
-  title: 'Legend Native Mapping (0.29.4)',
-  body: 'Standard buttons support gamepad remaps, dual-key combos, keyboard keys, and 1–30/s Turbo. Extra buttons (M1, M2, LM, RM, LK, RK) take a single key or a macro up to 20 steps.',
-  tip: 'If legacy U2 mappings are present, writes pause until you power-cycle and reload.'
+  title: 'Legend Native Mapping (0.3)',
+  body: 'Standard buttons support gamepad remaps, dual-key combos, keyboard keys, and 1–30/s Turbo. Eight extra buttons (M1, M2, M3/Left Triangle, M4/Right Triangle, LM, RM, LK, RK) take a single key or a macro up to 20 steps.',
+  tip: 'Use Diagram / List at the top right to switch views. Restoring M4 NS Screenshot needs L9M, L9R, L95, or 0.3 (L30) firmware.'
 };
 
 const LEGEND_PROFILE_TIP = {
   title: 'Factory Profile Slot (1–4)',
-  body: 'Switches which onboard profile you are viewing or editing. Needs stock ZDU01, LC6, LC7, or L94 firmware to switch from the webpage.',
+  body: 'Switches which onboard profile you are viewing or editing. Needs stock ZDU01, LC6, LC7, L94, L9M, L9R, L95, or L30 (0.3) firmware to switch from the webpage.',
   tip: 'On older bridges, switch profiles on the controller and click Reload.'
 };
 
@@ -278,15 +278,14 @@ const LEGEND_MACRO_TRIGGER_TIP = {
 };
 
 const LEGEND_TRIGGERS_TIP = {
-  title: 'Legend Trigger Deadzone (0.29.4)',
-  body: 'Start ignores light pulls; End hits 100% sooner. Start + End must stay below 100%. Edits apply live when unlocked and save to your boot profile ~0.45 s after you pause.',
-  tip: 'Empty profiles default to 7% when unlocked because micro-switch triggers can trigger on their own below 7%.'
+  title: 'Legend Trigger Deadzone (0.3)',
+  body: 'Start ignores light pulls; End hits 100% sooner. Start + End must stay below 100%. Click Apply & Verify to send your changes.',
+  tip: 'Resetting defaults to 4% / 0%, though some micro-switch triggers still self-fire below 7% start deadzone.'
 };
 
 const LEGEND_CAL_TIP = {
-  title: 'Legend 3-Press Calibration',
-  body: 'Measures rest position and 3 full pulls without changing stick calibration. Keeps start deadzone at 7% minimum so micro-switch triggers don’t self-fire.',
-  tip: 'Upstream’s text says end deadzone, while the code clamps start deadzone.'
+  title: '3-Press Trigger Calibration',
+  body: 'Measures rest position and 3 full pulls without changing stick calibration. Floors start deadzone at 4% on 0.3 (raise to 7%+ if your triggers self-fire).'
 };
 
 const STOCK_KEYS_TIP = {
@@ -296,10 +295,33 @@ const STOCK_KEYS_TIP = {
 
 const SECTION_TIPS = [
   {
+    selector: '#restoreDefaults',
+    tip: {
+      title: 'Restore Defaults',
+      body: 'Resets mappings, macros, and defaults on the active factory profile slot, then reads back all 16 standard buttons to confirm.',
+      tip: 'Needs RS1 test firmware on Classic CE40U, or L9R / L95 / L30 (0.3) on Ultimate Legend.'
+    }
+  },
+  {
+    selector: '[data-page="outerTest"], #outerTest .outer-tools h2',
+    tip: {
+      title: 'Outer Rim Test',
+      body: 'Live circularity sweep for both sticks. Spin each stick along the rim to fill 32 directions and see average radius error (0% blue to 15%+ red).',
+      tip: 'Reads USB trace when connected to Galaxy firmware, or standard Gamepad API otherwise.'
+    }
+  },
+  {
+    selector: '#tuneApply',
+    tip: {
+      title: 'Apply Settings',
+      body: 'Sends your Stick Feel draft to the controller and verifies readback. Unapplied changes stay local until you click Apply Settings.'
+    }
+  },
+  {
     selector: '.grade-title',
     tip: {
       title: 'ADC Hysteresis Grade',
-      body: 'How much tiny wobble the raw sensor ignores before changing direction. On 0.11+ firmware (incl. 0.29.3 and 0.29.4): A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (off). Older 0.6–0.10 used D = 1.00 and E = 0.50.',
+      body: 'How much tiny wobble the raw sensor ignores before changing direction. On 0.11+ firmware (through 0.3): A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (off). Older 0.6–0.10 used D = 1.00 and E = 0.50.',
       tip: 'Use E or F for minimal resistance.'
     }
   },

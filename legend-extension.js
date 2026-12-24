@@ -1,4 +1,4 @@
-import {numberedReport,crc16,legendFirmwareVersion} from './u2-codec.js';
+import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js';
 import {transfer,LEGEND_LAYOUT} from './u2-lab07.js';
 import {decodeTrace06} from './lab-trace.js';
 import {KEYBOARD_OUTPUTS} from './protocol.js';
@@ -10,11 +10,11 @@ export function decodeExtension(report){
   const tag=String.fromCharCode(...bytes.slice(29,32));
   const macroBridge=tag==='LMA';
   const firmware=legendFirmwareVersion(d);
-  const nativeKeys=['0.29','0.29.2','0.29.3','0.29.4'].includes(firmware);
+  const nativeKeys=legendBridgeFamily(tag)==='LC7' || ['0.29','0.29.2','0.29.3'].includes(firmware);
   const version=nativeKeys?LEGEND_LAYOUT:tag;
   const galaxyVersion=nativeKeys?firmware:null;
   if(version!==LEGEND_LAYOUT)
-    throw Error('Please flash Ultimate Legend Galaxy Firmware 0.29 and reconnect.');
+    throw Error('Please flash Ultimate Legend Galaxy Firmware 0.29+ and reconnect.');
   if(crc16(bytes.subarray(0,62))!==d.getUint16(62,true))throw Error('Button report checksum failed. Please reconnect.');
   const keys=unpackKeys(bytes,36);
   const keyboard=!!(bytes[61]&32);
@@ -27,9 +27,23 @@ export function decodeExtension(report){
 export async function readExtension(raw){
   return decodeExtension(await transfer(()=>raw.receiveFeatureReport(11)));
 }
-export function sourceFrame(report){
+export function sourceFrame(report, includeKeyboard=false){
   const d=numberedReport(report,11);
   const {version,tag}=decodeExtension(d);
+  // On the mapping page only, keep a verified A34 key transition if F11
+  // sampled it before the next game packet replaced it.
+  if(includeKeyboard && d.getUint8(4)===11 && d.getUint16(5,true)===0xb455 &&
+     d.getUint8(7)===1 && d.getUint8(9)===0){
+    const keyUsages=new Set();
+    for(let i=0;i<8;i++)if(d.getUint8(8)&(1<<i))keyUsages.add(224+i);
+    for(let i=10;i<16;i++){
+      const code=d.getUint8(i);
+      if(!code)continue;
+      if(!(code>=4&&code<=107 || code>=224&&code<=231))return null;
+      keyUsages.add(code);
+    }
+    return {version,tag,stamp:d.getUint32(0,true)>>>8,keyUsages:[...keyUsages]};
+  }
   if(d.getUint8(4)!==24||d.getUint16(5,true)!==0xaa55)return null;
   const raw=d.getUint32(9,true),upper=d.getUint8(60)&15,seen=d.getUint8(61);
   return {version,tag,stamp:d.getUint32(0,true)>>>8,raw,upper,seen:seen&15,keyboard:!!(seen&128),

@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="u2-measure.css">
   <link rel="stylesheet" href="u2-lab-ui.css">
   <link rel="stylesheet" href="legend.css">
-  <link rel="stylesheet" href="legend-native.css">
+  <link rel="stylesheet" href="legend-native.css?v=9">
+  <link rel="stylesheet" href="outer-test.css?v=9">
   <meta name="ce40u-release-key" content="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbQip7rtbr1JT+B64g3VeV3CRn+YmHRrw2NrJ1a0d2wQBdUAtN23iIsqVAwy4UKhCzGYzxS8qY8AfwYMpqzmy5Q==">
   <link rel="stylesheet" href="update.css">
-  <link rel="stylesheet" href="tuning-guide.css?v=8">
-  <link rel="stylesheet" href="help-tips.css?v=8">
-  <link rel="stylesheet" href="share-codes.css?v=8">
+  <link rel="stylesheet" href="tuning-guide.css?v=9">
+  <link rel="stylesheet" href="help-tips.css?v=9">
+  <link rel="stylesheet" href="share-codes.css?v=9">
 </head>
 <body data-ui="dark" class="awaiting-pad" data-read-only="true">
   <div class="app-shell">
@@ -25,6 +26,13 @@
       <header class="topbar">
         <div class="breadcrumb"><strong>Galaxy Studio</strong><span id="connectedModel" hidden></span><span id="connectedFirmware" hidden></span></div>
         <div class="connection">
+          <div class="restore-defaults">
+            <span id="restoreDefaultsHelp">Having trouble? Try</span>
+            <svg aria-hidden="true" width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 8h19m-6-6 6 6-6 6"/>
+            </svg>
+            <button type="button" class="button button-ghost" id="restoreDefaults" aria-describedby="restoreDefaultsHelp" aria-haspopup="dialog" hidden>Restore Defaults</button>
+          </div>
           <a class="button button-ghost" id="shortcutLink" target="_blank" rel="noopener noreferrer" hidden>Open Webpage ↗</a>
           <span id="statusBadge" class="status-badge"><i></i><span>Disconnected</span></span>
           <button type="button" class="button button-outline is-locked" id="readOnlyLockButton" aria-pressed="true"><span aria-hidden="true">🔒</span> Read-Only Lock: ON</button>
@@ -38,8 +46,18 @@
           <button type="button" class="button button-ghost" id="localInstallButton" aria-haspopup="dialog" aria-controls="localInstallDialog" hidden>Install Galaxy Firmware</button>
         </div>
       </header>
+      <dialog id="restoreConfirm" aria-labelledby="restoreTitle" aria-describedby="restoreScope">
+        <form method="dialog">
+          <h2 id="restoreTitle">Restore Defaults</h2>
+          <p id="restoreScope"></p>
+          <footer>
+            <button class="button button-outline" value="cancel" autofocus>Cancel</button>
+            <button class="button button-accent" value="restore">Restore Defaults</button>
+          </footer>
+        </form>
+      </dialog>
       <section id="connectPanel" aria-label="Select Controller">
-        <p id="connectSteps">Switch to <strong>XBOX mode</strong> and connect via USB data cable. Settings auto-apply when Read-Only Lock is unlocked.</p>
+        <p id="connectSteps">Switch to <strong>XBOX mode</strong>, connect via USB data cable, and select your controller. Unlock Read-Only Lock before applying changes.</p>
         <article class="pad-card" aria-labelledby="classicTitle">
           <img src="ce40u-front.png" width="810" height="550" alt="">
           <h1 id="classicTitle">Classic Equation Ultra (CE40U)</h1>
@@ -48,7 +66,7 @@
         </article>
         <article class="pad-card" aria-labelledby="legendTitle">
           <img src="legend-front.png" alt="">
-          <h1 id="legendTitle">Ultimate Legend <small style="font-size:13px;font-weight:500;color:#8de5bf;vertical-align:middle;white-space:nowrap">Web Driver 0.29.4</small></h1>
+          <h1 id="legendTitle">Ultimate Legend <small style="font-size:13px;font-weight:500;color:#8de5bf;vertical-align:middle;white-space:nowrap">Web Driver 0.3</small></h1>
           <button class="button button-accent" id="legendConnect">Connect Controller</button>
           <div id="legendHelp"><button type="button" id="legendStockKeys" class="button button-ghost" hidden>Factory Button Mapping</button></div>
         </article>
@@ -68,7 +86,7 @@
         <nav class="workbench-subnav" aria-label="Current Workbench Pages">
           <div data-subnav-group="lighting"><button data-page="legendLights" hidden>Lighting Settings</button><button data-page="lighting">Home LED</button></div>
           <div data-subnav-group="share"><button data-page="shareCodes">Share Codes</button></div>
-          <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Stick Calibration</button><button data-page="tuneFactory" data-lab-tab="8" hidden>Factory Calibration</button><button data-page="tuneAdvanced" data-lab-tab="9" hidden>Advanced Calibration</button><button data-page="calibration">Stick Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button></div>
+          <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Factory Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button><button data-page="outerTest" hidden>Outer Rim Test</button></div>
           <div data-subnav-group="sticks"><button data-page="tuneResponse" data-lab-tab="5" hidden>Deadzone &amp; Curves</button><button data-page="stick">Stick Deadzone</button><button data-page="legendTriggers" hidden>Trigger Deadzone</button><button data-page="trigger">Trigger Deadzone</button><button data-page="curves">8-Point Curve</button></div>
           <div data-subnav-group="performance">
             <button data-page="performance">Feel &amp; Performance</button>
@@ -244,7 +262,7 @@
               </div>
             </section>
             <section id="advancedCurves" data-panel="curves" hidden></section>
-            <section id="stickCalibration" data-panel="calibration" hidden></section>
+            <section id="outerTest" data-panel="outerTest" hidden aria-label="Stick Outer Rim Test"></section>
             <section id="personalPresets" data-panel="personal" hidden></section>
             <section class="card settings-card" id="vibrationPage" data-panel="vibration" hidden>
               <div class="settings-fields"><div class="field"><div class="field-title"><label for="vibrationLeft">Left Motor</label><div class="number-wrap"><input id="vibrationLeftNumber" type="number" min="0" max="100" value="0" aria-label="Left rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the left motor.</p><input id="vibrationLeft" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div><div class="field"><div class="field-title"><label for="vibrationRight">Right Motor</label><div class="number-wrap"><input id="vibrationRightNumber" type="number" min="0" max="100" value="0" aria-label="Right rumble motor percent" disabled><span>%</span></div></div><p>Set maximum rumble strength for the right motor.</p><input id="vibrationRight" type="range" min="0" max="100" value="0" disabled><div class="range-labels"><span>Off</span><span>Max</span></div></div></div>
@@ -271,8 +289,8 @@
   </div>
   <dialog id="externalFirmwareDialog" aria-labelledby="externalFirmwareTitle">
     <h2 id="externalFirmwareTitle">Firmware Updates (External)</h2>
-    <p>Firmware flashing, update catalog checks, and Factory 1.09 recovery are disabled in this local English mirror (server-only endpoints <code>/api/releases</code>, <code>/api/transfer/</code>, and <code>/stage2/</code> are locked out).</p>
-    <p>To flash Galaxy firmware or recover Factory 1.09, open the official upstream site directly.</p>
+    <p>Firmware flashing, update catalog checks, and Factory 1.09 / 1.24 recovery are disabled in this local English mirror (server-only endpoints <code>/api/releases</code>, <code>/api/authorize/</code>, <code>/api/transfer/</code>, and <code>/stage2/</code> are locked out).</p>
+    <p>To flash Galaxy firmware or recover Factory 1.09 / 1.24, open the official upstream site directly.</p>
     <div class="install-actions">
       <button type="button" id="externalFirmwareClose" class="button button-outline" autofocus>Close</button>
       <a href="https://ce40u.michong.vip/" target="_blank" rel="noopener noreferrer" class="button button-accent">Open Official Updater ↗</a>
@@ -326,6 +344,7 @@
     <div id="keyboardKeys" role="group" aria-label="Keyboard Keys"></div>
     <div class="mapping-dialog-actions">
       <button id="keyboardCancel">Cancel</button>
+      <button id="keyboardSave">Save</button>
     </div>
   </dialog>
   <div id="mappingDialog" class="mapping-dialog" role="dialog" aria-modal="true" aria-labelledby="mappingDialogTitle" hidden>
@@ -337,6 +356,6 @@
     <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Done</button></div>
   </div>
   <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

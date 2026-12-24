@@ -1,0 +1,163 @@
+import { getPads, usbGamepad } from './button-test-ui.js';
+
+const tau = 2 * Math.PI;
+export const newSweep = () => ({ sectors: new Float64Array(72), peaks: new Float64Array(32) });
+
+export function sampleSweep(sweep, x, y) {
+  const radius = Math.hypot(x, y);
+  if (!radius) return;
+  const angle = Math.atan2(y, x);
+  let clockwise = angle + Math.PI / 2;
+  if (clockwise < 0) clockwise += tau;
+  const i = Math.floor(clockwise / tau * 72);
+  sweep.sectors[i] = Math.max(sweep.sectors[i], radius);
+  if (radius < 0.2) return;
+  const j = (Math.round(angle / (Math.PI / 16)) + 32) % 32;
+  sweep.peaks[j] = Math.max(sweep.peaks[j], radius);
+}
+
+export function sweepResult({ peaks }) {
+  let count = 0, sum = 0;
+  for (const r of peaks) if (r) {
+    sum += (1 - r) ** 2;
+    count++;
+  }
+  return { count, error: count < 5 ? 0 : 100 * Math.sqrt(sum / count) };
+}
+
+function color(radius) {
+  const d = Math.min(1, Math.abs(radius - 1) / .15) * 2;
+  const rgb = d < 1 ? [40 + 150*d, 110 - 70*d, 230 - 40*d]
+    : [190 + 65*(d-1), 40 - 20*(d-1), 190 - 160*(d-1)];
+  return 'rgba(' + rgb.map(Math.floor).join(',') + ',0.45)';
+}
+
+function draw(view, x, y) {
+  const { ctx, sweep } = view;
+  ctx.setTransform(2,0,0,2,360,360);
+  ctx.clearRect(-180,-180,360,360);
+  const circle = (radius, stroke) => {
+    ctx.beginPath();
+    ctx.arc(0,0,radius,0,tau);
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  };
+  ctx.lineWidth = 1;
+  circle(70, '#ffffff25');
+  ctx.beginPath();
+  ctx.moveTo(-150,0); ctx.lineTo(150,0);
+  ctx.moveTo(0,-150); ctx.lineTo(0,150);
+  ctx.stroke();
+  const step = tau/72;
+  sweep.sectors.forEach((r, i) => {
+    if (!r) return;
+    const start = i * step - Math.PI/2;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,140*r,start+.0075,start+step-.0075);
+    ctx.closePath();
+    ctx.fillStyle = color(r);
+    ctx.fill();
+  });
+  ctx.lineWidth = 1.5;
+  circle(140,'#ffffffad');
+  if (x || y) {
+    ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(140*x,140*y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(140*x,140*y,6,0,tau);
+    ctx.fillStyle = '#ef5350';
+    ctx.fill();
+  }
+  const { error, count } = sweepResult(sweep);
+  view.score.textContent = error.toFixed(1) + '%';
+  view.count.textContent = count + ' / 32 directions';
+  view.axes.textContent = 'X ' + x.toFixed(3) + '   Y ' + y.toFixed(3);
+}
+
+export function mountOuterTest(root, trace) {
+  root.innerHTML = `
+    <div class="outer-tools">
+      <h2>Outer Rim Test</h2>
+      <span role="status"></span>
+      <button class="button button-outline" type="button" data-clear>Clear</button>
+      <button class="button button-accent" type="button" data-toggle>Start Test</button>
+    </div>
+    <div class="outer-pair">
+      ${['Left Stick','Right Stick'].map(label => `
+        <figure>
+          <figcaption>${label}<span></span></figcaption>
+          <div class="outer-plot">
+            <canvas width="720" height="720" aria-label="${label} outer rim sweep"></canvas>
+            <div>Avg Error<strong></strong></div>
+          </div>
+          <output></output>
+        </figure>`).join('')}
+    </div>
+    <div class="outer-key">Radius Error <span>0%</span><i></i><span>15%+</span></div>`;
+  const views = [...root.querySelectorAll('figure')].map(fig => ({
+    ctx: fig.querySelector('canvas').getContext('2d'),
+    axes: fig.querySelector('output'), count: fig.querySelector('span'),
+    score: fig.querySelector('strong'), sweep: newSweep()
+  }));
+  const button = root.querySelector('[data-toggle]');
+  const status = root.querySelector('[role=status]');
+  let running = false, frame, epoch, visible, source;
+  function clear() {
+    for (const v of views) {
+      v.sweep = newSweep();
+      draw(v,0,0);
+    }
+    source = null;
+  }
+  function stop(message) {
+    running = false;
+    cancelAnimationFrame(frame);
+    button.textContent = 'Start Test';
+    status.textContent = message;
+  }
+  function tick() {
+    if (!running) return;
+    frame = requestAnimationFrame(tick);
+    if (document.hidden) return;
+    const report = trace();
+    const pads = report === undefined ? getPads() : [usbGamepad(report)];
+    const pad = pads.length === 1 && pads[0];
+    if (!pad || pad.axes?.length < 4 || !pad.axes?.slice(0,4).every(Number.isFinite)) {
+      status.textContent = pads.length > 1 ? 'Connect only one controller' : 'Waiting for stick output';
+      return;
+    }
+    const id = pad.index + ':' + pad.id;
+    if (source && source !== id) clear();
+    source = id;
+    status.textContent = report === undefined ? 'Testing · Gamepad' : 'Testing · USB';
+    const axis = i => Math.max(-1,Math.min(1,pad.axes[i]));
+    views.forEach((view,i) => {
+      const x = axis(i*2), y = axis(i*2+1);
+      sampleSweep(view.sweep,x,y);
+      draw(view,x,y);
+    });
+  }
+  button.onclick = () => {
+    if (running) return stop('Test stopped');
+    clear();
+    running = true;
+    button.textContent = 'Stop Test';
+    tick();
+  };
+  root.querySelector('[data-clear]').onclick = () => {
+    clear();
+    if (!running) stop('Ready');
+  };
+  return {
+    show(open, session) {
+      if (epoch !== session || (visible && !open)) {
+        stop('Ready');
+        clear();
+      }
+      epoch = session;
+      visible = open;
+    }
+  };
+}

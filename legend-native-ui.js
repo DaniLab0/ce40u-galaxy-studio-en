@@ -1,19 +1,27 @@
-import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS, nativeCapabilities, onWireStep } from './legend-native-protocol.js';
+import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS, nativeCapabilities, onWireStep, triangleDefault } from './legend-native-protocol.js';
 import { rearShapes } from './legend-rear.js';
 import { LEGEND_DRIVER_VERSION, legendBridgeFamily } from './u2-codec.js';
 import { guardWrite } from './safety.js';
 
 const image = new URL('./legend-zdu.svg', import.meta.url).href;
+// Only the outer label positions move. The first two coordinates also feed the button test.
 const positions = [
-  [383,288,19,313], [419,324,19,532], [383,362,19,459], [349,324,19,386],
-  [629,273,911,394], [669,237,911,239], [585,233,911,316], [627,195,911,160],
-  [164,112,141,-26], [768,112,790,-26], [409,214,319,-26], [525,214,613,-26],
-  [302,217,19,157], [552,312,911,473], [115,69,26,-26], [816,69,904,-26]
+  [383,288,-8,310], [419,324,-8,544], [383,362,-8,466], [349,324,-8,388],
+  [629,273,940,388], [669,237,940,232], [585,233,940,310], [627,195,940,154],
+  [164,112,-8,-16], [768,112,940,-16], [409,214,385,-16], [525,214,547,-16],
+  [302,217,-8,154], [552,312,940,466], [115,69,118,-16], [816,69,814,-16]
 ];
-const slotPositions = [
-  [297,590,182,675], [639,590,750,675], [398,549,367,675], [538,549,565,675],
-  [209,78,211,43], [723,78,721,43]
-];
+// Keyed by U1 slot, independently of the drawing's rear-shape indices.
+const slotPositions = {
+  0:[297,590,195,655], 1:[639,590,737,655],
+  2:[260,283,-8,232], 3:[608,369,940,544],
+  4:[398,549,367,655], 5:[538,549,565,655],
+  6:[209,78,244,-16], 7:[723,78,688,-16]
+};
+const slotName = id => {
+  const slot = SLOTS.find(s => s.id === id);
+  return slot.side ? slot.label + ' · ' + slot.side : slot.label;
+};
 export const testLayout = {
   image,
   positions: [...[5,6,7,8,9,10,15,16,11,12,13,14,1,3,4,2].map(id => positions[id-1]), [467,181]]
@@ -26,6 +34,12 @@ const keyboard = [
   [57,4,22,7,9,10,11,13,14,15,51,52,40],
   [225,29,27,6,25,5,17,16,54,55,56,229],
   [224,227,226,44,230,231,101,228]
+];
+// Regroup the same 74 main keys by row on phones. Keep the QWERTY rows together.
+const phoneKeys = [
+  ['Letters & Digits', [keyboard[1].slice(1,11), keyboard[2].slice(1,11), keyboard[3].slice(1,10), keyboard[4].slice(1,8)]],
+  ['Common Keys', [[41,43,57,42], [225,44,40,229], [224,227,226,101], [228,231,230]]],
+  ['Symbols & F-Keys', [[53,45,46,47,48,49], [51,52,54,55,56], keyboard[0].slice(1,7), keyboard[0].slice(7)]]
 ];
 const navigationKeys = [[70,71,72],[73,74,75],[76,77,78],[82],[80,81,79]];
 const numberKeys = [[83,84,85,86],[95,96,97,87],[92,93,94],[89,90,91,88],[98,99]];
@@ -56,31 +70,60 @@ const stepLabel = row => !row ? 'Unread' : row.multi ? 'Macro' : showKey(row.fir
 const location = (x,y) => `left:${(x+115)/1162*100}%;top:${(y+62)/765*100}%`;
 const controllerPoints = [
   ...SOURCES.map((item,i) => ({...item, xy:positions[i], kind:'ordinary'})),
-  ...SLOTS.map((item,i) => ({...item, xy:slotPositions[i], kind:'slot'}))
+  ...SLOTS.map(item => ({...item, xy:slotPositions[item.id], kind:'slot'}))
 ];
 // Route the four directions and face buttons to separate edges of each cluster.
 const connectors = [
-  'L350 279 L252 313', 'L447 348 L447 419 L320 532', 'L383 392 L299 459', 'L320 324 L246 386',
-  'L661 322 L731 394', 'L737 239', 'L602 250 L649 258 L745 316', 'L718 160',
-  null, null, null, null, 'L227 157', 'L597 366 L698 473'
+  'L350 279 L252 310', 'L447 348 L447 419 L310 544', 'L383 392 L299 466', 'L320 324 L246 388',
+  'L661 322 L731 388', 'L737 232', 'L602 250 L649 258 L745 310', 'L718 154',
+  'L-8 112', 'L940 112', 'L385 167', 'L547 167', 'L218 154', 'L629 339 L756 466',
+  'L118 42', 'L814 42'
 ];
+const slotConnectors = {
+  0:'L195 590', 1:'L737 590', 2:'L180 232', 3:'L679 468 L755 544',
+  4:'L367 600', 5:'L565 600', 6:'L244 43', 7:'L688 43'
+};
 function lead(kind,id,x,y,a,b) {
-  const route = kind === 'ordinary' && connectors[id-1];
+  const route = kind === 'ordinary' ? connectors[id-1] : slotConnectors[id];
   return `M${x} ${y} ${route || `L${a} ${Math.round((y+b)/2)}`} L${a} ${b}`;
 }
 const rearSlots = { 2:0, 3:1, 10:4, 11:5 };
 const escapeHTML = value => String(value).replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const paths = {
+  pad:'M8 5h8c3.3 0 4.1 3.3 5 7.6.9 4.4.3 6.4-1.7 6.4-1.7 0-3.4-3-4.9-3H9.6c-1.5 0-3.2 3-4.9 3-2 0-2.6-2-1.7-6.4C3.9 8.3 4.7 5 8 5ZM6 10.5h4M8 8.5v4M15 11.5h.2M18 9.5h.2',
+  list:'M4 6h.5M4 12h.5M4 18h.5M9 6h11M9 12h11M9 18h11',
+  keyboard:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+  reload:'M20 10a8 8 0 1 0-.6 6M20 5v5h-5',
+  restore:'M3 4v6h6M3.5 10a9 9 0 1 1 2.2 8',
+  pulse:'M2 12h5l3-8 4 16 3-8h5',
+  macro:'M3 7h4m-4 5h4m-4 5h4m5-13 10 8-10 8z',
+  next:'m9 6 6 6-6 6',
+  close:'M6 6l12 12M18 6 6 18',
+  add:'M5 12h14M12 5v14',
+  trash:'M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7'
+};
+const icon = name => `<svg aria-hidden="true" class="lno-icon" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
 const template = `
 <div class="lno-head">
-  <div><h2>Button Mapping</h2><p data-el="deviceTitle">Ultimate Legend · Factory Config</p></div>
-  <div class="lno-tools"><label>Profile <select data-el="profile" aria-label="Factory profile slot">
+  <div class="lno-title"><h2>Button Mapping</h2><p data-el="deviceTitle">Ultimate Legend · Factory Config</p></div>
+  <div class="lno-tools">
+    <div class="lno-views" role="group" aria-label="Mapping view">
+      <button type="button" data-act="view" data-id="0" aria-pressed="true">${icon('pad')}Diagram</button>
+      <button type="button" data-act="view" data-id="1" aria-pressed="false">${icon('list')}List</button>
+    </div>
+    <label>Profile <select data-el="profile" aria-label="Factory profile slot">
     <option value="0">Profile 1</option><option value="1">Profile 2</option><option value="2">Profile 3</option><option value="3">Profile 4</option>
-  </select></label><button type="button" data-act="refresh">Reload</button></div>
+  </select></label><button type="button" data-act="refresh">${icon('reload')}Reload</button></div>
 </div>
-<p class="lno-note" data-el="profileNote"></p><p class="lno-note lno-error" role="status" data-el="u2Warning" hidden>
+<p class="lno-note lno-error" role="status" data-el="u2Warning" hidden>
   Legacy U2 mapping detected, which may cause double-remapping. Writes are paused — power-cycle, reconnect, and reload.
-</p><p class="lno-status" role="status" data-el="status"></p>
-<div class="lno-output" data-el="live" hidden>Controller Output <strong data-el="liveKeys">Waiting for input</strong></div>
+</p>
+<div class="lno-readout">
+  <div class="lno-preview">${icon('pad')}<strong data-el="preview">Click a button or label to edit</strong></div>
+  <div class="lno-output" data-el="live" hidden>${icon('pulse')}<span data-el="liveLabel">Controller Output</span>
+    <strong data-el="liveKeys">Waiting for input</strong><span data-el="liveOrigin" hidden>Web check</span></div>
+  <p class="lno-status" role="status" data-el="status"></p>
+</div>
 <div class="lno-board">
   <img src="${image}" alt="Ultimate Legend controller button layout" draggable="false">
   <svg aria-hidden="true" viewBox="-115 -62 1162 765">${Object.entries(rearShapes).map(([index, paths]) =>
@@ -88,66 +131,222 @@ const template = `
     ${controllerPoints.map(({kind,id,xy:[x,y,a,b]}) =>
     `<g data-trace="${kind}-${id}"><path d="${lead(kind,id,x,y,a,b)}"></path><circle cx="${x}" cy="${y}" r="4"></circle></g>`).join('')}</svg>
   ${controllerPoints.map(({kind,label,id,xy:[x,y,a,b]}) =>
-    `<button type="button" data-act="${kind}" data-id="${id}" class="lno-tag" style="${location(a,b)}"><b>${label}</b><span data-badge="${kind}-${id}">Unread</span></button>
+    `<button type="button" data-act="${kind}" data-id="${id}" class="lno-tag ${b>0&&b<600?'lno-side':''}" style="${location(a,b)}"><b>${label}</b><span data-badge="${kind}-${id}">Unread</span></button>
     <button type="button" data-act="${kind}" data-id="${id}" class="lno-hit" style="${location(x,y)}" tabindex="-1" aria-label="${label}"></button>`).join('')}
 </div>
 <div class="lno-portable">
   <h3>Standard Buttons</h3><div class="lno-grid">${SOURCES.map(({id,label}) =>
     `<button type="button" data-act="ordinary" data-id="${id}"><b>${label}</b><span data-badge="ordinary-${id}">Unread</span></button>`).join('')}</div>
-  <h3>Extra Buttons (Rear &amp; Bumpers)</h3><div class="lno-grid">${SLOTS.map(({id,label}) =>
+  <h3>Extra Buttons</h3><div class="lno-grid">${SLOTS.map(({id,label}) =>
     `<button type="button" data-act="slot" data-id="${id}"><b>${label}</b><span data-badge="slot-${id}">Unread</span></button>`).join('')}</div>
 </div>
+<p class="lno-note" data-el="profileNote"></p>
 <dialog class="lno-dialog lno-menu" data-el="menu" aria-labelledby="lno-menu-title">
-  <div class="lno-dialog-head"><h3 id="lno-menu-title" data-el="menuTitle"></h3><button type="button" data-act="closeMenu" aria-label="Close">×</button></div>
-  <div class="lno-menu-actions"><button type="button" data-act="simple">Button Mapping</button><button type="button" data-act="macro">Macro Settings</button></div>
+  <div class="lno-dialog-head"><h3 id="lno-menu-title" data-el="menuTitle"></h3><button type="button" data-act="closeMenu" aria-label="Close">${icon('close')}</button></div>
+  <p class="lno-note" data-el="menuSummary"></p>
+  <div class="lno-menu-actions">
+    <button type="button" data-act="simple">${icon('pad')}<span><b>Button Mapping</b><small data-el="simpleHint"></small></span>${icon('next')}</button>
+    <button type="button" data-act="macro">${icon('macro')}<span><b data-el="macroAction">Macro Settings</b><small data-el="macroHint"></small></span>${icon('next')}</button>
+  </div>
 </dialog>
 <dialog class="lno-dialog lno-picker" data-el="picker" aria-labelledby="lno-picker-title">
-  <div class="lno-dialog-head"><h3 id="lno-picker-title" data-el="pickerTitle"></h3><button type="button" data-act="closePicker" aria-label="Close">×</button></div>
-  <div class="lno-choice-tabs" aria-label="Output Type">
-    <button type="button" data-act="targetTab" data-id="0">Gamepad</button>
-    <button type="button" data-act="targetTab" data-id="1" aria-describedby="lno-keyboard-status">Keyboard</button>
-    <button type="button" data-act="defaultKey">Reset to Default</button>
+  <div class="lno-dialog-head"><h3 id="lno-picker-title" data-el="pickerTitle"></h3><button type="button" data-act="closePicker" aria-label="Close">${icon('close')}</button></div>
+  <div class="lno-choice-tabs" role="group" aria-label="Output type">
+    <button type="button" data-act="targetTab" data-id="0">${icon('pad')}Gamepad</button>
+    <button type="button" data-act="targetTab" data-id="1" aria-describedby="lno-keyboard-status">${icon('keyboard')}Keyboard</button>
   </div>
+  <div data-el="selection" class="lno-selected" aria-live="polite"></div>
+  <div class="lno-scroll" data-el="pickerBody">
   <p id="lno-keyboard-status" data-el="keyboardStatus" class="lno-note"></p>
+  <p data-el="pickerNote" class="lno-note" aria-live="polite"></p>
   <div data-el="targetLayout" class="lno-target-layout"></div>
   <div data-el="sectionTurbo" class="lno-options lno-turbo" hidden>
-    <div class="lno-choice" role="group" aria-label="Turbo Mode" data-el="turboMode">
-      <span>Turbo Mode</span>
+    <div class="lno-choice" role="group" aria-label="Turbo mode" data-el="turboMode">
+      <span>Turbo</span>
       <button type="button" data-act="turbo" data-id="0">Off</button>
       <button type="button" data-act="turbo" data-id="1">Semi-Auto</button>
-      <button type="button" data-act="turbo" data-id="2">Full-Auto</button>
+      <button type="button" data-act="turbo" data-id="2">Auto</button>
     </div>
-    <div class="lno-choice lno-rate" role="group" aria-label="Turbo Speed">
-      <span>Turbo Speed</span>
+    <div class="lno-choice lno-rate" role="group" aria-label="Turbo rate">
+      <span>Rate</span>
       <input type="range" min="1" max="30" step="1" data-el="turboRate" aria-label="Turbo speed slider">
-      <button type="button" data-act="rate" data-id="-1" aria-label="Decrease turbo speed">−</button>
+      <button type="button" data-act="rate" data-id="-1" aria-label="Decrease turbo rate">−</button>
       <input type="number" min="1" max="30" step="1" data-el="turboNumber" aria-label="Presses per second">
-      <button type="button" data-act="rate" data-id="1" aria-label="Increase turbo speed">＋</button>
-      <span>/sec</span>
+      <button type="button" data-act="rate" data-id="1" aria-label="Increase turbo rate">＋</button>
+      <span>/ sec</span>
     </div>
   </div>
   <div data-el="sectionDirect" class="lno-options" hidden>
-    <label>Trigger <select data-el="directTrigger"><option value="1">Hold</option><option value="0">Tap / Toggle</option></select></label>
-    <label><input type="checkbox" data-el="directLoop"> Loop (single step acts as Turbo)</label>
+    <label>Trigger <select data-el="directTrigger"><option value="1">Hold</option><option value="0">Tap</option></select></label>
+    <label><input type="checkbox" data-el="directLoop"> Loop</label>
   </div>
-  <p data-el="selection" class="lno-note"></p><p data-el="pickerNote" class="lno-note" aria-live="polite"></p>
-  <div class="lno-foot"><button type="button" data-act="closePicker">Cancel</button><button type="button" class="lno-primary" data-act="savePicker">Save</button></div>
+  <p data-el="triangleNote" class="lno-note lno-triangle-note" hidden></p>
+  </div>
+  <div class="lno-foot"><button type="button" data-act="defaultKey">${icon('restore')}<span data-el="restoreLabel">Restore Default</span></button><button type="button" data-act="closePicker">Cancel</button><button type="button" class="lno-primary" data-act="savePicker">Save</button></div>
 </dialog>
 <dialog class="lno-dialog lno-macro" data-el="macro" aria-labelledby="lno-macro-title">
-  <div class="lno-dialog-head"><h3 id="lno-macro-title" data-el="macroTitle">Macro Settings</h3><button type="button" data-act="closeMacro" aria-label="Close">×</button></div>
+  <div class="lno-dialog-head"><h3 id="lno-macro-title" data-el="macroTitle">Macro Settings</h3><button type="button" data-act="closeMacro" aria-label="Close">${icon('close')}</button></div>
   <div class="lno-macro-tools">
-    <button type="button" data-act="record">Record</button><button type="button" data-act="stopRecord" hidden>Stop Recording</button>
-    <button type="button" data-act="add">Add Step</button><button type="button" data-act="clear">Clear All</button>
+    <button type="button" data-act="record">Start Recording</button><button type="button" data-act="stopRecord" hidden>Stop Recording</button>
+    <button type="button" data-act="add">${icon('add')}Add Step</button><button type="button" data-act="clear" aria-label="Clear macro steps">${icon('trash')}Clear</button>
     <span data-el="count"></span>
   </div>
+  <div class="lno-scroll" data-el="macroBody">
   <div class="lno-steps" data-el="steps"></div>
   <div class="lno-options">
-    <label>Trigger <select data-el="macroTrigger"><option value="1">Hold</option><option value="0">Tap / Toggle</option></select></label>
+    <label>Trigger <select data-el="macroTrigger"><option value="1">Hold</option><option value="0">Tap</option></select></label>
     <label><input type="checkbox" data-el="macroLoop"> Loop</label>
   </div>
-  <p class="lno-note" data-el="macroNote" aria-live="polite">Record gamepad and keyboard inputs, or add and adjust steps manually.</p>
+  <p class="lno-note" data-el="macroNote" aria-live="polite">Record gamepad/keyboard inputs or add and adjust steps manually.</p>
+  <p data-el="macroTriangleNote" class="lno-note lno-triangle-note" hidden></p>
+  </div>
   <div class="lno-foot"><button type="button" data-act="closeMacro">Cancel</button><button type="button" class="lno-primary" data-act="saveMacro">Save</button></div>
+</dialog>
+<dialog class="lno-dialog lno-replace" data-el="replacePhoto" aria-labelledby="lno-replace-title" aria-describedby="lno-replace-note">
+  <div class="lno-dialog-head"><h3 id="lno-replace-title">Replace M4's NS Screenshot action?</h3></div>
+  <p id="lno-replace-note" class="lno-note" data-el="replaceNote"></p>
+  <div class="lno-foot"><button type="button" data-act="keepPhoto" autofocus>Back to Edit</button><button type="button" class="lno-primary" data-act="replacePhoto">Replace Anyway</button></div>
 </dialog>`;
+
+// A34 sends output states. In particular A and M3 may produce the same G.
+// Never infer a physical switch from an output code.
+function liveOutput(el, canShow) {
+  const live = el('live'), label = el('liveLabel'), text = el('liveKeys'), origin = el('liveOrigin');
+  const buttons = ['↑','↓','←','→','START','BACK','LS','RS','LB','RB','HOME','','A','B','X','Y'];
+  const allowed = new Set(), browser = new Set();
+  let session, profile, listeners, pad = [], device = [], recent, recentTimer, staleTimer;
+  let lastCycle, lastGeneration, lastFrame = -Infinity, lastStamp, lastSample = -Infinity;
+  let specials = [], sampled = [], lastGame = -Infinity, usb = false;
+  const ready = () => session && canShow() && performance.now() - lastFrame < 320;
+  const update = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+  function render() {
+    const codes = new Set([...device, ...sampled]);
+    const inferred = [...browser].some(code => !codes.has(code));
+    for (const code of browser) codes.add(code);
+    const keys = [...codes].map(k => showKey(1, k));
+    const parts = [...pad, ...specials];
+    if (keys.length) parts.push('Key ' + keys.join(' + '));
+    const current = parts.join(' + ');
+    if (current) {
+      clearTimeout(recentTimer);
+      recentTimer = null;
+      recent = {value:current, inferred};
+    } else if (recent && !recentTimer) {
+      recentTimer = setTimeout(() => { recent = recentTimer = null; render(); }, 1000);
+    }
+    const past = !current && !!recent;
+    const fromPage = past ? recent.inferred : inferred;
+    const caption = past ? 'Last' : fromPage ? 'Now' : 'Controller Output';
+    update(label,caption);
+    update(text,current || recent?.value || (lastFrame === -Infinity ? 'Waiting for input' : 'Released'));
+    if (origin.hidden === fromPage) origin.hidden = !fromPage;
+    if (live.dataset.recent !== String(past)) live.dataset.recent = String(past);
+    const tip = fromPage ? 'Detected a bound keyboard key in the browser; pressing the physical keyboard triggers this too.' : '';
+    if (live.title !== tip) live.title = tip;
+  }
+  function reset() {
+    clearTimeout(recentTimer); clearTimeout(staleTimer);
+    recent = recentTimer = null;
+    lastFrame = lastSample = lastGame = -Infinity;
+    pad = specials = sampled = device = [];
+    browser.clear();
+    render();
+  }
+  function pageKey(event) {
+    if (!event.isTrusted || event.repeat || !document.hasFocus()) return;
+    const code = keyCodes.get(event.code);
+    if (!allowed.has(code)) return;
+    if (event.type === 'keyup') {
+      if (browser.delete(code)) render();
+      return;
+    }
+    if (!ready() || event.isComposing || event.defaultPrevented ||
+        event.target.closest?.('input,textarea,select,[contenteditable],dialog,[role="dialog"]')) return;
+    browser.add(code);
+    render();
+  }
+  function inputReport(event) {
+    if (event.reportId !== 0x31 || !ready() || event.currentTarget !== session.raw) return;
+    const d = event.data;
+    if (!d || ![14,63].includes(d.byteLength)) return;
+    // L9M's 0x31 is a full bitmap, usages 4..107 followed by the eight modifiers.
+    // Some hosts expose only the vendor collection. In that case use F11 and
+    // configured, trusted events from the focused page instead.
+    const next = [];
+    for (let bit = 0; bit < 112; bit++) {
+      if (d.getUint8(bit >> 3) & (1 << (bit & 7))) next.push(bit < 104 ? bit + 4 : bit + 120);
+    }
+    usb = true;
+    device = next;
+    sampled = [];
+    render();
+  }
+  function sync(next, snapshot) {
+    if (session === next && profile === snapshot) return;
+    listeners?.abort();
+    session = next; profile = snapshot;
+    lastCycle = lastGeneration = lastStamp = undefined;
+    usb = false;
+    allowed.clear();
+    reset();
+    if (!session) return;
+    listeners = new AbortController();
+    const options = {signal:listeners.signal};
+    window.addEventListener('blur', reset, options);
+    document.addEventListener('visibilitychange', reset, options);
+    if (!session.keyboardBridge || !snapshot) return;
+    session.raw.addEventListener('inputreport', inputReport, options);
+    for (const row of Object.values(snapshot.ordinary)) {
+      if (row.type === 2) for (const code of [row.firstKey, row.secondKey]) if (code) allowed.add(code);
+    }
+    for (const row of Object.values(snapshot.extended)) {
+      for (const step of row.steps || [row.first]) if (step.keyType === 1 && step.keyCode) allowed.add(step.keyCode);
+    }
+    if (allowed.size) {
+      window.addEventListener('keydown', pageKey, options);
+      window.addEventListener('keyup', pageKey, options);
+    }
+  }
+  function input(trace, source) {
+    if (!session) return;
+    if (!canShow() || !trace || trace.fault || (trace.status & 3) !== 3) {
+      if (lastFrame !== -Infinity) reset();
+      return;
+    }
+    const now = performance.now();
+    if (trace.snapshotCycles !== lastCycle || trace.generation !== lastGeneration) {
+      lastCycle = trace.snapshotCycles;
+      lastGeneration = trace.generation;
+      lastFrame = now;
+      clearTimeout(staleTimer);
+      staleTimer = setTimeout(reset, 320);
+    }
+    if (now - lastFrame >= 320) {
+      if (lastFrame !== -Infinity) reset();
+      return;
+    }
+    pad = buttons.filter((key,i) => key && trace.buttons & (1 << i));
+    if (trace.lt) pad.push('LT ' + trace.lt);
+    if (trace.rt) pad.push('RT ' + trace.rt);
+    if (source && source.stamp !== lastStamp) {
+      lastStamp = source.stamp;
+      if (source.keyUsages && session.keyboardBridge && !usb) {
+        sampled = source.keyUsages;
+        lastSample = now;
+      } else if (source.back && legendBridgeFamily(session.bridgeTag) === 'LC7') {
+        lastGame = now;
+        specials = [];
+        if (source.raw & (1 << 20)) specials.push('Toggle Lights');
+        if (source.raw & (1 << 17)) specials.push('NS Screenshot');
+      }
+    }
+    // F11 samples the last UART packet, so its matching release can be missed.
+    if (now - lastSample >= 140) sampled = [];
+    if (now - lastGame >= 100) specials = [];
+    render();
+  }
+  return { input, sync, reset };
+}
 
 export function mountLegendNativeMapping(root, execute) {
   root.classList.add('legend-native');
@@ -158,13 +357,27 @@ export function mountLegendNativeMapping(root, execute) {
     node.disabled = disabled;
     if (hidden !== undefined) node.hidden = hidden;
   });
-  const menu = el('menu'), picker = el('picker'), macro = el('macro');
+  const menu = el('menu'), picker = el('picker'), macro = el('macro'), replacePhoto = el('replacePhoto');
+  const diagramControls = new Map(controllerPoints.map(({ kind, id }) => {
+    const key = kind + '-' + id;
+    const buttons = [...root.querySelectorAll(`[data-act="${kind}"][data-id="${id}"]`)];
+    return [key, {buttons, marks:[...buttons,...root.querySelectorAll(`[data-trace="${key}"]`)]}];
+  }));
+  const compactKeyboard = window.matchMedia('(max-width:665px)');
+  compactKeyboard.addEventListener('change', () => {
+    if (picker.open && choice?.type === 1 && !running) {
+      const focusId = picker.querySelector('[data-act=target]:focus')?.dataset.id;
+      targetLayout();
+      if (focusId) picker.querySelector(`[data-act=target][data-id="${focusId}"]`)?.focus();
+    }
+  });
+  let hoveredKey, focusedKey, activeKey;
   let session, snapshot, visible, hostLock, running = false, loadScheduled = false;
-  let selectedSlot, choice, draft, recording, previousCycle, lastTrace;
+  let selectedSlot, choice, draft, recording;
   const capabilities = () => nativeCapabilities(!!session?.numbered, !!session?.keyboardBridge, !!session?.fullBridge, session?.bridgeTag);
   const bridgeName = () => {
     const firmware = session?.link?.galaxyVersion;
-    if (firmware === LEGEND_DRIVER_VERSION) return 'Galaxy Firmware ' + firmware;
+    if (firmware === LEGEND_DRIVER_VERSION) return 'Galaxy Firmware ' + firmware + ' · ' + session.bridgeTag;
     return 'Galaxy Firmware' + (firmware ? ' ' + firmware : '') + (session?.bridgeTag ? ' · ' + session.bridgeTag : '');
   };
   const mappedTriggers = () => legendBridgeFamily(session?.bridgeTag) === 'LC7';
@@ -173,6 +386,8 @@ export function mountLegendNativeMapping(root, execute) {
   const ownTrigger = () => SOURCES.find(key => key.id === choice.id).output;
   const ready = () => !!session?.raw.opened && !hostLock && !running;
   const hasProfile = () => snapshot?.profile !== undefined;
+  const feedback = liveOutput(el, () => !recording && !running && !hostLock && visible &&
+    session?.numbered && session.raw.opened && !document.hidden && !document.querySelector('dialog[open]'));
   const status = (text, error = false) => {
     el('status').textContent = text;
     el('status').classList.toggle('lno-error', error);
@@ -180,9 +395,10 @@ export function mountLegendNativeMapping(root, execute) {
   function refresh() {
     const disabled = !ready();
     const blocked = snapshot?.u2Overrides !== false;
+    feedback.sync(visible && session?.numbered && !disabled ? session : null, snapshot);
     const profile = el('profile');
     profile.disabled = disabled || blocked || !hasProfile() || !capabilities().switchProfile;
-    profile.title = session && !capabilities().switchProfile ? 'Switch profiles on the controller, then click Reload.' : '';
+    profile.title = session && !capabilities().switchProfile ? 'Switch profile on the controller, then click Reload.' : '';
     if (hasProfile()) profile.value = String(snapshot.profile);
     else profile.selectedIndex = -1;
     changed('refresh', disabled);
@@ -190,7 +406,8 @@ export function mountLegendNativeMapping(root, execute) {
     changed('slot', disabled || !hasProfile());
     changed('simple', disabled);
     changed('macro', disabled);
-    controls('macro')[0].textContent = capabilities().multiStep ? 'Macro Settings' : 'View Factory Macro';
+    el('macroAction').textContent = capabilities().multiStep ? 'Macro Settings' : 'View Factory Macro';
+    el('macroHint').textContent = capabilities().multiStep ? 'Record or edit up to 20 steps' : 'View current step and trigger mode';
     changed('savePicker', disabled || blocked || !choice || choice.needsPick);
     changed('saveMacro', disabled || blocked || !!recording || !!draft?.readOnly, !!draft?.readOnly);
     el('u2Warning').hidden = snapshot?.u2Overrides !== true;
@@ -202,11 +419,17 @@ export function mountLegendNativeMapping(root, execute) {
       const keyboard = regular ? row?.type === 2 : !row?.multi && row?.first.keyType === 1;
       const label = error ? 'Read failed' : regular ? target(row) : stepLabel(row);
       const custom = regular ? row && (row.type !== 1 || row.firstKey !== input.output || row.secondKey) :
-        row && (row.multi || row.first.keyType || row.first.keyCode !== [9,10,,,23,24,19,20][id]);
+        row && (row.multi || row.first.keyType || row.first.keyCode !== input.output);
       badge.dataset.custom = String(!!custom);
+      const button = badge.parentElement;
+      button.dataset.mode = error ? 'error' : keyboard ? 'keyboard' : custom ? 'custom' : 'normal';
+      // Ordinary defaults need no second label. Every current value remains in the list.
+      button.classList.toggle('lno-same', !!(regular && row && !custom && !error));
       badge.textContent = (keyboard ? '⌨ ' : '') + label;
-      badge.parentElement.title = input.label + ' → ' + (keyboard ? 'Keyboard ' : '') + label;
+      button.title = (regular ? input.label : slotName(+id)) + ' → ' + (keyboard ? 'Key ' : '') + label;
+      button.setAttribute('aria-label', button.title);
     }
+    showPreview();
   }
   async function run(message, job, applied = false) {
     if (!ready()) return null;
@@ -225,15 +448,15 @@ export function mountLegendNativeMapping(root, execute) {
     try {
       const result = await execute(captured, job);
       if (captured !== session || !session?.raw.opened) return null;
-      status(applied ? 'Saved and verified by readback. Re-plug to double-check persisted settings.' : previous);
+      status(applied ? 'Saved and verified.' : previous);
       return result ?? true;
     } catch (error) {
       if (captured === session) {
-        const text = error?.message || 'Could not read controller configuration.';
+        const text = error?.message || 'Could not read controller config.';
         status(text, true);
         for (const [dialog, note] of [[picker,'pickerNote'],[macro,'macroNote']])
           if (dialog.open) el(note).textContent = text;
-        if (applied && !error?.readOnlyBlocked) {
+        if (applied) {
           // A failed readback may follow a successful write. Do not continue from an older draft.
           snapshot = null;
           if (picker.open) picker.close();
@@ -257,13 +480,13 @@ export function mountLegendNativeMapping(root, execute) {
     if (!next) return;
     snapshot = next;
     const count = Object.keys(next.errors).length;
-    status(next.u2Overrides === null ? 'Could not verify legacy mappings on controller; writes paused. Please reload.' :
-      count ? `Loaded factory profile ${next.profile + 1} (${count} button(s) failed to read — retry individually).` :
-      `Loaded factory profile ${next.profile + 1}.`, !!count || next.u2Overrides === null);
+    status(next.u2Overrides === null ? 'Could not check legacy mapping state. Writes paused — reload.' :
+      count ? `Loaded Profile ${next.profile + 1} (${count} button(s) failed to read).` :
+      `Loaded Profile ${next.profile + 1}.`, !!count || next.u2Overrides === null);
     refresh();
   }
   async function reload() {
-    displayProfile(await run('Reading button mappings for current profile…', port => port.overview()));
+    displayProfile(await run('Reading buttons for active profile…', port => port.overview()));
   }
   function scheduleRead() {
     if (loadScheduled) return;
@@ -273,7 +496,40 @@ export function mountLegendNativeMapping(root, execute) {
       if (visible && ready() && !hasProfile()) void reload();
     });
   }
-  const dots = (code, text) => `<button type="button" data-act="target" data-id="${code}" aria-pressed="${choice.codes.includes(code)}" title="${escapeHTML(text)}">${escapeHTML(text)}</button>`;
+  const shortKeys = {42:'Bksp',44:'Space',70:'PrtSc',71:'ScrLk',72:'Pause',83:'Num',88:'Enter'};
+  function dots(code) {
+    const name = showKey(choice.type, code);
+    const text = choice.type === 1 ? shortKeys[code] || name.replace('Numpad ', '') :
+      code === 0 ? 'None' : code >= 1 && code <= 8 ? name.replace('Left Stick ', 'LS ').replace('Right Stick ', 'RS ').replace('Left', '←').replace('Right', '→').replace('Up', '↑').replace('Down', '↓') : name;
+    const selected = choice.codes.includes(code) ||
+      (!code && !choice.needsPick && !choice.codes.some(Boolean));
+    return `<button type="button" data-act="target" data-id="${code}" aria-pressed="${selected}"
+      aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}">${escapeHTML(text)}</button>`;
+  }
+  function updateSelection() {
+    const values = choice.codes.filter(Boolean).map(code => showKey(choice.type, code));
+    const help = choice.max === 2 ? 'Click again to deselect; a 3rd key replaces the 1st' : '';
+    const value = choice.needsPick ? 'Select a button' : values.join(' + ') || 'None';
+    const selection = el('selection');
+    selection.innerHTML = `<span>${choice.needsPick ? 'Output' : 'Selected'} <strong>${escapeHTML(value)}</strong></span>${help ? `<small>${help}</small>` : ''}`;
+    function warn(text) {
+      const hint = document.createElement('small');
+      hint.className = 'lno-selection-warning';
+      hint.textContent = text;
+      selection.append(hint);
+    }
+    if (triggerChoice()) {
+      const other = snapshot?.ordinary[choice.id === 15 ? 16 : 15];
+      if (choice.type === 0 && choice.codes.length === 2 && choice.codes.includes(ownTrigger()))
+        warn('This combo includes the original trigger; click it again to clear analog travel output.');
+      if (choice.type === 0 && choice.codes.includes(choice.id === 15 ? 10 : 9))
+        warn('Mapping to the opposite trigger outputs full pull on press (analog travel is not swapped).');
+      if (choice.type === 1 && other?.type === 2 &&
+          choice.codes.some(code => code && (code === other.firstKey || code === other.secondKey)))
+        warn('Both triggers share this keyboard key; releasing one side may release the key early.');
+    }
+    refresh();
+  }
   function targetLayout() {
     if (!choice) return;
     const keyboardAvailable = capabilities().keyboard;
@@ -282,31 +538,27 @@ export function mountLegendNativeMapping(root, execute) {
       b.disabled = +b.dataset.id === 1 && !keyboardAvailable;
     }
     el('keyboardStatus').textContent = keyboardAvailable ? '' :
-      bridgeName() + ' does not support general keyboard mapping. Use Galaxy Firmware ' + LEGEND_DRIVER_VERSION + ' or keyboard-capable factory firmware.';
-    const row = ids => `<div class="lno-key-row">${ids.map(code => dots(code, showKey(choice.type, code))).join('')}</div>`;
+      bridgeName() + ' does not support keyboard mapping. Update to ' + LEGEND_DRIVER_VERSION + ' or use stock firmware.';
+    const row = ids => `<div class="lno-key-row">${ids.map(dots).join('')}</div>`;
     const layout = el('targetLayout');
     layout.classList.toggle('lno-keyboard', choice.type === 1);
+    picker.classList.toggle('lno-wide', choice.type === 1);
     if (choice.type === 1) {
-      layout.innerHTML = `<div>${keyboard.map(row).join('')}</div>
-        <div class="lno-numpads"><div>${navigationKeys.map(row).join('')}</div><div>${numberKeys.map(row).join('')}</div></div>`;
+      const block = (label,rows) => `<div class="lno-key-block" role="group" aria-label="${label}">
+        <h4>${label}</h4>${rows.map(row).join('')}</div>`;
+      const main = compactKeyboard.matches ? phoneKeys.map(([label,rows]) => block(label,rows)).join('') :
+        block('Main Keys',keyboard);
+      layout.innerHTML = main +
+        `<div class="lno-numpads">${block('Function & Arrows',navigationKeys)}${block('Numpad',numberKeys)}</div>`;
     } else {
-      const groups = [[0,9,10,19,20],[11,12,13,14],[17,18,15,16],[21,22,23,24],[1,2,3,4,5,6,7,8],[40,41]];
-      layout.innerHTML = groups.map(group => row(group.filter(code =>
-        (code !== 0 || choice.kind !== 'step') && (code <= 24 || capabilities().specialTargets)))).join('');
+      const groups = [[15,16,17,18],[19,20,9,10],[11,14,13,12],[23,24,21,22],[1,2,3,4],[5,6,7,8]];
+      const extra = [];
+      if (choice.kind !== 'step') extra.push(0);
+      if (capabilities().specialTargets) extra.push(40,41);
+      if (extra.length) groups.push(extra);
+      layout.innerHTML = groups.map(row).join('');
     }
-    el('selection').textContent = 'Selected: ' + (choice.codes.filter(Boolean).map(code => showKey(choice.type, code)).join(' + ') || 'None') +
-      (choice.max === 2 ? '  Click again to remove. Select up to two same-type targets; a third replaces the oldest.' : '');
-    if (triggerChoice()) {
-      const other = snapshot?.ordinary[choice.id === 15 ? 16 : 15];
-      if (choice.type === 0 && choice.codes.length === 2 && choice.codes.includes(ownTrigger()))
-        el('selection').textContent += '  This combo includes the native trigger — click it to remove analog trigger output.';
-      if (choice.type === 0 && choice.codes.includes(choice.id === 15 ? 10 : 9))
-        el('selection').textContent += '  Mapping to the opposite trigger outputs full travel on press (analog travel is not swapped linearly).';
-      if (choice.type === 1 && other?.type === 2 &&
-          choice.codes.some(code => code && (code === other.firstKey || code === other.secondKey)))
-        el('selection').textContent += '  Both triggers share a keyboard key — releasing one while holding both may release that key early.';
-    }
-    refresh();
+    updateSelection();
   }
   function syncTurbo(value, commit = true) {
     if (!choice?.turbo) return;
@@ -324,11 +576,35 @@ export function mountLegendNativeMapping(root, execute) {
     for (const b of controls('rate'))
       b.disabled = off || state.rate + +b.dataset.id < 1 || state.rate + +b.dataset.id > 30;
   }
+  function triangleNote(node, id) {
+    const factory = triangleDefault(id);
+    const unavailable = id === 3 && !capabilities().restorePhoto;
+    node.hidden = !factory;
+    node.classList.toggle('lno-error', unavailable);
+    if (!factory) { node.textContent = ''; return; }
+    node.textContent = unavailable
+      ? 'This firmware can remap M4, but cannot restore NS Screenshot alone. Restoring requires L9M or 0.3 firmware.'
+      : node === el('triangleNote') ? 'Choosing None disables this button. Restore the default action, then click Save.'
+      : 'Clearing the macro disables this button. Restore ' + PAD_KEYS[factory.steps[0].keyCode] + ' under Button Mapping.';
+  }
+  function stageRestore(active) {
+    if (choice.kind !== 'simple') return;
+    choice.restore = active;
+    el('directTrigger').disabled = el('directLoop').disabled = active;
+    if (active) {
+      const factory = triangleDefault(choice.id);
+      choice.type = 0;
+      choice.codes = [factory.steps[0].keyCode];
+      choice.needsPick = false;
+      el('directTrigger').value = factory.mode.triggerMode;
+      el('directLoop').checked = !!factory.mode.loopMode;
+    }
+  }
   function openPicker(d) {
     choice = d;
     el('pickerTitle').textContent = d.title;
     el('pickerNote').textContent = d.kind === 'simple' && d.before.steps.length > 1
-      ? 'This slot currently holds a multi-step macro. Saving a target replaces the entire macro.' : '';
+      ? 'This slot currently holds a multi-step macro. Saving a single key replaces the entire macro.' : '';
     const turbo = d.kind === 'ordinary' ? d.before.turbo : null;
     const knownTurbo = turbo && [0,1,2].includes(turbo.mode) && turbo.rate >= 1 && turbo.rate <= 30;
     el('sectionTurbo').hidden = !knownTurbo;
@@ -336,31 +612,36 @@ export function mountLegendNativeMapping(root, execute) {
       choice.turbo = {...turbo};
       syncTurbo(turbo.rate);
     } else if (d.kind === 'ordinary' && capabilities().turboWrite)
-      el('pickerNote').textContent = 'No valid turbo setting was read. Saving will only update button mapping; turbo stays unchanged.';
+      el('pickerNote').textContent = 'Valid turbo settings were not read. Saving updates only the button mapping.';
     el('sectionDirect').hidden = d.kind !== 'simple';
     if (d.kind === 'simple') {
+      stageRestore(false);
       el('directTrigger').value = d.before.mode.triggerMode;
       el('directLoop').checked = d.before.mode.loopMode === 1;
     }
-    changed('defaultKey', false, d.kind !== 'ordinary');
+    const triangle = d.kind === 'simple' && triangleDefault(d.id);
+    triangleNote(el('triangleNote'), triangle ? d.id : null);
+    changed('defaultKey', !!triangle && d.id === 3 && !capabilities().restorePhoto, d.kind !== 'ordinary' && !triangle);
+    el('restoreLabel').textContent = triangle ? (d.id === 2 ? 'Restore Lights' : 'Restore NS Screenshot') : 'Restore Default';
     if (!capabilities().keyboard && choice.type === 1) {
-      el('pickerNote').textContent = 'Current value is Keyboard · ' + choice.codes.filter(Boolean).map(code => showKey(1,code)).join(' + ') +
-        '. This firmware can inspect it; pick a gamepad target to replace it.';
+      el('pickerNote').textContent = 'Currently bound to keyboard: ' + choice.codes.filter(Boolean).map(code => showKey(1,code)).join(' + ') +
+        '. Select a gamepad key to replace it on this firmware.';
       choice.type = 0; choice.codes = []; choice.needsPick = true;
     }
     if (session?.numbered && d.kind === 'ordinary' && (d.id === 15 || d.id === 16)) {
       const tip = mappedTriggers()
-        ? 'Remapping from default replaces the native trigger with your first target. Click "Reset to Default" to restore analog travel.' +
-          (knownTurbo ? ' Resetting also turns off turbo on this trigger.' : '') + ' Use XInput mode for keyboard outputs.'
-        : 'LT/RT remapping requires Galaxy Firmware ' + LEGEND_DRIVER_VERSION + '. On older firmware, games may still receive native trigger travel even after a successful readback.';
+        ? 'Remapping replaces the original trigger travel. Click Restore Default to bring analog travel back.' +
+          (knownTurbo ? ' Restoring also turns off trigger turbo.' : '') + ' Use XInput mode for keyboard output.'
+        : 'LT/RT remapping requires Galaxy Firmware ' + LEGEND_DRIVER_VERSION + '. Earlier firmware may still pass raw trigger travel.';
       el('pickerNote').textContent = [el('pickerNote').textContent, tip].filter(Boolean).join(' ');
     }
     targetLayout();
     picker.showModal();
+    el('pickerBody').scrollTop = 0;
   }
   async function openOrdinary(id) {
     const { profile } = snapshot;
-    const before = await run('Reading button mapping and turbo settings…', port => port.readMapping(profile, id));
+    const before = await run('Reading button and turbo settings…', port => port.readMapping(profile, id));
     if (!before || !visible) return;
     const m = before.mapping, input = SOURCES.find(key => key.id === id);
     const knownType = [1,2].includes(m.type);
@@ -370,13 +651,13 @@ export function mountLegendNativeMapping(root, execute) {
   }
   async function openExtra(id, editMacro) {
     const { profile } = snapshot;
-    const before = await run('Reading extra-button macro…', port => port.readMacro(profile, id));
+    const before = await run('Reading extra button macro…', port => port.readMacro(profile, id));
     if (!before || !visible) return;
     if (![0,1].includes(before.mode.triggerMode) || ![0,1].includes(before.mode.loopMode)) {
-      status('Unrecognized trigger or loop mode in this slot. Original settings preserved.', true);
+      status('Unrecognized trigger or loop mode on this slot. Original settings preserved.', true);
       return;
     }
-    const { label } = SLOTS.find(slot => slot.id === id);
+    const label = slotName(id);
     if (!editMacro) {
       const first = before.steps[0];
       openPicker({kind:'simple', id, profile, before, title:label + ' · Button Mapping', max:1,
@@ -384,18 +665,30 @@ export function mountLegendNativeMapping(root, execute) {
       return;
     }
     draft = { profile, id, before, steps: before.steps.map(step => ({...step})), readOnly:!capabilities().multiStep };
-    el('macroTitle').textContent = label + (draft.readOnly ? ' · Factory Macro Preview' : ' · Macro Editor');
+    // A factory shortcut is not a custom macro step. Keep it intact on a
+    // mode-only edit, and replace it when the first actual step is added.
+    const first = draft.steps[0];
+    if (draft.steps.length === 1 && first.keyType === 0 && triangleDefault(id)?.steps[0].keyCode === first.keyCode) {
+      draft.preset = draft.steps.pop();
+    }
+    triangleNote(el('macroTriangleNote'), id);
+    el('macroTitle').textContent = label + (draft.readOnly ? ' · Factory Macro Preview' : ' · Macro Settings');
     el('macroTrigger').value = before.mode.triggerMode;
     el('macroLoop').checked = before.mode.loopMode === 1;
     el('macroTrigger').disabled = el('macroLoop').disabled = draft.readOnly;
-    el('macroNote').textContent = draft.readOnly ? 'Current firmware supports viewing factory macros. To edit multi-step macros, use Galaxy Firmware ' + LEGEND_DRIVER_VERSION + ' or factory firmware.'
-      : 'Record gamepad and keyboard inputs, or add and adjust steps manually.';
+    el('macroNote').textContent = draft.readOnly ? 'This firmware supports previewing macros. Editing multi-step macros requires ' + LEGEND_DRIVER_VERSION + ' or stock firmware.'
+      : 'Record gamepad/keyboard inputs or add and adjust steps manually.';
     renderMacro();
     macro.showModal();
+    el('macroBody').scrollTop = el('steps').scrollTop = 0;
   }
   function renderMacro() {
     if (!draft) return;
+    macro.classList.toggle('lno-recording',!!recording);
     el('count').textContent = `${draft.steps.length} / ${LIMIT_STEPS} steps`;
+    const emptyText = draft.preset
+      ? 'Currently "' + PAD_KEYS[draft.preset.keyCode] + '". Add or record steps and click Save to replace it.'
+      : 'No macro steps yet. Add a step or start recording.';
     el('steps').innerHTML = draft.steps.length ? draft.steps.map((step, i) => {
       const combo = step.combo ?? step.delayMs < step.durationMs;
       const gap = combo ? step.delayMs : step.delayMs - step.durationMs;
@@ -406,12 +699,12 @@ export function mountLegendNativeMapping(root, execute) {
         <label><input type="checkbox" data-field="combo"${combo ? ' checked' : ''}> Combo</label>
         <div class="lno-step-tools"><button type="button" data-act="insert" data-id="${i}" aria-label="Insert after step ${i+1}">＋</button>
         <button type="button" data-act="delete" data-id="${i}" aria-label="Delete step ${i+1}">×</button></div></div>`;
-    }).join('') : '<p class="lno-empty">No macro steps yet. Click Add Step or Record.</p>';
+    }).join('') : '<p class="lno-empty">' + icon('macro') + emptyText + '</p>';
     changed('record', draft.steps.length >= LIMIT_STEPS || !!recording || draft.readOnly, !!recording || draft.readOnly);
     changed('stopRecord', !recording, !recording);
     changed('add', draft.steps.length >= LIMIT_STEPS || !!recording || draft.readOnly, draft.readOnly);
     changed('insert', draft.steps.length >= LIMIT_STEPS || !!recording || draft.readOnly, draft.readOnly);
-    changed('clear', !draft.steps.length || !!recording || draft.readOnly, draft.readOnly);
+    changed('clear', (!draft.steps.length && !draft.preset) || !!recording || draft.readOnly, draft.readOnly);
     for (const field of el('steps').querySelectorAll('input,button[data-act="editStep"],button[data-act="delete"]'))
       field.disabled = !!recording || draft.readOnly;
     refresh();
@@ -450,7 +743,7 @@ export function mountLegendNativeMapping(root, execute) {
     if (recording.padIndex === undefined && candidates.length === 1) recording.padIndex = candidates[0].index;
     const pad = candidates.find(device => device.index === recording.padIndex);
     if (candidates.length > 1 && recording.padIndex === undefined)
-      el('macroNote').textContent = 'Multiple controllers detected. Connect only one controller to record gamepad inputs (keyboard recording continues).';
+      el('macroNote').textContent = 'Multiple controllers detected. Connect one for gamepad recording (keyboard recording still works).';
     const buttons = [
       ...padCodes.map((_,i) => !!pad?.buttons[i]?.pressed),
       ...stickDirections.map(([axis,sign],i) => (pad?.axes[axis] || 0) * sign >= (recording.buttons[16+i] ? .45 : .6))
@@ -478,7 +771,7 @@ export function mountLegendNativeMapping(root, execute) {
     document.addEventListener('keydown', keyboardRecord, true);
     document.addEventListener('keyup', keyboardRecord, true);
     recording.frame = requestAnimationFrame(recordFrame);
-    el('macroNote').textContent = 'Recording keyboard and gamepad inputs. Click Stop Recording or press Esc to keep captured steps.';
+    el('macroNote').textContent = 'Recording gamepad and keyboard. Click Stop Recording or press Esc to keep steps.';
     renderMacro();
   }
   function stopRecording(keep) {
@@ -496,15 +789,36 @@ export function mountLegendNativeMapping(root, execute) {
         const gap = next ? ms(next.start - event.start, 0, 60000) : duration;
         draft.steps.push(onWireStep(event.type, event.code, duration, gap));
       });
-      el('macroNote').textContent = events.length ? `Recorded ${events.length} step(s).` : 'No inputs were captured.';
+      el('macroNote').textContent = events.length ? `Recorded ${events.length} step(s).` : 'No presses captured.';
       renderMacro();
     }
   }
   function updateSlot(id, data) {
     if (!snapshot) return;
     const first = data.steps[0] || onWireStep(0,0,0,0);
-    snapshot.extended[id] = { first, multi:data.steps.length > 1 };
+    snapshot.extended[id] = { first, multi:data.steps.length > 1, steps:data.steps };
     delete snapshot.errors['slot'+id];
+  }
+  async function applyExtra(d, requested, dialog, message) {
+    if (!guardWrite()) return;
+    const hasPhoto = steps => steps.some(s => s.keyType === 0 && s.keyCode === 41);
+    if (d.id === 3 && !capabilities().restorePhoto && hasPhoto(d.before.steps) && !hasPhoto(requested.steps)) {
+      const captured = session;
+      el('replaceNote').textContent = 'Profile ' + (d.profile + 1) + ' M4 will ' +
+        (requested.steps.length ? 'be changed to a new binding. ' : 'be disabled. ') +
+        'This firmware cannot restore NS Screenshot alone — restoring requires L9M or 0.3 firmware.';
+      replacePhoto.returnValue = '';
+      const accepted = await new Promise(resolve => {
+        replacePhoto.addEventListener('close', () => resolve(replacePhoto.returnValue === 'replace'), { once:true });
+        replacePhoto.showModal();
+      });
+      if (!accepted || captured !== session || !dialog.open || !visible || !ready() ||
+          (dialog === picker ? choice !== d : draft !== d)) return;
+    }
+    const actual = await run(message, port => port.writeMacro(d.profile,d.id,requested,d.before), true);
+    if (!actual) return;
+    updateSlot(d.id, actual);
+    dialog.close(); refresh();
   }
   async function savePicker() {
     const d = choice;
@@ -524,21 +838,18 @@ export function mountLegendNativeMapping(root, execute) {
     } else {
       const initial = d.before.steps[0];
       const sameSingle = d.before.steps.length === 1 && initial.keyCode === first && initial.keyType === d.type;
-      const requested = {steps:first ? [sameSingle ? initial : onWireStep(d.type,first)] : [],
+      const requested = d.restore ? triangleDefault(d.id) : {steps:first ? [sameSingle ? initial : onWireStep(d.type,first)] : [],
         mode:{triggerMode:+el('directTrigger').value, loopMode:+el('directLoop').checked}};
-      const actual = await run('Saving and verifying extra button…', port => port.writeMacro(d.profile,d.id,requested,d.before), true);
-      if (!actual) return;
-      updateSlot(d.id, actual);
+      return applyExtra(d,requested,picker,'Saving and verifying extra button…');
     }
     picker.close(); refresh();
   }
   async function saveMacro() {
     if (!draft || recording || draft.readOnly) return;
     const d = draft;
-    const requested = {steps:d.steps.map(step => ({...step})), mode:{triggerMode:+el('macroTrigger').value, loopMode:+el('macroLoop').checked}};
-    const actual = await run('Saving and verifying macro steps…', port => port.writeMacro(d.profile,d.id,requested,d.before), true);
-    if (!actual) return;
-    updateSlot(d.id, actual); macro.close(); refresh();
+    const steps = !d.steps.length && d.preset ? [d.preset] : d.steps;
+    const requested = {steps:steps.map(step => ({...step})), mode:{triggerMode:+el('macroTrigger').value, loopMode:+el('macroLoop').checked}};
+    return applyExtra(d,requested,macro,'Saving and verifying macro steps…');
   }
 
   root.addEventListener('click', event => {
@@ -547,19 +858,31 @@ export function mountLegendNativeMapping(root, execute) {
     const id = +click.dataset.id;
     switch (click.dataset.act) {
       case 'refresh': void reload(); break;
+      case 'view':
+        hoveredKey = focusedKey = null;
+        root.classList.toggle('lno-list', id === 1);
+        for (const b of controls('view')) b.setAttribute('aria-pressed', String(+b.dataset.id === id));
+        showPreview();
+        break;
       case 'ordinary': void openOrdinary(id); break;
       case 'slot':
-        selectedSlot = id; el('menuTitle').textContent = SLOTS.find(slot => slot.id === id).label;
+        selectedSlot = id;
+        el('menuTitle').textContent = slotName(id);
+        el('menuSummary').textContent = 'Current output  ' + root.querySelector(`[data-badge="slot-${id}"]`).textContent;
+        el('simpleHint').textContent = capabilities().keyboard ? 'Pick a gamepad or keyboard key' : 'Pick a gamepad button';
         menu.showModal(); break;
       case 'simple': case 'macro':
         menu.close(); void openExtra(selectedSlot, click.dataset.act === 'macro'); break;
       case 'closeMenu': menu.close(); break;
+      case 'keepPhoto': replacePhoto.close('keep'); break;
+      case 'replacePhoto': replacePhoto.close('replace'); break;
       case 'closePicker': picker.close(); break;
       case 'closeMacro': macro.close(); break;
       case 'targetTab':
-        if (choice.type !== id) { choice.type = id; choice.codes = []; choice.needsPick = true; targetLayout(); }
+        if (choice.type !== id) { stageRestore(false); choice.type = id; choice.codes = []; choice.needsPick = true; targetLayout(); el('pickerBody').scrollTop = 0; }
         break;
       case 'defaultKey':
+        if (choice.kind === 'simple') { stageRestore(true); targetLayout(); break; }
         if (triggerChoice() && choice.turbo) {
           choice.turbo.mode = 0;
           syncTurbo();
@@ -570,14 +893,20 @@ export function mountLegendNativeMapping(root, execute) {
       case 'rate':
         syncTurbo(choice.turbo.rate + id); break;
       case 'target':
+        stageRestore(false);
         if (choice.max === 1) { choice.codes = id ? [id] : []; }
         else if (!id) choice.codes = [];
         else if (choice.codes.includes(id)) choice.codes = choice.codes.filter(code => code !== id);
         else if (triggerChoice() && choice.type === 0 && choice.codes.length === 1 && choice.codes[0] === ownTrigger())
           choice.codes = [id];
         else choice.codes = [...choice.codes, id].slice(-choice.max);
-        choice.needsPick = false; targetLayout();
-        root.querySelector(`[data-act=target][data-id="${id}"]`)?.focus(); break;
+        choice.needsPick = false;
+        for (const button of controls('target')) {
+          const code = +button.dataset.id;
+          button.setAttribute('aria-pressed',String(code ? choice.codes.includes(code) : !choice.codes.some(Boolean)));
+        }
+        updateSelection();
+        click.focus({preventScroll:true}); break;
       case 'savePicker': void savePicker(); break;
       case 'editStep': {
         const step = draft.steps[id];
@@ -586,9 +915,12 @@ export function mountLegendNativeMapping(root, execute) {
       }
       case 'add': case 'insert':
         if (draft.steps.length < LIMIT_STEPS) draft.steps.splice(click.dataset.act === 'add' ? draft.steps.length : id+1,0,onWireStep(0,15));
-        renderMacro(); break;
+        renderMacro();
+        el('steps').querySelector(`[data-step="${click.dataset.act === 'add' ? draft.steps.length-1 : id+1}"]`)
+          ?.scrollIntoView({block:'nearest'});
+        break;
       case 'delete': draft.steps.splice(id,1); renderMacro(); break;
-      case 'clear': draft.steps.length = 0; renderMacro(); break;
+      case 'clear': draft.steps.length = 0; draft.preset = null; renderMacro(); break;
       case 'record': startRecording(); break;
       case 'stopRecord': stopRecording(true); break;
       case 'saveMacro': void saveMacro(); break;
@@ -599,11 +931,10 @@ export function mountLegendNativeMapping(root, execute) {
     const from = snapshot.profile, next = +el('profile').value;
     if (next === from) return;
     if (!capabilities().switchProfile || snapshot.u2Overrides !== false) { refresh(); return; }
-    if (!guardWrite()) { refresh(); return; }
-    const result = await run(`Switching to Profile ${next + 1} and reading mappings…`, async port => {
+    const result = await run(`Switching to Profile ${next + 1} and reading buttons…`, async port => {
       await port.switchProfile(from,next);
       const actual = await port.overview();
-      if (actual.profile !== next) throw Error('Controller profile slot changed. Please reload before editing.');
+      if (actual.profile !== next) throw Error('Controller profile slot changed. Reload before editing.');
       return actual;
     }, true);
     displayProfile(result);
@@ -613,11 +944,26 @@ export function mountLegendNativeMapping(root, execute) {
   el('turboNumber').addEventListener('change', e => syncTurbo(e.target.valueAsNumber));
   el('steps').addEventListener('change', event => { if (event.target.matches('[data-field]')) draftField(event.target); });
   window.addEventListener('blur', () => { if (recording) stopRecording(true); });
+  function showPreview() {
+    const key = hoveredKey || focusedKey;
+    if (activeKey !== key) {
+      for (const part of diagramControls.get(activeKey)?.marks ?? []) part.classList.remove('lno-highlight');
+      for (const part of diagramControls.get(key)?.marks ?? []) part.classList.add('lno-highlight');
+      activeKey = key;
+    }
+    const preview = el('preview');
+    const text = diagramControls.get(key)?.buttons[0].title || (root.classList.contains('lno-list')
+      ? 'Click a button to edit mapping' : 'Click a button or label to edit mapping');
+    if (preview.textContent !== text) preview.textContent = text;
+    preview.classList.toggle('lno-active', !!key);
+  }
   function highlight(event, selected) {
     const control = event.target.closest('button[data-act="ordinary"],button[data-act="slot"]');
-    if (!control || control.disabled || control.contains(event.relatedTarget)) return;
-    const key = control.dataset.act + '-' + control.dataset.id;
-    for (const trace of root.querySelectorAll(`[data-trace="${key}"]`)) trace.classList.toggle('lno-highlight', selected);
+    if (!control || control.contains(event.relatedTarget)) return;
+    const key = selected && !control.disabled ? control.dataset.act + '-' + control.dataset.id : null;
+    if (event.type.startsWith('focus')) focusedKey = key;
+    else hoveredKey = key;
+    showPreview();
   }
   root.addEventListener('pointerover', event => highlight(event, true));
   root.addEventListener('pointerout', event => highlight(event, false));
@@ -625,29 +971,16 @@ export function mountLegendNativeMapping(root, execute) {
   root.addEventListener('focusout', event => highlight(event, false));
   picker.addEventListener('close', () => { if (!picker.open) choice = null; });
   macro.addEventListener('close', () => { if (!macro.open) { stopRecording(false); draft = null; } });
-  for (const dialog of [menu, picker, macro]) dialog.addEventListener('cancel', event => { if (running) event.preventDefault(); });
+  for (const dialog of [menu, picker, macro, replacePhoto]) dialog.addEventListener('cancel', event => { if (running) event.preventDefault(); });
   return {
-    input(trace) {
-      if (!visible || !session?.numbered || !trace) return;
-      const now = performance.now();
-      if (trace.snapshotCycles !== previousCycle) {
-        previousCycle = trace.snapshotCycles;
-        lastTrace = now;
-      }
-      const keys = ['↑','↓','←','→','START','BACK','LS','RS','LB','RB','HOME','','A','B','X','Y'];
-      const labels = keys.filter((key,i) => key && trace.buttons & (1 << i));
-      if (trace.lt) labels.push('LT ' + trace.lt);
-      if (trace.rt) labels.push('RT ' + trace.rt);
-      const text = now-lastTrace > 320 ? 'Waiting for input' : labels.join(' + ') || 'Released';
-      if (text !== el('liveKeys').textContent) el('liveKeys').textContent = text;
-    },
+    input: feedback.input,
     sync(next, locked, shown) {
       const reentered = shown && !visible;
       if (next !== session || reentered) {
         if (next !== session) {
           running = false;
           choice = draft = null;
-          for (const dialog of [picker,macro,menu]) {
+          for (const dialog of [replacePhoto,picker,macro,menu]) {
             if (dialog.open) dialog.close();
             if (dialog.inert) {
               dialog.inert = false;
@@ -658,23 +991,24 @@ export function mountLegendNativeMapping(root, execute) {
           stopRecording(false);
           status('');
         }
+        hoveredKey = focusedKey = null;
         snapshot = null;
         session = next;
-        previousCycle = lastTrace = undefined;
-        el('liveKeys').textContent = 'Waiting for input';
+        root.classList.toggle('lno-triangles', !!session && capabilities().triangles);
+        feedback.reset();
       }
       visible = shown; hostLock = locked;
       el('live').hidden = !session?.numbered;
       el('deviceTitle').textContent = 'Ultimate Legend · ' + (session?.numbered ? bridgeName() : 'Factory Config');
       el('profileNote').textContent = !session ? 'Connect an Ultimate Legend controller first.' : session.numbered
         ? session.fullBridge
-          ? 'Standard buttons support dual-key combos and Turbo (1–30/s). The 6 extra buttons (M1, M2, LM, RM, LK, RK) support single keys or macros up to 20 steps. ' +
-            (capabilities().switchProfile ? 'Switching profiles updates the controller slot and reloads mappings. ' : 'Switch profiles on the controller, then click Reload. ') +
-            (mappedTriggers() ? '' : 'LT/RT remapping requires Galaxy Firmware ' + LEGEND_DRIVER_VERSION + '.')
+          ? 'Standard buttons support dual-key combos and turbo. ' + (capabilities().triangles ? 'Eight' : 'Six') + ' extra buttons support single keys or macros up to 20 steps. ' +
+            (capabilities().switchProfile ? 'Switching profiles changes the active slot and reloads keys.' : 'Switch profile on the controller, then click Reload.') +
+            (mappedTriggers() ? '' : ' LT/RT remapping requires Galaxy Firmware ' + LEGEND_DRIVER_VERSION + '.')
           : session.keyboardBridge
-            ? 'Supports gamepad/keyboard remapping and single-step macros. For multi-step macros and Turbo, use Galaxy Firmware ' + LEGEND_DRIVER_VERSION + ' or factory firmware.'
-            : 'Supports gamepad output and single-step gamepad mapping. For keyboard, Turbo, and multi-step macros, use Galaxy Firmware ' + LEGEND_DRIVER_VERSION + ' or factory firmware.'
-        : 'Connected to factory firmware. Standard buttons accept 1–2 targets. Click any extra button (M1/M2/LM/RM/LK/RK) to configure mapping or macros.';
+            ? 'Supports gamepad/keyboard remaps and single-step macros. Multi-step macros and turbo require ' + LEGEND_DRIVER_VERSION + ' or stock firmware.'
+            : 'Supports gamepad remaps and single-step macros. Keyboard, turbo, and multi-step macros require ' + LEGEND_DRIVER_VERSION + ' or stock firmware.'
+        : 'Stock Ultimate Legend connected. Standard buttons support 1–2 targets. Click extra buttons for mapping or macros.';
       refresh();
       if (visible && !hasProfile() && ready() && (reentered || !el('status').textContent)) scheduleRead();
     }

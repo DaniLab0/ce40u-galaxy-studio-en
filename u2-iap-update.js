@@ -36,9 +36,16 @@ export function crc32(bytes) {
   return crc >>> 0;
 }
 
+// Galaxy 0.3 is release 30 after 0.29.x.
+function versionParts(version) {
+  const parts = version.split('.').map(Number);
+  if (parts[0] === 0 && parts[1] === 3) parts[1] = 30;
+  return parts;
+}
+
 export function versionOrder(a, b) {
-  const parts = b.split('.').map(Number);
-  const current = a.split('.').map(Number);
+  const parts = versionParts(b);
+  const current = versionParts(a);
   for (let i=0; i<3; i++) {
     const diff = (current[i] || 0) - (parts[i] || 0);
     if (diff) return diff;

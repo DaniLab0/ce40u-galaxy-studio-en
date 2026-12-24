@@ -4,8 +4,9 @@ import { decodeTrace06 } from './lab-trace.js';
 import { sourceFrame } from './legend-extension.js';
 import { legendBridgeFamily } from './u2-codec.js';
 import { mountMeasure } from './u2-measure.js';
-import { readShape, sameShape, supportsLatency } from './legend-shape.js';
-import { mountLab07 } from './legend-lab-ui.js';
+import { readShape, sameShape, supportsLatency, requestFactory } from './legend-shape.js';
+import { mountLab07 } from './u2-lab-ui.js';
+import { factoryBusy } from './calibration-ui.js';
 import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js';
 import { guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
@@ -110,7 +111,8 @@ const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
   '<p id="legendDiff" hidden></p></div><div class="tune-actions">'+
   '<button class="button button-outline" id="legendRestore" hidden>Load Connect-Time Feel</button>'+
   '<button class="button button-ghost" id="tuneUndo">Undo Changes</button>'+
-  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button></div></div>'+
+  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button>'+
+  '<button class="button button-accent" id="tuneApply">Apply Settings</button></div></div>'+
   '</div><section class="tune-rate" id="u2Profiles" hidden></section><div id="u2Measure"></div>'+
   '<details id="tuneDetails"><summary>Live Telemetry</summary>'+
   '<div class="tune-metrics">'+metrics.map((m,i)=>'<div><span>'+m+'</span><strong id="tuneM'+i+'">—</strong></div>').join('')+'</div>'+
@@ -118,14 +120,14 @@ const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
   sides.map(side=>'<p>'+names[side]+' · <span id="'+side+'Band"></span> · <span id="'+side+'Time"></span></p>').join('')+
   '<p id="tracking13" hidden>At 64 or 128 kHz, ADC Hysteresis Grade F with Smoothing Window 32 delivers responsive micro-aim and a steady release. <span id="spike14" hidden>Flick Bypass Threshold 4–1024 (2-consecutive-sample spike-safe flush) also suppresses isolated spikes.</span></p></details>';
 
-export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testingButtons, watchKeys, onKeys}) {
+export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration, testingButtons, watchKeys, onKeys}) {
   root.innerHTML=layout;
   const el=id=>root.querySelector('#'+id);
   const syncSliders = Object.fromEntries(sides.map(side => [side, bindStickSliders(el, side)]));
-  const reset=el('tuneReset'),undo=el('tuneUndo');
+  const apply=el('tuneApply'),reset=el('tuneReset'),undo=el('tuneUndo');
   let measuring=false;
   const measure=mountMeasure(el('u2Measure'), value=>{measuring=value;refresh();});
-  const lab=mountLab07(el('u2Lab07'),el('u2Base'),el('u2Measure'),el('u2Profiles'),exclusive,onFactoryApplied);
+  const lab=mountLab07(el('u2Lab07'),el('u2Base'),el('u2Measure'),el('u2Profiles'),exclusive,runFactory,true);
   const all=q=>root.querySelectorAll(q);
   let draft={...DEFAULTS}, session=null, active=null, locked=false;
   const syncProfiles=mountProfiles(el('u2Profiles'),async (op,slot,values)=>{
@@ -145,46 +147,20 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
       active=result.tune;
       if (s.latency) active.latency=true;
       if (s.keyboardVersion) active.firmware=s.keyboardVersion;
-      if (!s.feelPending) draft={...active.config};
+      draft={...active.config};
       measure.reset();
-      refresh(!s.feelPending);
+      refresh(true);
       message('');
     } catch(error) {
-      if (session===s) message(error.message,true);
+      if (session===s) message(error.calibrationMismatch?'':error.message,!error.calibrationMismatch);
       throw error;
     } finally {
       clearTimeout(timer);
     }
-  });
-  // Arm only from an editor event. Re-reading or opening a device never queues a write.
-  function feelEdited(fill=false,delay=32){
-    const s=session;
-    if(s?.device.live){
-      if(isReadOnlyLocked()){
-        refresh(fill);
-        return;
-      }
-      s.feelPending=true;
-      clearTimeout(s.feelTimer);
-      s.feelTimer=setTimeout(()=>flushFeel(s),delay);
-    }
+  },openFactoryCalibration);
+  // Explicit Apply mode (CN 0.3): editing updates draft only until Apply Settings is clicked.
+  function feelEdited(fill=false){
     refresh(fill);
-  }
-  function flushFeel(s){
-    if(session!==s || !s.feelPending)return;
-    if(!guardWrite()){
-      s.feelPending=false;
-      clearTimeout(s.feelTimer);
-      return refresh();
-    }
-    if(s.write || s.job || measuring){
-      s.feelTimer=setTimeout(()=>flushFeel(s),40);
-      return;
-    }
-    s.feelPending=false;
-    if(!active || sameSettings(draft,active.config) || !validSettings(draft,s.shape?.labVersion??6,s.fastSampling,active.supportsAxisFlip))return refresh();
-    if(lab.pending?.())return message('Apply or undo the calibration draft before changing feel settings.',true);
-    commit(false,true);
   }
   function fillFilters(side) {
     for (const field of filterFields) {
@@ -208,9 +184,13 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
   }
   function refresh(fill=false) {
     const busy=!!session && (!active || !!session.write || !!session.job);
-    const blockEditor=(busy && !session?.write?.live) || (!!session?.device.live && !!lab.pending?.());
-    measure.block(busy);
-    const nextLock=busy||measuring;
+    const reply=session?.shape?.factoryState;
+    const state=reply===14 || reply===15 ? 8 : reply;
+    const coverage=reply===14 ? 15 : reply===15 ? 240 : undefined;
+    const calibrating=factoryBusy(state);
+    const blockEditor=(busy && !session?.write?.live) || calibrating;
+    measure.block(busy || calibrating);
+    const nextLock=busy||measuring||calibrating;
     if (nextLock!==locked) {
       locked=nextLock;
       onLock(locked);
@@ -308,18 +288,16 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
       diff.textContent=detail+' (rev '+active.revision+')';
     }
     undo.disabled=busy || !changed;
+    apply.disabled=busy || measuring || !active || !valid || !changed || readOnly;
     reset.disabled=busy || measuring || !active || readOnly;
     el('tuneDraft').textContent=!valid?(extended?'Step must be 1–255; Flick Bypass Threshold must be 0 or 4–1024.':'Flick Bypass Threshold must be 0 or 4–1024.'):session?.write?'Applying…':
-      !active?'':changed?'Syncing…':'In sync';
+      !active?'':changed?'Unapplied changes':'In sync';
     el('tuneDraft').classList.toggle('tune-invalid',!valid);
     el('tuneDetails').hidden=!active;
     for (const side of sides) syncSliders[side]();
-    const pendingHint='Apply or undo the calibration draft first.';
-    if(blockEditor && !busy && device?.live && !lab.onCalibrationPage())message(pendingHint,true);
-    else if(el('tuneStatus').textContent===pendingHint)message('');
-    const axis=legend;
-    syncProfiles(session?.profiles,busy||measuring||readOnly,changed,axis?session.shape?.shape:null,legend&&!!lab.pending?.(),!!device?.live,!!session?.feelPending,fastSampling,active?.persistentAxisFlip);
-    lab.sync(session?.shape,active,busy||measuring,changed,session?.profiles,session?.device);
+    syncProfiles(session?.profiles,nextLock||readOnly,changed,legend?session.shape:null,!!device?.live,
+      false,fastSampling,active?.persistentAxisFlip,state===8);
+    lab.sync(session?.shape,active,busy||measuring||readOnly,changed,state===undefined?null:{web:true,state,coverage});
     if (!active) el('u2Measure').hidden=true;
   }
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;feelEdited();};
@@ -451,6 +429,17 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
         s.timer=setTimeout(()=>poll(s),20);
       }
     }
+  }
+  function runFactory(action) {
+    if (!guardWrite()) return Promise.reject(Error('Read-Only Lock is ON — unlock in top bar to calibrate.'));
+    const s=session;
+    if (s?.shape?.factoryState===undefined) return Promise.reject(Error('Please update controller firmware first.'));
+    const control=new AbortController();
+    return exclusive(async device=>{
+      if (action==='start' || s.factorySlot===undefined) s.factorySlot=(s.profiles.boot || 1)-1;
+      const next=await requestFactory(device,action,s.factorySlot,control.signal);
+      if (session===s) s.shape=next;
+    },control);
   }
   async function readTrace(s, mode) {
     const trace=decodeTrace06(await s.device.receiveFeatureReport(5));
@@ -663,15 +652,13 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
     const config={...(restore?defaults:draft)};
     if (!s || !active || s.write || s.job || measuring || !validSettings(config,version,s.fastSampling,active.supportsAxisFlip)) return;
     const token=(crypto.getRandomValues(new Uint32Array(1))[0] || 1);
-    if(s.device.live && lab.pending?.())return message('Apply or undo the calibration draft first.',true);
-    s.feelPending=false;
-    clearTimeout(s.feelTimer);
     s.write={config,live,reset:restore,token:token===active.token ? (token+1)>>>0 || 1 : token,
       revision:active.revision,start:performance.now()};
     refresh();
     message('Applying…');
     poll(s);
   }
+  apply.onclick=()=>commit(false);
   reset.onclick=()=>{
     if(!confirmDestructive('Restore default Stick Feel settings for both sticks?'))return;
     commit(true);
@@ -692,16 +679,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
   refresh(true);
   return {
     open, stop, firmwareLabel,
-    async drain() {
-      const s=session;
-      if(!s)return;
-      if(s.feelPending) {
-        clearTimeout(s.feelTimer);
-        flushFeel(s);
-      }
-      while(s===session && (s.feelPending || s.write))await new Promise(r=>setTimeout(r,25));
-      if(s===session)await syncProfiles.drain();
-    },
     refreshAccess() { refresh(); },
     currentSnapshot() {
       const s=session;
@@ -715,11 +692,11 @@ export function mountU2Tune(root, {onDisconnect, onLock, onFactoryApplied, testi
       return legendBridgeFamily(session.device.snapshot?.extension?.tag) === 'LC7' ? session.outputTrace : session.trace;
     },
     get supportsTurbo() { return session?.profiles?.profileVersion>=22; },
-    get factoryComplete() { return !!lab.factoryComplete; },
+    get factoryBuild() { return session?.shape?.factoryState!==undefined; },
     get locked() { return locked; },
     select(index) {
       lab.select(index);
-      if(index===8 && !el('tuneStatus').classList.contains('tune-alert'))message('');
+      if(index===0 && !el('tuneStatus').classList.contains('tune-alert'))message('');
       if(session?.profiles)refresh();
     },
     withDevice(task,control=new AbortController()) { return exclusive(task,control); }

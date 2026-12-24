@@ -1,5 +1,6 @@
 import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js';
 import {nativeShape,readShape as readDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js';
+import {assertWritable} from './safety.js';
 
 export * from './u2-lab07.js';
 
@@ -34,8 +35,42 @@ export async function readShape(device,signal,compact=nativeShape(device),tag=de
     signed?d.getInt16(offset+2*i,true):d.getUint16(offset+2*i,true));
   const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   const labVersion=d.getUint16(60,true);
-  if (labVersion!==16 || d.getUint8(5)>3 || d.getUint8(7) || !validLc3Readback(shape))
+  const marker=d.getUint8(7);
+  const moduleCalibration=tag==='L95' && marker===0xd1;
+  const factoryState=(tag==='L95' || tag==='L30') && marker>=0xe0 && marker<=0xef ? marker-0xe0 : undefined;
+  if (labVersion!==16 || d.getUint8(5)>3 || (marker && !moduleCalibration && factoryState===undefined) || !validLc3Readback(shape))
     throw Error('Controller returned invalid calibration settings.');
   lc3Readbacks.add(shape);
-  return {shape,labVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,factoryState,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+}
+
+// L95/L30 reuse the F7 control channel. The original controller handles the
+// measurement. No coordinates, correction tables or user settings go in SET.
+export function validFactoryRequest(packet) {
+  return packet.length===64 && [7,83,69,55,1].every((v,i)=>packet[i]===v) &&
+    packet[5]<=2 && packet[6]<=3 && packet[7]===0xe0 &&
+    packet.subarray(8,12).some(Boolean) && !packet.subarray(12,62).some(Boolean) &&
+    crc16(packet.subarray(0,62))===(packet[62]|packet[63]<<8);
+}
+
+export async function requestFactory(device,action,slot,signal) {
+  assertWritable();
+  const code={start:1,finish:0,cancel:2}[action];
+  if (!Number.isInteger(code) || !Number.isInteger(slot) || slot<0 || slot>3)
+    throw Error('Invalid calibration action or profile slot.');
+  const packet=new Uint8Array(64), view=new DataView(packet.buffer);
+  const token=crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  packet.set([7,83,69,55,1,code,slot,0xe0]);
+  view.setUint32(8,token,true);
+  view.setUint16(62,crc16(packet.subarray(0,62)),true);
+  await transfer(()=>device.sendFeatureReport(7,packet.slice(1)),signal);
+  // AC02 or AC04 can publish a newer status before the first host read.
+  const expected=action==='start'?[10,11]:action==='cancel'?[13]:[12,2,4,5,6,7,8,9,14,15];
+  for (let i=0;i<24;i++) {
+    const next=await readShape(device,signal);
+    if (next.token===token && next.result!==1) throw Error('Controller rejected calibration action. Please retry.');
+    if (expected.includes(next.factoryState)) return next;
+    await new Promise(resolve=>setTimeout(resolve,20));
+  }
+  throw Error('Controller did not confirm calibration action. Check connection and retry.');
 }

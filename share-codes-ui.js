@@ -2,7 +2,7 @@ import {
   SHARE_SCHEMA, MODEL_LABELS, SUPPORTED_MAX_FW,
   encodeShareCode, decodeShareCode, planShareImport,
   summarizeStickFeel, summarizeStickResponse, summarizeCurves, summarizeTriggers, summarizeMappings
-} from './share-codes.js?v=8';
+} from './share-codes.js?v=9';
 import { guardWrite, confirmDestructive } from './safety.js';
 
 const SECTION_DEFS = [

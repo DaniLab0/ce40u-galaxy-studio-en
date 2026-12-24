@@ -8,7 +8,7 @@ import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from
 import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js';
 import { readExtension, applyTriggers } from './legend-extension.js';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=8';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=9';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -83,7 +83,7 @@ function makeLegendPort(link, signal) {
 }
 
 async function readLegendMappingsData(link, signal) {
-  const { port } = makeLegendPort(link, signal);
+  const { port, caps } = makeLegendPort(link, signal);
   const overview = await port.overview();
   const profile = overview.profile;
   const ordinary = {};
@@ -95,7 +95,8 @@ async function readLegendMappingsData(link, signal) {
       ...(entry.turbo && entry.turbo.mode >= 0 ? { turbo: entry.turbo } : {})
     };
   }
-  for (const { id } of SLOTS) {
+  for (const { id, side } of SLOTS) {
+    if (side && !caps.triangles) continue;
     const macro = await port.readMacro(profile, id);
     slots[String(id)] = macro;
   }
@@ -112,6 +113,7 @@ async function applyLegendMappingsData(link, data, signal) {
   const profile = overview.profile;
   let stdCount = 0;
   let slotCount = 0;
+  let skippedSlots = 0;
   for (const [idStr, desired] of Object.entries(data.ordinary || {})) {
     const id = Number(idStr);
     const before = await port.readMapping(profile, id);
@@ -129,6 +131,10 @@ async function applyLegendMappingsData(link, data, signal) {
   }
   for (const [idStr, desired] of Object.entries(data.slots || {})) {
     const id = Number(idStr);
+    if (SLOTS.some(s => s.id === id && s.side) && !caps.triangles) {
+      skippedSlots++;
+      continue;
+    }
     const before = await port.readMacro(profile, id);
     const stepsSame = before.steps.length === desired.steps.length &&
       before.steps.every((s, i) => {
@@ -142,7 +148,7 @@ async function applyLegendMappingsData(link, data, signal) {
     await port.writeMacro(profile, id, desired, before);
     slotCount++;
   }
-  return { stdCount, slotCount };
+  return { stdCount, slotCount, skippedSlots };
 }
 
 export function createShareAdapter({ state, getLegendLink, getStockMapping, getTune, client, withButtons, refreshClassic }) {
@@ -197,7 +203,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
     if (state.tuning) {
       const tune = getTune();
       const fw = tune?.firmwareLabel?.() || '0.16';
-      const triggerSupport = ['0.27', '0.28', '0.29', '0.29.2', '0.29.3'].includes(fw);
+      const triggerSupport = ['0.27', '0.28', '0.29', '0.29.2', '0.29.3', '0.29.4', '0.3'].includes(fw);
       return {
         connected: true,
         model: 'CE40U',
@@ -328,6 +334,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
       if (normalized.mappings) {
         const res = await applyLegendMappingsData(stock, normalized.mappings, AbortSignal.timeout(20000));
         notes.push(`Imported ${res.stdCount} button(s) and ${res.slotCount} extra-button macro(s).`);
+        if (res.skippedSlots) notes.push(`Skipped ${res.skippedSlots} triangle slot(s) (M3/M4 require LC7/0.3 bridge).`);
       }
       return notes;
     }
@@ -448,6 +455,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
           if (isLegend && normalized.mappings) {
             const res = await applyLegendMappingsData(leg, normalized.mappings, AbortSignal.timeout(20000));
             notes.push(`Updated ${res.stdCount} button(s) and ${res.slotCount} macro(s).`);
+            if (res.skippedSlots) notes.push(`Skipped ${res.skippedSlots} triangle slot(s) (M3/M4 require LC7/0.3 bridge).`);
           }
         });
       }

@@ -56,16 +56,30 @@ export function hasButtonReport(device) {
 
 // The product name may still be cached from a previous installation.
 export function keyboardVersion(code) {
+  if (code === 30) return '0.3';
   return [20,21,22,23,24,25,26,27,28,29].includes(code) ? '0.' + code : null;
 }
 
-// Keep the raw ID for readback checks. L94 has the same capabilities as LC7 RC3.
-export const LEGEND_DRIVER_VERSION = '0.29.4';
-const LEGEND_TAG_0294 = 'L94';
-export const legendBridgeFamily = tag => tag === LEGEND_TAG_0294 ? 'LC7' : tag;
+// F11 bit 6 is independent of profile rebasing (bit 7).
+export function classicWebVersion(flags, version) {
+  if ((flags & 48) !== 48) return null;
+  if (version === '0.3') return version;
+  return flags & 128 ? '0.29.4' : '0.29.3';
+}
+
+// ZDU01 identifies itself in the GET report. Its SET commands still use LM7.
+// Keep the raw ID for readback. L94, L9M, L9R and L95 share the LC7 layout.
+export const LEGEND_DRIVER_VERSION = '0.3';
+export const LEGEND_M4_TAG = 'L9M';
+export const LEGEND_RESET_TAGS = Object.freeze(['L30', 'L95', 'L9R']);
+const legendReleases = new Map([
+  ['L94', '0.29.4'], [LEGEND_M4_TAG, '0.29.4'], ['L9R', '0.29.4'],
+  ['L95', '0.29.5'], ['L30', LEGEND_DRIVER_VERSION]
+]);
+export const legendBridgeFamily = tag => legendReleases.has(tag) ? 'LC7' : tag;
 export function legendFirmwareVersion(report) {
   const tag = String.fromCharCode(report.getUint8(29), report.getUint8(30), report.getUint8(31));
-  if (tag === LEGEND_TAG_0294) return '0.29.4';
+  if (legendReleases.has(tag)) return legendReleases.get(tag);
   if (tag === 'LZ1') return '0.29.2-L1';
   if (tag === 'L92') return '0.29.2';
   if (['LC1', 'LC3', 'LC4', 'LC5', 'LC6', 'LC7', 'LMA'].includes(tag)) return '0.29.3';
@@ -85,11 +99,12 @@ export async function readFirmwareInfo(device) {
   const view = await readFirmwareReport(device);
   if (!view) return null;
   const version=keyboardVersion(view.getUint8(61));
-  const flags=version==='0.29' ? view.getUint8(55) : 0;
+  const flags=version==='0.29' || version==='0.3' ? view.getUint8(55) : 0;
   const fastSampling=!!(flags&4);
-  if ((flags&48)===48) return {version:'0.29.3',fastSampling,factoryCalibration:true,webCalibration:true,
+  const webVersion=classicWebVersion(flags,version);
+  if (webVersion) return {version:webVersion,fastSampling,factoryCalibration:true,webCalibration:true,
     separateCenter:!!(flags&64),triggerCalibration:!!(flags&64)};
-  if (flags&16) return {version:'0.29.2',fastSampling,factoryCalibration:true};
+  if (flags&16) return {version:version==='0.29'?'0.29.2':version,fastSampling,factoryCalibration:true};
   return {version,fastSampling};
 }
 

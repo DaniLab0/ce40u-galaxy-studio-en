@@ -1,17 +1,17 @@
 // Side drawer hosting three standalone read-only views:
-// What's New (0.29.4 vs 0.29.3), All Settings (reference wall), and Tuning Guide.
+// What's New (0.3 vs 0.29.4), All Settings (reference wall), and Tuning Guide.
 
 const VIEW_META = {
   'whats-new': {
     title: "What's New",
-    badge: '0.29.4 vs 0.29.3',
+    badge: '0.3 vs 0.29.4',
     badgeClass: 'tg-badge tg-badge-new',
     wide: false,
     toggleId: 'whatsNewToggle'
   },
   'all-settings': {
     title: 'All Settings',
-    badge: 'Reference · 0.29.4',
+    badge: 'Reference · 0.3',
     badgeClass: 'tg-badge tg-badge-ref',
     wide: true,
     toggleId: 'allSettingsToggle'
@@ -37,67 +37,88 @@ const DRAWER_HTML = `
 
     <section id="tgViewWhatsNew" class="tg-panel" aria-labelledby="tgDrawerTitle" hidden>
       <p class="tg-whatsnew-lead">
-        This compares the current English mirror (synced with CN web driver <strong>0.29.4</strong>) against the previous <strong>0.29.3</strong> release.
-        The 0.29.4 update is mainly for the <strong>Ultimate Legend (ZDU01)</strong>, which adds firmware tag <code>L94</code>. The <strong>CE40U</strong> is still on <code>0.29.3</code>.
+        Compares this English mirror (synced with CN web driver <strong>0.3</strong>) against <strong>0.29.4</strong>.
+        Both <strong>Classic CE40U</strong> and <strong>Ultimate Legend (ZDU01)</strong> move to <code>0.3</code> (tags <code>L9M</code>, <code>L9R</code>, <code>L95</code>, and <code>L30</code> on Legend; release code <code>30</code>, ordered after <code>0.29.x</code>).
       </p>
 
       <div class="tg-card">
-        <h3>Quick Diff: 0.29.3 to 0.29.4</h3>
+        <h3>Quick Diff: 0.29.4 to 0.3</h3>
         <table class="tg-diff-table">
           <thead>
-            <tr><th>Area</th><th>0.29.3</th><th>0.29.4</th></tr>
+            <tr><th>Area</th><th>0.29.4</th><th>0.3</th></tr>
           </thead>
           <tbody>
             <tr>
+              <td>Stick Outer Rim</td>
+              <td>No dedicated rim graph</td>
+              <td>New <strong>Outer Rim Test</strong> under Calibration (72 sectors, 32 directions, avg error %)</td>
+            </tr>
+            <tr>
+              <td>Factory reset</td>
+              <td>None in top bar</td>
+              <td>New <strong>Restore Defaults</strong> button with confirm dialog and 16-button readback</td>
+            </tr>
+            <tr>
+              <td>Legend extra buttons</td>
+              <td>6 slots (<code>M1/M2/LM/RM/LK/RK</code>)</td>
+              <td>8 slots: adds <strong>M3 (Left Triangle)</strong> &amp; <strong>M4 (Right Triangle)</strong></td>
+            </tr>
+            <tr>
+              <td>Legend Mapping UI</td>
+              <td>Diagram only</td>
+              <td><strong>Diagram / List</strong> toggle, SVG icons, live readout bar, mobile QWERTY rows</td>
+            </tr>
+            <tr>
               <td>Saving edits</td>
-              <td>Manual Apply / Save buttons</td>
-              <td>Auto-syncs live when Read-Only Lock is off</td>
+              <td>Auto-save (live-sync)</td>
+              <td>Explicit <strong>Apply Settings</strong>, <strong>Apply &amp; Verify</strong>, <strong>Apply Turbo</strong>, and <strong>Save Name</strong></td>
             </tr>
             <tr>
-              <td>Legend button map</td>
-              <td>Legacy U2 mapping table</td>
-              <td>Native U1 protocol with Profiles 1&ndash;4, combos, keyboard keys, Turbo, and 20-step macros</td>
+              <td>Calibration flow</td>
+              <td>Separate Galaxy &amp; Factory wizards</td>
+              <td>Streamlined <strong>Factory Calibration</strong> (3 full circles) + Trigger Calibration + Outer Rim Test</td>
             </tr>
             <tr>
-              <td>Stock ZDU01</td>
-              <td>Needed Galaxy firmware first</td>
-              <td><strong>Factory Button Mapping</strong> works straight from the connect card</td>
-            </tr>
-            <tr>
-              <td>Legend triggers</td>
-              <td>No dedicated trigger panel</td>
-              <td>Auto-saving deadzone panel (7% default) plus 3-press travel calibration</td>
-            </tr>
-            <tr>
-              <td>Trigger readout</td>
-              <td>Single report path</td>
-              <td>On <code>LC7</code>/<code>L94</code>, calibration reads physical F5 travel while Button Test reads final U1 output (F11)</td>
-            </tr>
-            <tr>
-              <td>Stick Feel UI</td>
-              <td>Separate Legacy Presets dropdown</td>
-              <td>Dropdown removed; unified Expert Mode with a dual-scale Flick Bypass slider</td>
+              <td>Keyboard picker</td>
+              <td>Closed immediately on click</td>
+              <td>Explicit <strong>Save</strong> button; keeps 1st key when turning combo off</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="tg-card">
-        <h3>What Actually Changed</h3>
+        <h3>What Changed in 0.3</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>Auto-Save (Live Sync):</b> Most Apply buttons are gone. With Read-Only Lock off, changes to deadzones, curves, lights, profiles, and stick feel send right away and finish before you switch pages or unplug. With Read-Only Lock on (the default), nothing is sent or queued for later.</li>
-          <li><b>Legend Native Button Mapping:</b> Moves to the controller's own U1 channel (<code>legend-native-protocol.js</code>). You get an interactive SVG controller map for the 16 standard buttons (dual-key combos, keyboard keys, 1&ndash;30/s Turbo) and the 6 extra buttons (<code>M1, M2, LM, RM, LK, RK</code>) with single remaps or macros up to 20 steps. Live recording captures both gamepad and keyboard inputs.</li>
-          <li><b>Firmware Gating for Bridges:</b> Older Galaxy bridges (<code>LC4</code>/<code>LC5</code>) have fewer U1 features (for example, only a single 20 ms hold / 40 ms gap macro step). Switching Profiles 1&ndash;4 from the web page needs stock ZDU01, <code>LC6</code>, <code>LC7</code>, or <code>L94</code>. On earlier versions, switch profiles on the controller and hit Reload.</li>
-          <li><b>Factory Button Mapping:</b> Plug in a stock Ultimate Legend and a <strong>Factory Button Mapping</strong> button appears on the connect card. You can edit buttons, combos, and macros without installing custom firmware.</li>
-          <li><b>Legend Trigger Deadzone &amp; Calibration:</b> Empty boot profiles default to <strong>7%</strong> deadzone when unlocked because micro-switch triggers can trigger on their own below 7%. Edits save to your boot profile about 0.45 s after you stop dragging. The 3-press calibration measures rest and full pull without touching stick calibration.</li>
-          <li><b>Two Upstream Quirks Worth Knowing:</b> First, the Chinese site's trigger calibration message says <em>end</em> deadzone &ge;7%, while the code actually sets a 7% minimum on the <em>start</em> deadzone (which matches how self-triggering happens). Second, <code>LC7</code> and <code>L94</code> split raw F5 trigger travel (used for calibration) from final F11 trigger output (shown in Button Test and the live output bar).</li>
-          <li><b>Zoomed Flick Bypass Slider:</b> Expert Mode's Flick Bypass slider gives the lower half of the track to <code>0&ndash;64</code> so common FPS values are easier to hit, and packs <code>64&ndash;1024</code> into the upper half. You can still type exact numbers or nudge by 1 with arrow keys.</li>
-          <li><b>Legacy Presets Dropdown Removed:</b> Upstream dropped the old Legacy Presets dropdown in 0.29.4. If you liked one of those feels, the manual Grade / Window / Bypass / Polar recipes are kept in <strong>All Settings &rarr; Stick Feel</strong>.</li>
+          <li><b>Firmware 0.3 &amp; Legend Tags:</b> Adds Classic <code>0.3</code> detection (separating F11 bit 6 from bit 7) plus Legend <code>L9M</code> (M4 restore), <code>L9R</code> (reset), <code>L95</code> (<code>0.29.5</code>), and <code>L30</code> (<code>0.3</code>). Note that <code>0.3</code> is release 30, newer than <code>0.29.4</code>.</li>
+          <li><b>Outer Rim Test:</b> New live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Spin both sticks along the shell rim to chart 72 sectors and average error across 32 directions (<code>0%</code> blue to <code>15%+</code> red). Works via USB trace or standard Gamepad API.</li>
+          <li><b>Restore Defaults:</b> New highlighted top-bar button resets the active factory profile slot (requires Classic <code>RS1</code> firmware or Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>) and verifies all 16 standard buttons after rebooting state. Blocked while Read-Only Lock is ON.</li>
+          <li><b>M3 &amp; M4 Triangle Keys:</b> Legend Mapping now includes <strong>M3 (Left Triangle, default Toggle Lights)</strong> and <strong>M4 (Right Triangle, default NS Screenshot)</strong>, with safety prompts before overwriting M4 on firmware that cannot restore NS Screenshot alone.</li>
+          <li><b>Updated Mapping UI:</b> Adds a Diagram / List toggle, inline SVG icons, live readout showing Controller Output + browser-detected keyboard keys, connector lines on all extra buttons, and grouped QWERTY rows for phones.</li>
+          <li><b>Explicit Apply Buttons Are Back:</b> CN 0.3 removed live auto-save from Stick Feel, Legend Deadzones/Curves, Legend Triggers, Turbo, Profile Names, and Home LED. Edits stay local until you click <strong>Apply</strong> (and Read-Only Lock still blocks all writes when ON).</li>
+          <li><b>One-Sided Calibration Protection:</b> Editing curves or boundaries on <code>L95</code> / <code>L30</code> no longer disables measured rim correction on the other stick, and profile calibration mismatches now show a <strong>Go to Factory Calibration</strong> button.</li>
+          <li><b>Legend Trigger Default Note:</b> Resetting a trigger side now sets <code>4% / 0%</code> (down from <code>7%</code>). If your micro-switch triggers still self-fire below 7%, bump Start Deadzone to <code>7%+</code> manually.</li>
+          <li><b>Under-the-Hood Driver Changes (Code Diff):</b>
+            Boot now skips mismatched old stick calibration while still loading feel/curves and warns which profile slot is free (and cancels mismatched slot switches instead of overwriting); Classic Restore Defaults checks <code>RS1</code> bytes on version code <code>29</code>; Trigger Calibration adds busy state <code>4</code> (3s timeout guard) and drops the old Classic <code>flags &amp; 5</code> prerequisite; <code>legend-link.js</code> cross-checks <code>moduleCalibration</code> (<code>0xd1</code>/<code>0xc1</code>), <code>factoryOnly</code> (<code>0xc2</code>), and <code>factoryState</code> across double readbacks; and Classic <code>F11</code> bit 6 is now parsed independently of bit 7.
+          </li>
+          <li><b>Share Codes Compatibility:</b> Stick Feel, Deadzones, Curves, Profile Names, U2 Turbo, and Triggers keep the same wire format between <code>0.29.4</code> and <code>0.3</code> (so existing <code>GS1-</code> codes stay compatible). Export automatically skips default M3/M4 slots, and older bridges without triangle support skip M3/M4 on import with a note.</li>
         </ul>
       </div>
 
+      <div class="tg-card">
+        <h3>Official Firmware Catalog Notes (<code>/api/releases</code>)</h3>
+        <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
+          <li><b>CE40U <code>0.3</code> (40,432 B · 3 prior builds):</b> Fixes an issue where some sticks could not reach the full outer rim after calibration. After updating, open <strong>Factory Calibration</strong>, release both sticks, start, spin 3 full circles along the rim, release, and finish.</li>
+          <li><b>Ultimate Legend <code>0.3</code> (40,960 B · 3 prior builds):</b> Same outer-rim full-reach fix after calibration, using the same 3-circle Factory Calibration workflow.</li>
+          <li><b>Ultimate Legend <code>0.29.5</code> (<code>L95</code>, 40,928 B):</b> Restores current profile defaults, refines M3/M4 mapping and key readout, and adds Outer Rim Test.</li>
+          <li><b>CE40U <code>0.29.4</code> (40,756 B · 1 prior build):</b> Updated upstream notes add restoring current profile defaults, better post-calibration profile switching, Outer Rim Test, and one-click Turn Off All Turbo.</li>
+          <li><b>Legend Factory <code>1.24</code> (39,896 B):</b> Restores stock U2 from the June 9, 2026 kit (recalibrate afterward).</li>
+        </ul>
+        <p class="tg-note" style="margin-top:8px"><em>Note:</em> Raw <code>.bin</code> firmware files are gated behind signed/CAPTCHA-protected CN endpoints and are never downloaded, disassembled, or hosted here. The notes above come directly from the public <code>/api/releases</code> catalog and the web driver diff.</p>
+      </div>
+
       <div class="tg-callout">
-        <strong>Still disabled on this mirror:</strong> This site stays a translated web tool, not a firmware installer. Server endpoints (<code>/api/releases</code>, <code>/api/transfer/</code>, <code>/stage2/</code>, and <code>/api/shortcut</code>) remain blocked. Use <strong>Firmware Updates (External)</strong> in the top bar for official updates or Factory 1.09 recovery.
+        <strong>Still disabled on this mirror:</strong> This site stays a translated web tool, not a firmware installer. Server endpoints (<code>/api/releases</code>, <code>/api/authorize/</code>, <code>/api/transfer/</code>, <code>/stage2/</code>, and <code>/api/shortcut</code>) remain blocked. Use <strong>Firmware Updates (External)</strong> in the top bar for official updates or Factory 1.09 / 1.24 recovery.
       </div>
     </section>
 
@@ -118,20 +139,24 @@ const DRAWER_HTML = `
           <p>Blocks every controller write while ON: auto-saves, slot switches, calibration saves, and button remaps. Turns back ON every time you reload the page. Unlock it when you want changes to send.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Auto-Save (Live Sync)<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">Behavior</span></div>
-          <p>Replaces most Apply buttons. When Read-Only Lock is off, edits send shortly after you change a control and finish before switching tabs or disconnecting. Locked edits get dropped instead of saved up for later.</p>
+          <div class="tg-item-top"><strong>Explicit Apply Buttons<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Behavior</span></div>
+          <p>CN 0.3 removed live auto-save from Stick Feel, Legend Deadzones/Curves, Legend Triggers, Turbo, Profile Names, and Home LED. Edits stay local until you click <strong>Apply Settings</strong>, <strong>Apply &amp; Verify</strong>, <strong>Apply Turbo</strong>, or <strong>Save Name</strong> (Read-Only Lock still blocks every write).</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Restore Defaults<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Top Bar</span></div>
+          <p>Resets the active factory profile slot after confirmation and reads back all 16 standard buttons to verify. Requires Classic <code>RS1</code> firmware or Ultimate Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>. Blocked while Read-Only Lock is on.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Firmware Updates (External)</strong><span class="tg-pill">Info Only</span></div>
-          <p>Opens a link to <code>ce40u.michong.vip</code> for official firmware flashing or Factory 1.09 recovery. Static and offline copies never flash firmware.</p>
+          <p>Opens a link to <code>ce40u.michong.vip</code> for official firmware flashing or Factory 1.09 / 1.24 recovery. Static and offline copies never flash firmware.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Offline Copy</strong><span class="tg-pill">ZIP ~2.0 MB</span></div>
+          <div class="tg-item-top"><strong>Offline Copy</strong><span class="tg-pill">ZIP ~2.1 MB</span></div>
           <p>Downloads this site as plain HTML, CSS, JS, images, and small local server scripts so you can run it without internet.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>What&apos;s New / All Settings / Tuning Guide<span class="tg-new-tag">Updated</span></strong><span class="tg-pill">Read-Only</span></div>
-          <p>Three separate top-bar panels: changelog (<code>0.29.4 vs 0.29.3</code>), this full reference list, and game starting points.</p>
+          <div class="tg-item-top"><strong>What&apos;s New / All Settings / Tuning Guide<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Read-Only</span></div>
+          <p>Three separate top-bar panels: changelog (<code>0.3 vs 0.29.4</code>), this full reference list, and game starting points.</p>
         </div>
       </section>
 
@@ -189,7 +214,7 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F)</strong><span class="tg-pill">Buttons</span></div>
-          <p>How much tiny wobble the raw sensor has to overcome before changing direction. Higher letters resist less. On firmware 0.11+ (including <code>0.29.3</code> and <code>0.29.4</code>): <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 firmware used <code>D 1.00</code> and <code>E 0.50</code>.</p>
+          <p>How much tiny wobble the raw sensor has to overcome before changing direction. Higher letters resist less. On firmware 0.11+ (through <code>0.3</code>): <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 firmware used <code>D 1.00</code> and <code>E 0.50</code>.</p>
         </div>
 
         <div class="tg-item">
@@ -209,8 +234,8 @@ const DRAWER_HTML = `
         </div>
 
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Flick Bypass Threshold<span class="tg-new-tag">0.29.4 Slider</span></strong><span class="tg-pill">0 or 4&ndash;1024</span></div>
-          <p>Turns smoothing off during fast flicks so quick turns stay snappy. It waits for 2 fast jumps in a row so one random glitch won't trip it. In 0.29.4, the left half of the slider zooms into <code>0&ndash;64</code> for easier fine picking; the right half covers <code>64&ndash;1024</code>. Lower kicks in sooner, and <code>0</code> disables bypass.</p>
+          <div class="tg-item-top"><strong>Flick Bypass Threshold<span class="tg-new-tag">0.29.4+ Slider</span></strong><span class="tg-pill">0 or 4&ndash;1024</span></div>
+          <p>Turns smoothing off during fast flicks so quick turns stay snappy. It waits for 2 fast jumps in a row so one random glitch won't trip it. The left half of the slider zooms into <code>0&ndash;64</code> for easier fine picking; the right half covers <code>64&ndash;1024</code>. Lower kicks in sooner, and <code>0</code> disables bypass.</p>
         </div>
 
         <div class="tg-item">
@@ -264,7 +289,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Controller Profiles (Slots 1&ndash;4)</strong><span class="tg-pill">Onboard</span></div>
-          <p>Four saved slots on the controller. Switching, saving, renaming, or deleting writes to the device (blocked while locked). In 0.29.4, profile name edits auto-save instead of using a Save Name button.</p>
+          <p>Four saved slots on the controller. Switching, saving, renaming, or deleting writes to the device (blocked while locked). In 0.3, Legend profile names use the explicit <strong>Save Name</strong> button again.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Undo / Load Connect-Time Feel / Restore Default</strong><span class="tg-pill">Footer</span></div>
@@ -311,21 +336,29 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Response Curve (8-Point / Cubic Bezier)</strong><span class="tg-pill">Curve</span></div>
-          <p><b>Linear</b> (1:1) is best when the game handles its own curve. Presets: <b>Quick, Precise, Steady, Digital, Dynamic</b>. <b>Cubic Bezier</b> lets you drag Start and End handles. On 0.29.4, curve edits auto-sync without an Apply This Side button.</p>
+          <p><b>Linear</b> (1:1) is best when the game handles its own curve. Presets: <b>Quick, Precise, Steady, Digital, Dynamic</b>. <b>Cubic Bezier</b> lets you drag Start and End handles. In 0.3, Legend curves send when you click <strong>Apply Settings</strong>.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>CE40U Triggers (Start / End Deadzone)</strong><span class="tg-pill">LT / RT</span></div>
           <p><b>Start DZ</b> ignores light touches up to that travel %. <b>End DZ</b> hits full 100% sooner (60&ndash;80% feels like a hair-trigger).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Legend Trigger Deadzone<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">7% Default</span></div>
-          <p>Dedicated LT/RT panel for Ultimate Legend (<code>0&ndash;99%</code>; Start + End must add up below 100%). Applies live when unlocked and saves to the boot profile about <code>0.45 s</code> after you stop moving a slider. Untouched empty profiles default to <strong>7%</strong> because micro-switch triggers can fire by themselves below 7%. Blocked while Read-Only Lock is on.</p>
+          <div class="tg-item-top"><strong>Legend Trigger Deadzone<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">4% / 0% Reset</span></div>
+          <p>Dedicated LT/RT panel for Ultimate Legend (<code>0&ndash;99%</code>; Start + End must add up below 100%). Edits stay local until you click <strong>Apply &amp; Verify</strong>. Resetting a side now uses <code>4% / 0%</code> (down from 7%), though some micro-switch triggers still self-fire below 7%—bump Start DZ to <code>7%+</code> manually if needed.</p>
         </div>
       </section>
 
       <section class="tg-sec tg-sec-cal" data-tg-sec="cal">
         <div class="tg-sec-head"><span class="tg-dot"></span><h3>Calibration</h3><span class="tg-tag">Lab / Tests</span></div>
 
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Factory Calibration (3 Full Circles)<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Faceplate On</span></div>
+          <p>Streamlined flow replaces the separate Galaxy and Factory wizards. Rotate both sticks smoothly for 3 full circles along the rim with the faceplate snapped on. On Legend <code>L95</code> / <code>L30</code>, editing curves or boundaries on one stick keeps calibrated rim correction intact on the other, and profile mismatches link straight here via <strong>Go to Factory Calibration</strong>.</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">72 Sectors</span></div>
+          <p>Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Charts 72 sectors and average error across 32 directions (<code>0%</code> blue to <code>15%+</code> red) using either the USB trace or the browser Gamepad API.</p>
+        </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Calibration Switches</strong><span class="tg-pill">Faceplate On</span></div>
           <ul class="tg-opts">
@@ -334,11 +367,10 @@ const DRAWER_HTML = `
             <li><b>8-Direction Rim Calibration:</b> Maps full outer travel in 8 directions.</li>
             <li><b>Circular Magnitude Cap:</b> Keeps diagonal travel inside a round circle.</li>
           </ul>
-          <p class="tg-note">In 0.29.4, calibration shape switches auto-apply when unlocked (manual Apply Calibration buttons were removed).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Trigger Calibration (3-Press)<span class="tg-new-tag">Legend 0.29.4</span></strong><span class="tg-pill">LT / RT</span></div>
-          <p>Reads rest position and 3 full trigger pulls without touching stick calibration. On <b>Ultimate Legend</b>, start deadzone is always kept at <strong>7% minimum</strong> to prevent false clicks (note: upstream's text says end deadzone, while the code clamps start deadzone). On <b>CE40U</b>, requires calibration flag <code>flags &amp; 5</code> and sends F12 op 5.</p>
+          <div class="tg-item-top"><strong>Trigger Calibration (3-Press)<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">LT / RT</span></div>
+          <p>Reads rest position and 3 full trigger pulls without touching stick calibration. In 0.3, Classic CE40U dropped the old <code>flags &amp; 5</code> prerequisite and both models keep roughly a <strong>4%</strong> initial deadzone floor (raise Start DZ to 7%+ manually if micro-switch triggers self-fire).</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Resting Noise / Recenter Drift / Endpoint Reach</strong><span class="tg-pill">Checks</span></div>
@@ -377,8 +409,8 @@ const DRAWER_HTML = `
           <p>Measures delay inside the controller from finished ADC scan to USB send (doesn't include PC, game, or monitor lag).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Output Trace (<code>LC7</code> / <code>L94</code>)<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">Legend</span></div>
-          <p>On Legend <code>LC7</code> and <code>L94</code> firmware, trigger calibration reads physical sensor travel (F5), while Button Test and the live output bar read the final remapped U1 output (F11).</p>
+          <div class="tg-item-top"><strong>Output Trace (<code>LC7</code> family)<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Legend</span></div>
+          <p>On Legend <code>LC7</code>, <code>L94</code>, <code>L9M</code>, <code>L9R</code>, <code>L95</code>, and <code>L30</code> (<code>0.3</code>) firmware, trigger calibration reads physical sensor travel (F5), while Button Test and the live output bar read the final remapped U1 output (F11) plus <code>0xb455</code> keyboard packets.</p>
         </div>
       </section>
 
@@ -386,24 +418,24 @@ const DRAWER_HTML = `
         <div class="tg-sec-head"><span class="tg-dot"></span><h3>Buttons, Lighting &amp; More</h3><span class="tg-tag">Extras</span></div>
 
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Factory Button Mapping<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">Stock ZDU01</span></div>
+          <div class="tg-item-top"><strong>Factory Button Mapping<span class="tg-new-tag">0.29.4+</span></strong><span class="tg-pill">Stock ZDU01</span></div>
           <p>Appears on the Ultimate Legend connect card for stock factory firmware. Lets you edit button remaps, combos, Turbo, and macros without flashing Galaxy firmware.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Legend Native Button Mapping<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">U1 · Profiles 1&ndash;4</span></div>
-          <p>Interactive SVG diagram + portable grid for the 16 standard buttons. Supports gamepad remaps, dual-key combos, keyboard keys (incl. Scroll Lock, Num Lock, Menu), and on stock ZDU01 also <b>Toggle Lights</b> / <b>Screenshot</b>. Profile switching from the page needs stock ZDU01, <code>LC6</code>, <code>LC7</code>, or <code>L94</code>. On <code>LC7</code>/<code>L94</code>, LT and RT can be remapped too. If legacy U2 mappings exist, writes pause until you power-cycle and reload.</p>
+          <div class="tg-item-top"><strong>Legend Native Button Mapping<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">U1 · Profiles 1&ndash;4</span></div>
+          <p>Adds a <strong>Diagram / List</strong> toggle, inline SVG icons, live readout bar (Controller Output + browser-detected keyboard keys), connector lines, and grouped mobile QWERTY rows for the 16 standard buttons. Supports gamepad remaps, dual-key combos, keyboard keys (incl. Scroll Lock, Num Lock, Menu), and on stock ZDU01 also <b>Toggle Lights</b> / <b>Screenshot</b>. Profile switching needs stock ZDU01, <code>LC6</code>, <code>LC7</code>, <code>L94</code>, <code>L9M</code>, <code>L9R</code>, <code>L95</code>, or <code>L30</code> (<code>0.3</code>).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Extra Buttons &amp; 20-Step Macros<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">M1/M2/LM/RM/LK/RK</span></div>
-          <p>Maps rear paddles and extra bumpers (defaults: M1/M2 = LT/RT, LM/RM = LS/RS, LK/RK = LB/RB) to a single key or a macro up to <strong>20 steps</strong>. Hold time is <code>2&ndash;30,000 ms</code> and gap is <code>0&ndash;60,000 ms</code> (multiples of 2 ms), with <b>Hold</b> or <b>Tap / Toggle</b> trigger, optional <b>Loop</b>, and live gamepad + keyboard recording. Older Galaxy bridges without full U1 support allow only 1 gamepad step (20 ms hold / 40 ms gap).</p>
+          <div class="tg-item-top"><strong>Extra Buttons &amp; 20-Step Macros<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">8 Slots (M1&ndash;M4)</span></div>
+          <p>Now maps <strong>8 extra buttons</strong> (defaults: M1/M2 = LT/RT, <strong>M3 Left Triangle = Toggle Lights</strong>, <strong>M4 Right Triangle = NS Screenshot</strong>, LM/RM = LS/RS, LK/RK = LB/RB) to a single key or a macro up to <strong>20 steps</strong>. Hold time is <code>2&ndash;30,000 ms</code>, gap is <code>0&ndash;60,000 ms</code> (multiples of 2 ms), with <b>Hold</b> or <b>Tap / Toggle</b>, optional <b>Loop</b>, and live recording. Restoring M4 NS Screenshot alone requires <code>L9M</code>, <code>L9R</code>, <code>L95</code>, or <code>L30</code> (<code>0.3</code>).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Legend Native Turbo<span class="tg-new-tag">0.29.4</span></strong><span class="tg-pill">1&ndash;30 /sec</span></div>
-          <p>Inside the native Button Mapping picker: <b>Off</b>, <b>Semi-Auto</b> (repeats while held), or <b>Full-Auto</b> (keeps repeating), at <code>1&ndash;30</code> presses per second. Legacy U2 Turbo (<b>Turbo (Hold-to-Repeat)</b> tab) still uses fixed <code>5 / 10 / 15 / 20</code> per second speeds.</p>
+          <div class="tg-item-top"><strong>Legend Native &amp; Legacy Turbo<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">1&ndash;30 /sec</span></div>
+          <p>Native Button Mapping offers <b>Off</b>, <b>Semi-Auto</b> (while held), or <b>Full-Auto</b> at <code>1&ndash;30</code> presses per second. Legacy U2 Turbo (<b>Turbo (Hold-to-Repeat)</b> tab) uses fixed <code>5 / 10 / 15 / 20</code> per second speeds and now waits for <strong>Apply Turbo</strong> (plus a <strong>Turn Off All Turbo</strong> button).</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Primary / Secondary Output</strong><span class="tg-pill">CE40U</span></div>
-          <p>CE40U dual-key dialog. <b>Primary</b> is the main button sent to your PC (set both to None to turn a button off). <b>Secondary</b> presses a second button at the same time (like A + RB).</p>
+          <div class="tg-item-top"><strong>Primary / Secondary Output &amp; Keyboard Picker</strong><span class="tg-pill">CE40U</span></div>
+          <p>CE40U dual-key dialog. <b>Primary</b> is the main button sent to your PC (set both to None to disable). <b>Secondary</b> presses a second button at the same time. In 0.3, the keyboard picker waits for an explicit <strong>Save</strong> button and keeps your first key when turning combo mode off.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Stick Direction (Bindings Picker)</strong><span class="tg-pill">Dropdown</span></div>
@@ -433,7 +465,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Home LED / Lighting</strong><span class="tg-pill">LED</span></div>
-          <p>Power switch, effect (Solid / Breathing / Rainbow / Flow), brightness, and RGB color. Live-updates as you drag when unlocked.</p>
+          <p>Power switch, effect (Solid / Breathing / Rainbow / Flow), brightness, and RGB color. In 0.3, sliders preview while dragging and save on release (blocked while locked).</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Oversampling &amp; Anti-Jitter</strong><span class="tg-pill">Classic Non-U2</span></div>
@@ -444,8 +476,8 @@ const DRAWER_HTML = `
           <p>Stores an HTTPS URL on the controller for the Windows launcher app (API is disabled on this static mirror). Shortcut options: Off, Back+Start, Back, Start, LS+RS (hold 0.8 s), XInput Slot 1&ndash;4.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">New</span></strong><span class="tg-pill">GS1- Compact</span></div>
-          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data. Pick which tabs to include: Left and Right Stick are separate and checked by default; <b>Response Curves</b>, <b>Triggers</b>, <b>Turbo (U2)</b>, and <b>Button Mapping &amp; Macros</b> (custom remaps/macros only) are separate boxes and unchecked by default. Codes from newer schemas, newer firmware, or unknown tags are blocked. CE40U and Ultimate Legend can cross-import shared tabs with warnings (Legend triggers can clamp Start DZ to &ge;7%). Pick live-only or replace Profile 1&ndash;4.</p>
+          <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">0.3 Ready</span></strong><span class="tg-pill">GS1- Compact</span></div>
+          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data, now supporting firmware up to <code>0.3</code> (and skipping default M3/M4 triangle slots automatically). Pick which tabs to include: Left and Right Stick are checked by default; <b>Response Curves</b>, <b>Triggers</b>, <b>Turbo (U2)</b>, and <b>Button Mapping &amp; Macros</b> are unchecked by default. Codes from newer schemas, newer firmware, or unknown tags are blocked. Pick live-only or replace Profile 1&ndash;4.</p>
         </div>
       </section>
     </section>

@@ -1,13 +1,13 @@
 import { bindStickSliders, expertControls, rateControls, stickModesPanel } from './stick-controls.js';
-import { liveSync } from './live-sync.js';
 import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, BANDS, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, USB_RATES, sameSettings, validSettings, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js';
+import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency } from './u2-lab07.js';
 import { mountLab07 } from './u2-lab-ui.js';
 import { writeTune } from './u2-auto.js';
 import { readTriggers } from './u2-triggers.js';
-import { mountProfiles, readProfiles, changeProfile } from './u2-profiles.js';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.
@@ -90,17 +90,18 @@ const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
   rateControls()+
   '<div class="tune-row tune-footer"><strong id="tuneDraft"></strong><div class="tune-actions">'+
   '<button class="button button-ghost" id="tuneUndo">Undo Changes</button>'+
-  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button></div></div>'+
+  '<button class="button button-outline" id="tuneReset">Restore Default Feel</button>'+
+  '<button class="button button-accent" id="tuneApply">Apply Settings</button></div></div>'+
   '</div><section class="tune-rate" id="u2Profiles" hidden></section><div id="u2Measure"></div>'+
   '<details id="tuneDetails"><summary>Live Telemetry</summary>'+
   '<div class="tune-metrics">'+metrics.map((m,i)=>'<div><span>'+m+'</span><strong id="tuneM'+i+'">—</strong></div>').join('')+'</div>'+
   '</details>';
 
-export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibrateSticks}) {
+export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibrateSticks, openFactoryCalibration}) {
   root.innerHTML=layout;
   const el=id=>root.querySelector('#'+id);
   const syncSliders = Object.fromEntries(sides.map(side => [side, bindStickSliders(el, side)]));
-  const reset=el('tuneReset'),undo=el('tuneUndo');
+  const apply=el('tuneApply'),reset=el('tuneReset'),undo=el('tuneUndo');
   let measuring=false;
   const measure=mountMeasure(el('u2Measure'), value=>{measuring=value;refresh();});
   const lab=mountLab07(el('u2Lab07'),el('u2Base'),el('u2Measure'),el('u2Profiles'),exclusive,runFactory);
@@ -108,6 +109,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   let draft={...DEFAULTS}, session=null, active=null, locked=false, saving=false;
   const profiles=mountProfiles(el('u2Profiles'),{
     onEdit:edited,
+    openFactoryCalibration,
     onSlot(op,slot) {
       if (!guardWrite()) return;
       const s=session;
@@ -126,12 +128,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     }
   });
 
-  // F6 and F10 share a revision. Apply one snapshot at a time and compare the
-  // latest inputs again after each acknowledgement, including edits made mid-write.
-  const legacyFeel = liveSync(() => {
-    if (session && !session.profiles && active && !sameSettings(draft, active.config)) commit(false);
-  }, () => !!(session?.job || session?.write || measuring));
-  function edited(typing = false) {
+  function edited() {
     const s=session;
     if (isReadOnlyLocked()) {
       guardWrite();
@@ -150,8 +147,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       s.edits.deadline=performance.now()+saveDelay;
       s.failure=s.notice='';
       schedule(s,70);
-    } else if (s && active) {
-      legacyFeel.schedule(typing === true ? 240 : 45, typing === true);
     }
     refresh();
   }
@@ -169,6 +164,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   }
   function acceptProfile(s,result) {
     if (active.mode!==result.tune.mode) throw new Error('Controller mode changed.');
+    s.referenceChanged=false;
     s.profiles=result.state;
     s.shape=result.shape;
     active={...result.tune,latency:s.latency,firmware:s.keyboardVersion};
@@ -266,8 +262,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
         return;
       }
       s.action=null;
-      if (s.edits) s.failure=error.message;
-      else s.notice=error.message;
+      s.referenceChanged=request.op===3 && error.result===REFERENCE_CHANGED;
+      if (s.edits) {
+        s.failure=error.result===REFERENCE_CHANGED ? 'Stick calibration is not ready yet. Please retry shortly.' : error.message;
+      } else {
+        s.notice=s.referenceChanged ? '' : error.message;
+      }
     } finally {
       clearTimeout(timer);
       if (session===s) {
@@ -313,7 +313,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const busy=!!session && (!active || !!session.write || !!session.action || (!!session.job && !session.saving));
     measure.block(busy || !!edits);
     const factoryState=session?.factory?.state;
-    const nextLock=busy||!!session?.saving||measuring||[10,11,12,2,3].includes(factoryState);
+    const nextLock=busy||!!session?.saving||measuring||factoryBusy(factoryState);
     const input=edits && profiles.changes();
     const bank=session?.profiles;
     const valid=validSettings(draft,session?.shape?.labVersion??6,!!session?.fastSampling);
@@ -387,19 +387,23 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const changed=!sameSettings(draft,active?.config||DEFAULTS);
     const previous=edits || session?.previous;
     undo.disabled=busy || measuring || !active || sameSettings(draft,previous?.config || active.config);
+    apply.disabled=busy || measuring || !active || !valid || !changed || !!session?.profiles;
     reset.disabled=busy || measuring || !active;
     el('tuneDraft').textContent=!valid?(extended?'Step must be 1–255; Flick Bypass Threshold must be 0 or 4–1024':'Flick Bypass Threshold must be 0 or 4–1024'):session?.write?'Applying…':
-      !active || session?.profiles?'':changed?'Syncing…':isReadOnlyLocked()?'Synced (Read-Only)':'Synced';
+      !active || session?.profiles?'':changed?'Unapplied changes':isReadOnlyLocked()?'Synced (Read-Only)':'Synced';
     el('tuneDraft').classList.toggle('tune-invalid',!valid);
     el('tuneDetails').hidden=!active;
+    const referenceChanged=!!session?.referenceChanged;
     const text=session?.failure ? 'Save failed · '+session.failure :
       invalid ? (!valid?'Check Stick Feel values':input.error?'Check deadzone and curve':'Check profile name') :
       input?.composing ? 'Typing profile name…' : session?.action ? 'Switching profile…' :
-      edits ? 'Saving…' : isReadOnlyLocked() ? 'Read-Only Lock is ON · Changes are blocked' :
+      edits ? 'Saving…' : referenceChanged ? 'Stick calibration changed or is not ready. Recalibrate before switching.' :
+      isReadOnlyLocked() ? 'Read-Only Lock is ON · Changes are blocked' :
       session?.notice || 'Changes save automatically';
     profiles.sync(bank,busy||measuring,{replace,input,previous:previous?.base,slot:bank?.boot||1,
-      text,invalid,pending:!!edits,failure:session?.failure});
-    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,bank,session?.factory);
+      text,invalid,pending:!!edits,failure:session?.failure,referenceChanged,
+      canCalibrate:referenceChanged && !!session?.factory?.web});
+    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,session?.factory);
     if (!active) el('u2Measure').hidden=true;
   }
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;edited();};
@@ -525,8 +529,14 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   }
   function updateFactory(s,status,mode) {
     if (status.mode!==mode) throw new Error('Controller mode switched. Please reconnect.');
-    const changed=s.factory.state!==status.factoryState || s.factory.coverage!==status.coverage;
-    s.factory={...s.factory,state:status.factoryState,coverage:status.coverage};
+    // Earlier firmware can stay in SENT indefinitely if U1 never answers.
+    if (status.factoryState===4) s.waitingSince ??= performance.now();
+    else s.waitingSince=undefined;
+    const timedOut=s.waitingSince!==undefined && performance.now()-s.waitingSince>3000;
+    const state=timedOut ? 6 : status.factoryState;
+    const changed=s.factory.state!==state || s.factory.coverage!==status.coverage;
+    s.factory={...s.factory,state,coverage:status.coverage};
+    if (changed && state===8) s.referenceChanged=false;
     if (changed) s.checked=0;
     return changed;
   }
@@ -737,6 +747,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     message('Applying…');
     poll(s);
   }
+  apply.onclick=()=>commit(false);
   reset.onclick=()=>{
     if (!confirmDestructive('Restore default Stick Feel settings on the controller?')) return;
     commit(true);
@@ -745,7 +756,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     if (isReadOnlyLocked() && session) {
       clearTimeout(session.saveTimer);
       session.saveTimer=null;
-      legacyFeel.reset();
       if (session.edits || session.action || session.write) {
         session.edits=null;
         session.action=null;
@@ -773,19 +783,14 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   refresh(true);
   return {
     open, stop, firmwareLabel,
-    async drain() {
-      const s=session;
-      if(!s || s.profiles)return;
-      await legacyFeel.drain();
-      while(s===session && s.write)await new Promise(r=>setTimeout(r,25));
-    },
     get buttonTrace() {
       if (!session?.trace || performance.now()-session.traceAt>500) return null;
       return session.trace;
     },
     get supportsTurbo() { return session?.profiles?.profileVersion>=22; },
     get triggerCalibration() { return !!session?.triggerCalibration; },
-    get factoryComplete() { return !!lab.factoryComplete; },
+    get factoryBuild() { return session?.shape?.factoryOnly; },
+    get legacyModule() { return session?.shape?.moduleCalibration; },
     get locked() { return locked; },
     get saving() { return saving; },
     select: lab.select,

@@ -78,9 +78,11 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
   const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   // Zero in this previously reserved word denotes the 0.7 radial format.
   const format=d.getUint16(60,true),labVersion=format===0?7:[8,9,10,11,12,13,14,15,16].includes(format)?format:0;
-  if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || d.getUint8(7))
+  const moduleCalibration=labVersion===16 && d.getUint8(7)===(compact?0xd1:0xc1);
+  const factoryOnly=labVersion===16 && !compact && d.getUint8(7)===0xc2;
+  if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly))
     throw new Error('Device returned an invalid calibration configuration.');
-  return {shape,labVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 export async function writeShape(device,shape,revision,signal,labVersion=7) {
   assertWritable();

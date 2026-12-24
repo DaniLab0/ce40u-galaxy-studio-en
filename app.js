@@ -3,19 +3,19 @@ import { mountOutputPicker, pickKeyboard } from './bindings.js';
 import { ControllerClient, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js';
 import { mountAdvanced } from './advanced-ui.js';
 import { mountPersonal } from './personal-ui.js';
-import { mountCalibration } from './calibration-ui.js';
 import { mountButtonTest } from './button-test-ui.js';
+import { mountOuterTest } from './outer-test.js?v=9';
 import { isBoard, mountU2Tune } from './u2-tune.js';
-import { FIRMWARE_NAME, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js';
+import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js';
 import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
-import { mountTriggerCalibrationForDevice as mountTriggerCalibration } from './legend-trigger-calibration.js';
+import { mountTriggerCalibration } from './trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=8';
-import { mountHelpTips } from './help-tips.js?v=8';
-import { mountShareCodes } from './share-codes-ui.js?v=8';
-import { createShareAdapter } from './share-codes-adapter.js?v=8';
+import { mountTuningGuide } from './tuning-guide.js?v=9';
+import { mountHelpTips } from './help-tips.js?v=9';
+import { mountShareCodes } from './share-codes-ui.js?v=9';
+import { createShareAdapter } from './share-codes-adapter.js?v=9';
 
 import { transfer } from './u2-lab07.js';
 
@@ -24,8 +24,8 @@ let legend;
 let legendLink;
 let stockMapping, detectedLegend;
 const activeModel = () => legendLink || stockMapping ? LEGEND : CLASSIC;
-const legendPages = new Set(['legendKeys', 'legendLights', 'legendTriggers', 'tuneFactory', 'tuneAdvanced']);
-const sharedPages = new Set(['buttonTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency', 'shareCodes']);
+const legendPages = new Set(['legendKeys', 'legendLights', 'legendTriggers']);
+const sharedPages = new Set(['buttonTest', 'outerTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency', 'shareCodes']);
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -97,14 +97,13 @@ function editedSettings(delay = 65) {
 }
 async function finishPage() {
   commitNumber();
-  if (legendLink) return legend.drain(state.page);
-  if (state.tuning && state.page === 'u2Tune') return tune.drain();
-  if (state.page === 'lighting') return light.drain();
-  if (state.page === 'shortcut') return refreshShortcut.drain();
-  if (state.page === 'trigger' && instantMapping()) return travelSync.drain();
-  if (state.page === 'curves') return advanced.drain();
-  if (state.page === 'calibration') return calibration.drain();
-  return settingsSync.drain();
+  if (legendLink) return legend.drain?.(state.page);
+  if (state.tuning && state.page === 'u2Tune') return tune.drain?.();
+  if (state.page === 'lighting') return light.drain?.();
+  if (state.page === 'shortcut') return refreshShortcut.drain?.();
+  if (state.page === 'trigger' && instantMapping()) return travelSync.drain?.();
+  if (state.page === 'curves') return advanced.drain?.();
+  return settingsSync.drain?.();
 }
 const client = new ControllerClient({
   onDisconnect: () => {
@@ -122,7 +121,7 @@ const tunePages = new Map([...document.querySelectorAll('[data-lab-tab]')].map(
 const autoStart = new URLSearchParams(location.search).get('auto') === '1';
 const pageTitles = {
   stick: 'Stick Deadzone', trigger: 'Linear Trigger Deadzone', performance: 'Feel & Performance', vibration: 'Rumble / Vibration',
-  triggerCalibration: 'Trigger Calibration',
+  triggerCalibration: 'Trigger Calibration', outerTest: 'Stick Outer Rim Test',
   mapping: 'Button Mapping', shortcut: 'Webpage Shortcut', shareCodes: 'Share Codes'
 };
 const rateLabels = USB_RATES;
@@ -242,24 +241,21 @@ function workbenchGroup(page) {
 }
 
 function availablePage(page) {
+  if (page === 'outerTest') return state.kind === 'connected';
   if (stockMapping) return page === 'legendKeys' || page === 'buttonTest' || page === 'shareCodes';
-  if (page === 'triggerCalibration') {
-    if (state.kind !== 'connected' || !state.tuning) return false;
-    const model = triggerCalibrationKind();
-    return !!model && (model === 'legend' || calibrationUnlocked());
-  }
-  if (!calibrationUnlocked() && ['calibration','tuneCalibration','tuneAdvanced'].includes(page)) return false;
+  if (page === 'triggerCalibration')
+    return state.kind === 'connected' && !!state.tuning && !!triggerCalibrationKind();
   if (legendLink) return legendPages.has(page) || sharedPages.has(page);
   if (legendPages.has(page)) return false;
   if (page === 'lighting') return state.kind === 'connected';
   if (page === 'trigger' && instantMapping())
-    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
+    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
   if (['buttonTest', 'shortcut', 'shareCodes'].includes(page)) return true;
   if (state.tuning) {
     if (page === 'mapping') return state.tuning >= 16;
     if (page === 'tuneResponse') return state.tuning >= 15;
     if (page === 'tuneTurbo') return tune.supportsTurbo;
-    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3'].includes(tune.firmwareLabel());
+    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3'].includes(tune.firmwareLabel());
     if (page === 'tuneAuto') return autoStart && state.tuning >= 9;
     if (page === 'tuneRecord' || page === 'tuneMeasure') return autoStart && state.tuning >= 7;
     return page === 'u2Tune' || (state.tuning >= 7 && tunePages.has(page));
@@ -349,6 +345,8 @@ if (!supportsHid) {
 }
 
 function renderConnection(busy) {
+  $('restoreDefaults').hidden = state.kind !== 'connected' || (activeModel() === CLASSIC && (tune.factoryBuild || tune.legacyModule));
+  $('restoreDefaults').disabled = busy;
   const waiting = state.kind !== 'connected' && !offlineTools;
   $('offlineTest').disabled = busy;
   $('offlineShareCodes').disabled = busy;
@@ -368,7 +366,6 @@ function renderConnection(busy) {
 
 function renderNavigation(locked) {
   const busy = locked || state.busy;
-  document.querySelector('[data-page="tuneCalibration"]').textContent = legendLink ? 'Circle Calibration' : 'Stick Calibration';
   legend?.sync(legendLink || stockMapping, busy, state.page);
   syncTriggerCalibration();
   for (const nav of document.querySelectorAll('[data-page]')) {
@@ -978,7 +975,7 @@ function renderPage() {
   document.body.dataset.studioPage = state.page;
   const tuningPage = tunePages.has(state.page);
   const mappingPage = state.page === 'mapping';
-  const advancedPage = !!legendLink || !!stockMapping || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'calibration', 'triggerCalibration', 'shareCodes'].includes(state.page);
+  const advancedPage = !!legendLink || !!stockMapping || ((mappingPage || state.page === 'trigger') && instantMapping()) || tuningPage || ['lighting', 'shortcut', 'curves', 'personal', 'buttonTest', 'triggerCalibration', 'outerTest', 'shareCodes'].includes(state.page);
   syncTriggerCalibration();
   if (tuningPage) tune.select(tunePages.get(state.page));
   document.querySelector('.workspace').classList.toggle('advanced-workspace', advancedPage || mappingPage);
@@ -1014,6 +1011,7 @@ function renderPage() {
     }
   }
   buttonTest.setPage(state.page);
+  outerTest.show(state.kind === 'connected' && state.page === 'outerTest', state.epoch);
   if (showingInput() && buttonFrame === null) {
     buttonFrame = requestAnimationFrame(renderButtonTest);
   } else if (!showingInput() && buttonFrame !== null) {
@@ -1157,7 +1155,7 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
       await updates?.enforce(CLASSIC, version);
       // Classic exposes both calibration methods inside the same stick panel.
       state.calibrationGate = false;
-      if (['0.26','0.27','0.28','0.29','0.29.2','0.29.3'].includes(tune.firmwareLabel())) await refreshShortcut(true);
+      if (['0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3'].includes(tune.firmwareLabel())) await refreshShortcut(true);
       if (autoStart && version >= 9 && state.page === 'u2Tune') state.page = 'tuneAuto';
       return;
     }
@@ -1456,6 +1454,78 @@ for (const [id, group] of [['syncSticks', 'stick'], ['syncTriggers', 'trigger']]
   editedSettings(0);
 });
 $('connectButton').addEventListener('click', connectOrDisconnect);
+$('restoreDefaults').addEventListener('click', async () => {
+  if (state.kind !== 'connected' || state.busy || tune.locked || tune.saving) return;
+  if (!guardWrite()) return;
+  const epoch = state.epoch, model = activeModel(), page = state.page;
+  const link = legendLink || stockMapping;
+  const dialog = $('restoreConfirm');
+  let sent = false, failure, device;
+  const onSend = () => {
+    if (epoch !== state.epoch) throw Error('Device disconnected.');
+    sent = true;
+    showToast('Restoring defaults and verifying controller…');
+  };
+  state.busy = true;
+  dismissError();
+  renderNavigation(tune.locked);
+  try {
+    let request;
+    if (link) {
+      const bridgeTag = link.snapshot?.extension.tag;
+      if (!link.stock && (!link.writable || !LEGEND_RESET_TAGS.includes(bridgeTag)))
+        throw Error('Update Ultimate Legend to Galaxy Firmware 0.3 before restoring defaults.');
+      const { createLegendMappingPort } = await import('./legend-native-protocol.js');
+      if (epoch !== state.epoch) return;
+      device = link.raw;
+      const port = createLegendMappingPort(device, { numbered: !link.stock, bridgeTag, fullBridge: true });
+      request = profile => {
+        const task = () => profile === undefined ? port.getProfile() : port.restoreDefaults(profile, onSend);
+        return link.stock ? task() : tune.withDevice(task);
+      };
+    } else {
+      request = profile => withButtons(() => client.factoryDefaults(profile, onSend));
+    }
+    const profile = await request();
+    if (epoch !== state.epoch) return;
+    device ??= client.device;
+    $('restoreScope').textContent = MODEL_NAMES[model] + ' · Profile ' + (profile + 1) +
+      ' mappings, macros, and defaults will be reset to factory values. This cannot be undone and unapplied edits will be lost.';
+    dialog.returnValue = 'cancel';
+    dialog.showModal();
+    await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    if (epoch !== state.epoch || dialog.returnValue !== 'restore') return;
+    if (tune.locked || tune.saving) throw Error('Wait for the current controller operation to finish.');
+    if (!guardWrite()) return;
+    const mappings = await request(profile);
+    if (!mappingInputs.every(({id, output}) => {
+      const m = mappings?.[id];
+      return m?.type === 1 && m.firstKey === output && m.secondKey === 0;
+    })) throw Error('Standard button readback does not match defaults. Please check controller settings.');
+  } catch (error) {
+    failure = error.message;
+  } finally {
+    if (epoch === state.epoch) {
+      state.busy = false;
+      renderNavigation(tune.locked);
+    }
+  }
+  if (epoch !== state.epoch) return;
+  // A sent command can invalidate every cached U1 editor even if a read failed.
+  if (sent) {
+    await connectOrDisconnect();
+    if (state.kind === 'offline' && state.epoch === epoch + 1) {
+      if (link?.stock) {
+        $('legendStockKeys').click();
+      } else {
+        await connectOrDisconnect(null, device, model);
+        if (state.kind === 'connected' && state.page !== page && availablePage(page)) navigate(page);
+      }
+    }
+  }
+  if (failure) showError(sent ? 'Restore Result Unconfirmed' : 'Cannot Restore Defaults', failure);
+  else if (sent) showToast('Factory defaults restored — all 16 standard buttons verified.');
+});
 $('legendConnect').addEventListener('click', event => connectOrDisconnect(event, null, LEGEND));
 $('legendStockKeys').addEventListener('click', async () => {
   if (!detectedLegend || state.kind !== 'offline' || state.busy || tune.locked) return;
@@ -1597,21 +1667,22 @@ personal = mountPersonal({
     $('deviceName').textContent = value.nickname ? `${value.nickname} · ${label}` : label;
   }
 });
-calibration = mountCalibration({
-  client,
-  getContext: () => ({ kind: state.kind, info: state.info, epoch: state.epoch, busy: state.busy }),
-  onFeedback: message => showToast(message),
-  onBusyChange: busy => { state.busy = busy; render(); }
-});
 const classicRoot = $('u2Tune');
 const tuneOptions = {
   onLock: renderNavigation,
-  onFactoryApplied: render,
+  openFactoryCalibration() {
+    navigate('tuneCalibration');
+    if (state.page !== 'tuneCalibration') return;
+    const start = $('labFactoryStart');
+    const target = start && !start.hidden ? start : document.querySelector('#labFactoryPanel h3');
+    target?.scrollIntoView({ block: 'center' });
+    target?.focus?.({ preventScroll: true });
+  },
   calibrateSticks: (device, action) => {
     if (!guardWrite()) return Promise.reject(readOnlyError());
     return useController(device, () => client.setStickCalibration(action));
   },
-  testingButtons: () => state.kind === 'connected' && showingInput() && !document.hidden,
+  testingButtons: () => state.kind === 'connected' && (showingInput() || state.page === 'outerTest') && !document.hidden,
   onDisconnect(reason) {
     state.epoch++;
     client.disconnect();
@@ -1621,6 +1692,7 @@ const tuneOptions = {
 };
 const classicTune = mountU2Tune(classicRoot, tuneOptions);
 let tune = classicTune;
+const outerTest = mountOuterTest($('outerTest'), () => state.tuning ? tune.buttonTrace : undefined);
 const triggerCalibration = mountTriggerCalibration($('triggerCalibration'),
   (task,control,writes)=>tune.withDevice(task,control,writes));
 function triggerCalibrationKind() {

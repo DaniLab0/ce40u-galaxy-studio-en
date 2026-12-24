@@ -1,4 +1,4 @@
-import {crc16, decodeSettings, firmwareVersion, keyboardVersion, hasButtonReport, numberedReport} from './u2-codec.js';
+import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js';
 import {transfer} from './u2-lab07.js';
 import {assertWritable} from './safety.js';
 
@@ -581,12 +581,13 @@ export class ControllerClient {
             const detected = this.buttonFeature && keyboardVersion(bytes[61]);
             const keyboard = !!detected;
             this.info.rightVersion = detected || firmwareVersion(device, 16);
-            const featureFlags = ['0.27', '0.28', '0.29'].includes(detected) ? bytes[55] : 0;
+            const featureFlags = ['0.27', '0.28', '0.29', '0.3'].includes(detected) ? bytes[55] : 0;
             const homeLight = !!(featureFlags & 1);
             const triggerZones = !!(featureFlags & 2);
-            const webCalibration = (featureFlags & 48) === 48;
-            if (webCalibration) this.info.rightVersion = '0.29.3';
-            this.info.capabilities = { keysOnly: true, keyboard, homeLight, triggerZones, webCalibration, extraPair: ['0.26','0.27','0.28','0.29'].includes(detected), vibration: false, stickStep: false, rates: [] };
+            const webVersion = classicWebVersion(featureFlags, detected);
+            const webCalibration = !!webVersion;
+            if (webVersion) this.info.rightVersion = webVersion;
+            this.info.capabilities = { keysOnly: true, keyboard, homeLight, triggerZones, webCalibration, extraPair: ['0.26','0.27','0.28','0.29','0.3'].includes(detected), vibration: false, stickStep: false, rates: [] };
           }
           this.onLog(`Identified ${this.info.name}, active profile ${this.info.mode + 1}`);
           return copy(this.info);
@@ -615,6 +616,32 @@ export class ControllerClient {
       this._clearFunctionSnapshots();
       throw new Error('Controller model or profile slot changed. Please disconnect and reconnect.');
     }
+  }
+
+  factoryDefaults(profile, onSend) {
+    return this._enqueue(async () => {
+      if (profile !== undefined) assertWritable();
+      const context = this._context();
+      const info = await this._read(SUB.INFO, [], 19, undefined, context);
+      const current = parseInfo(info, context.device);
+      if (current.name !== this.info?.name || current.mode !== this.info.mode ||
+          (profile !== undefined && current.mode !== profile))
+        throw Error('Controller or profile slot changed. Reconnect before restoring defaults.');
+      if (this.numbered && !(this.buttonFeature && info[61] === 29 &&
+          info[52] === 82 && info[53] === 83 && info[54] === 1))
+        throw Error('Restoring defaults on Classic CE40U requires RS1 firmware.');
+      if (profile === undefined) return current.mode;
+      const request = frame(WRITE, 4, [profile]);
+      this._assertSession(context);
+      onSend();
+      if (this.buttonFeature) await this._buttonRequest(context, request);
+      else await this._send(context.device, request);
+      await delay(500);
+      await this._checkIdentity(context);
+      const mappings = await this._readMappings(context);
+      await this._checkIdentity(context);
+      return mappings;
+    });
   }
 
   async _readMappings(context) {

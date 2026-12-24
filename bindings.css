@@ -321,3 +321,4 @@
   .binding-tools:has(#extraKeyboard[hidden]) select:first-child { grid-column: auto }
   #mappingDialog .mapping-editor-fields { grid-template-columns: minmax(0, 1fr) }
 }
+#keyboardDialog #keyboardSave { background: var(--green); color: #10271e; border-color: transparent }

@@ -1,0 +1,39 @@
+#restoreConfirm { width:min(420px,92vw); color:#f0f4f5; background:#202528; border:1px solid #434b4f; border-radius:8px; padding:24px; margin:auto }
+#restoreConfirm::backdrop { background:#06090cb8 }
+#restoreConfirm h2, .outer-tools h2 { margin:0; font-size:18px; font-weight:600 }
+#restoreConfirm p { line-height:1.75; margin:16px 0 24px; color:#c6cdd2 }
+#restoreConfirm footer,.outer-tools,.outer-key,#outerTest figcaption { display:flex; align-items:center; gap:12px }
+#restoreConfirm footer { justify-content:flex-end }
+.restore-defaults { display:inline-flex; align-items:center; gap:8px; white-space:nowrap; font-size:13px; font-weight:500; color:#ffda8c }
+.restore-defaults:has(#restoreDefaults[hidden]) { display:none }
+.topbar:has(#restoreDefaults:not([hidden])) { flex-wrap:wrap; gap:8px 16px; padding-block:10px }
+.topbar .connection:has(#restoreDefaults:not([hidden])) { flex-wrap:wrap; justify-content:flex-end }
+.topbar #restoreDefaults { border-color:#62d39a; color:#baf2d0; background:#1b392c; box-shadow:0 0 0 2px #55d09238,0 0 14px #48c98035 }
+.topbar #restoreDefaults:hover:not(:disabled) { background:#244b39; filter:none }
+.outer-tools { flex-wrap:wrap; padding:12px 0 20px }
+.outer-tools h2 { margin-right:auto }
+.outer-tools [role=status],.outer-key { font-size:13px; color:#a5afb6 }
+.outer-tools button { min-width:86px }
+.outer-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+#outerTest figure { margin:0; padding:18px; border-radius:8px; border:1px solid #374044; background:#1c2124; color:#f2f7f8; font-variant-numeric:tabular-nums }
+#outerTest figcaption { font-size:16px; font-weight:600; justify-content:space-between }
+#outerTest figcaption span,#outerTest output { color:#b0bec5; font-size:13px; font-weight:400 }
+.outer-plot { position:relative; width:min(100%,420px); margin:auto }
+.outer-plot canvas { width:100%; aspect-ratio:1; display:block }
+.outer-plot div { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; font-size:14px; text-shadow:0 1px 5px #000; pointer-events:none }
+.outer-plot strong { font-size:30px; font-weight:650 }
+#outerTest output { display:block; text-align:center; white-space:pre; font-family:monospace }
+.outer-key { justify-content:center; margin:20px auto; gap:8px }
+.outer-key i { width:min(28%,140px); height:6px; border-radius:3px; background:linear-gradient(90deg,#286ee6,#be28be,#ff141e) }
+@media(max-width:760px) {
+  .outer-pair { grid-template-columns:minmax(0,1fr) }
+  .outer-tools h2 { width:100% }
+  .outer-tools [role=status] { margin-right:auto }
+  .outer-tools { gap:8px }
+  .outer-tools button { min-width:0 }
+  .outer-plot { max-width:300px }
+  #outerTest figure { padding:14px }
+  .topbar #restoreDefaults { padding:6px; white-space:nowrap }
+  .restore-defaults { font-size:12px; gap:6px }
+  .restore-defaults svg { width:18px }
+}

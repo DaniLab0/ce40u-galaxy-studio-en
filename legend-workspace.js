@@ -18,11 +18,6 @@ export function mountLegend(root, options, currentPage) {
   });
   return {
     root, tune, testLayout,
-    drain(page) {
-      if(page==='legendTriggers')return triggers.drain();
-      if(page==='legendLights')return lights.drain();
-      return tune.drain();
-    },
     sync(link, busy, page) {
       keys(link, busy, page === 'legendKeys');
       const galaxy = link?.stock ? null : link;

@@ -1,44 +1,30 @@
 import {validTriggers,readExtension,applyTriggers} from './legend-extension.js';
-import {readProfiles} from './legend-profiles.js';
-import {DEFAULT_TRIGGER_DEADZONE,DEFAULT_TRIGGER_ZONES,sameTriggers,saveLegendTriggerProfile} from './legend-trigger-settings.js';
 import {guardWrite, isReadOnlyLocked} from './safety.js';
-
-const SAVE_IDLE_MS=450;
 
 export function mountTriggers(root,withDevice){
   root.innerHTML=`
-    <div class="tune-row"><h2>Trigger Deadzone</h2><button data-read class="button button-outline">Reload</button></div>
-    <div class="segmented" aria-label="Select Trigger"><button data-lt>Left Trigger LT</button><button data-rt>Right Trigger RT</button></div>
-    <div class="arc-fields">${['Start','End'].map(name=>`
+    <div class="tune-row"><h2>Trigger Deadzones</h2><button data-read class="button button-outline">Reload</button></div>
+    <div class="segmented" aria-label="Select trigger"><button data-lt>Left Trigger LT</button><button data-rt>Right Trigger RT</button></div>
+    <div class="arc-fields">${['Start','End'].map((name,i)=>`
       <label><strong>${name}</strong>
         <input type="range" min="0" max="99" step="1" aria-label="${name} deadzone">
-        <span><input type="number" min="0" max="99" step="1" aria-label="${name} percent"> %</span>
+        <span><input type="number" min="0" max="99" step="1" aria-label="${name} percentage"> %</span>
       </label>`).join('')}
     </div>
     <div class="arc-bar" aria-hidden="true"><div></div></div>
     <p data-response-note></p>
     <label class="toggle-row"><strong>Sync Left &amp; Right Triggers</strong><input type="checkbox" data-sync><span class="toggle" aria-hidden="true"></span></label>
-    <div class="tune-row"><span data-values></span><button data-reset class="button button-ghost">Reset This Side to Default (${DEFAULT_TRIGGER_DEADZONE}%)</button></div>
-    <div class="tune-row tune-footer"><span role="status"></span><button class="button button-outline" data-retry hidden>Retry</button></div>
-    <p>Changes take effect immediately when writes are unlocked. After pausing ~0.5 s, settings auto-save to the current boot profile (persisted after power off). The boot profile also records your currently applied stick settings and calibration.</p>`;
+    <div class="tune-row"><span data-values></span><button data-reset class="button button-ghost">Reset This Side to Default</button></div>
+    <div class="tune-row tune-footer"><span role="status"></span><button class="button button-accent" data-apply>Apply &amp; Verify</button></div>
+    <p>Adjusts physical triggers only. Slow-press LT/RT in Button Test to check. To save across power cycles, select a profile slot under Stick Feel.</p>`;
   const q=s=>root.querySelector(s),fields=[...root.querySelectorAll('.arc-fields label')];
-  const sync=q('[data-sync]'),read=q('[data-read]'),retry=q('[data-retry]'),status=q('[role=status]');
-  let link=null,writable=false,visible=false,locked=false,side=0,generation=0;
-  let current=null,draft=DEFAULT_TRIGGER_ZONES.slice(),next=null,savePending=false,saveDue=0;
-  let running=null,failed=null,resume=false,refresh=false,firstRead=true,wake=null;
-
-  function announce(text,error=false){
-    status.textContent=text;
-    status.classList.toggle('tune-invalid',error);
-  }
-
+  const apply=q('[data-apply]'),sync=q('[data-sync]'),read=q('[data-read]'),status=q('[role=status]');
+  let link=null,shown=false,locked=false,waiting=false,side=0,current=null,draft=[0,0,0,0],generation=0;
   function draw(fill=false){
     const [lo,hi]=draft.slice(side,side+2),valid=validTriggers(draft);
-    const block=locked && running!=='write';
-    for(const node of root.querySelectorAll('input,button'))node.disabled=block||running==='read'||!current||!!failed;
-    read.disabled=locked||!!running||!writable||(!failed&&(!!next||savePending));
-    retry.hidden=!failed;
-    retry.disabled=locked||!!running||!writable;
+    for(const node of root.querySelectorAll('input,button'))node.disabled=locked||waiting||!current;
+    read.disabled=locked||waiting||!link?.writable;
+    apply.disabled=apply.disabled||!valid||String(current)===String(draft);
     for(const [i,btn] of [q('[data-lt]'),q('[data-rt]')].entries()){
       btn.classList.toggle('selected',i*2===side);
       btn.setAttribute('aria-pressed',String(i*2===side));
@@ -51,221 +37,57 @@ export function mountTriggers(root,withDevice){
       n.setAttribute('aria-invalid',String(!valid));
     }
     q('.arc-bar div').style.cssText=valid?'margin-left:'+lo+'%;width:'+(100-lo-hi)+'%':'width:0';
-    q('[data-response-note]').textContent=valid?'Starts responding past '+lo+'%; hits 100% at '+(100-hi)+'%.':'Start and End must be non-negative integers summing below 100% on each side.';
-    q('[data-values]').textContent=current?'Controller current (Start / End)  LT '+current[0]+'% / '+current[1]+'%  RT '+current[2]+'% / '+current[3]+'%':'';
+    q('[data-response-note]').textContent=valid?'Starts responding past '+lo+'%, hits 100% at '+(100-hi)+'%.':'Start and End must be whole numbers ≥ 0 and total less than 100% per trigger.';
+    q('[data-values]').textContent=current?'Current (Start / End)  LT '+current[0]+'% / '+current[1]+'%  RT '+current[2]+'% / '+current[3]+'%':'';
   }
-
-  function schedule(){queueMicrotask(pump);}
-  function pump(){
-    if(!writable||locked||running||failed)return;
-    if(next||savePending){
-      if(isReadOnlyLocked()){next=null;savePending=false;return;}
-      void writeBurst();
-    } else if(visible&&refresh)void load();
-  }
-
-  function queueEdit(fill=true,saveEvenIfUnchanged=false){
-    if(!current||failed||!writable)return;
-    if(!guardWrite()){
-      draft=current.slice();
-      draw(true);
-      announce('Read-Only Lock is ON — unlock in top bar to adjust trigger deadzones.',true);
-      return;
-    }
+  function edit(fill=true){
     if(sync.checked)draft.splice(2-side,2,...draft.slice(side,side+2));
-    if(validTriggers(draft)){
-      next=draft.slice();
-      saveDue=performance.now()+SAVE_IDLE_MS;
-      if(saveEvenIfUnchanged)savePending=true;
-    }else{
-      // An empty number field or an invalid pair is never sent.
-      next=null;
-    }
-    wake?.();
+    status.textContent=String(draft)===String(current)?'Synced':(isReadOnlyLocked()?'Unapplied changes (Read-Only Lock is ON)':'Unapplied changes');
     draw(fill);
-    schedule();
   }
-
-  function waitForEdit(ms){
-    return new Promise(resolve=>{
-      const done=()=>{
-        clearTimeout(timer);
-        if(wake===done)wake=null;
-        resolve();
-      };
-      const timer=setTimeout(done,ms);
-      wake=done;
-    });
-  }
-
-  function readZones(extension){
-    if(!extension.arc128)throw Error('Current firmware does not provide trigger deadzone tuning.');
-    return extension.triggers;
-  }
-
-  async function load(){
-    const session=generation;
-    running='read';
-    refresh=false;
-    failed=null;
-    announce('Reading triggers…');
+  async function run(write){
+    if(!shown||!link?.writable||waiting||locked)return;
+    if(write && !guardWrite()) return;
+    const id=generation,prev=current,next=draft.slice();
+    waiting=true;
+    status.textContent=write?'Applying and verifying both triggers…':'Reading triggers…';
     draw();
     try{
-      const result=await withDevice(async device=>{
-        const zones=readZones(await readExtension(device));
-        // Only an empty boot bank with untouched zero values gets the new default.
-        let initialize=false;
-        if(firstRead&&zones.every(v=>v===0)){
-          const bank=await readProfiles(device);
-          initialize=!bank.boot&&!bank.mask;
-        }
-        return {zones,initialize};
-      });
-      if(session!==generation)return;
-      firstRead=false;
-      current=result.zones;
-      if(result.initialize && isReadOnlyLocked()){
-        draft=current.slice();
-        announce('Read-Only Lock is ON — empty profile has 0% triggers. Unlock to apply the recommended 7% default.');
-      } else {
-        draft=(result.initialize?DEFAULT_TRIGGER_ZONES:current).slice();
-        if(result.initialize){
-          next=draft.slice();
-          saveDue=performance.now();
-          announce('Applying 7% default deadzone…');
-        }else announce('Loaded both trigger settings.');
-      }
-    }catch(error){
-      if(session===generation){
-        failed='read';
-        announce(error.message||'Trigger settings read could not be confirmed.',true);
-      }
+      const result=await withDevice(d=>write?applyTriggers(d,prev,next):readExtension(d));
+      if(id!==generation)return;
+      if(!result.arc128)throw Error('Current firmware does not support trigger tuning.');
+      current=result.triggers;
+      draft=current.slice();
+      if(!write)sync.checked=false;
+      status.textContent=write?'Verified twice — not yet saved to boot profile.':'Read both triggers.';
+    }catch(e){
+      if(id===generation){current=null;status.textContent=e.message;}
     }finally{
-      if(session===generation){
-        running=null;
-        draw(true);
-        schedule();
-      }
+      if(id===generation){waiting=false;draw(true);}
     }
   }
-
-  async function writeBurst(){
-    const session=generation;
-    let stage='apply',inFlight=null;
-    running='write';
-    draw();
-    try{
-      await withDevice(async device=>{
-        if(session!==generation)return;
-        if(resume){
-          resume=false;
-          const actual=readZones(await readExtension(device));
-          if(session!==generation)return;
-          if(!sameTriggers(actual,current)){
-            if(!sameTriggers(actual,next))throw Error('Trigger settings changed. Please reload.');
-            savePending=true;
-          }
-          current=actual;
-        }
-        while(session===generation&&(next||savePending)){
-          if(isReadOnlyLocked()){next=null;savePending=false;break;}
-          if(next){
-            inFlight=next;
-            next=null;
-            if(!sameTriggers(inFlight,current)){
-              stage='apply';
-              announce('Applying trigger deadzone…');
-              const applied=await applyTriggers(device,current,inFlight);
-              if(session!==generation)return;
-              current=readZones(applied);
-              savePending=true;
-              draw();
-            }
-            inFlight=null;
-            continue;
-          }
-          const delay=saveDue-performance.now();
-          if(delay>0){
-            announce('Applied live — waiting to save to boot profile…');
-            await waitForEdit(delay);
-            continue;
-          }
-          stage='save';
-          announce('Applied live — saving to boot profile…');
-          const saved=await saveLegendTriggerProfile(device,current);
-          if(session!==generation)return;
-          savePending=false;
-          announce('Saved to boot profile '+saved.slot+' (persisted after power off).');
-        }
-      });
-    }catch(error){
-      if(session===generation){
-        if(!next&&inFlight&&sameTriggers(draft,inFlight))next=inFlight;
-        failed=stage;
-        announce((stage==='save'?'Applied, but boot-profile save was not confirmed. ':'Trigger apply was not confirmed. ')+(error.message||'Please reload.'),true);
-      }
-    }finally{
-      if(session===generation){
-        running=null;
-        draw();
-        schedule();
-      }
-    }
-  }
-
   fields.forEach((row,i)=>{
     const [range,number]=row.querySelectorAll('input');
     for(const node of [range,number])node.oninput=()=>{
       draft[side+i]=node.valueAsNumber;
-      queueEdit(node===range);
+      edit(node===range);
     };
   });
-  sync.onchange=()=>{if(sync.checked)queueEdit();};
-  q('[data-reset]').onclick=()=>{
-    draft.splice(side,2,DEFAULT_TRIGGER_DEADZONE,DEFAULT_TRIGGER_DEADZONE);
-    queueEdit(true,true);
-  };
+  sync.onchange=()=>edit();
+  q('[data-reset]').onclick=()=>{draft.splice(side,2,4,0);edit();};
   q('[data-lt]').onclick=()=>{side=0;draw(true);};
   q('[data-rt]').onclick=()=>{side=2;draw(true);};
-  retry.onclick=()=>{
-    if(!guardWrite())return;
-    if(failed==='read')refresh=true;
-    else resume=true;
-    failed=null;
-    saveDue=performance.now();
-    schedule();
-  };
-  read.onclick=()=>{
-    failed=null;next=null;savePending=false;resume=false;
-    refresh=true;
-    schedule();
-  };
-
-  function update(device,busy,shown){
+  apply.onclick=()=>run(true);
+  read.onclick=()=>run(false);
+  return (device,busy,visible)=>{
     locked=busy;
-    const enabled=!!(device?.snapshot.extension.arc128&&device.writable);
-    if(link!==device||enabled!==writable){
-      generation++;
-      wake?.();
-      link=device;writable=enabled;side=0;current=null;running=null;
-      next=null;savePending=false;failed=null;resume=false;firstRead=true;
-      draft=DEFAULT_TRIGGER_ZONES.slice();sync.checked=false;
-      refresh=enabled;
-      announce(enabled?'Reading…':'Enable tuning session first.');
+    const active=!!(visible&&device?.snapshot.extension.arc128&&device.writable);
+    if(link!==device||active!==shown){
+      generation++;link=device;shown=active;waiting=false;side=0;current=null;
+      draft=[0,0,0,0];sync.checked=false;
+      status.textContent=active?'Reading…':'Enable tuning at the top first.';
       draw(true);
-    }else if(shown&&!visible&&!failed)refresh=true;
-    visible=shown;
-    if(visible)draw();
-    schedule();
-  }
-  // Live mode waits for the pending save before the user leaves this panel.
-  update.drain=async()=>{
-    const session=generation;
-    while(session===generation&&writable&&!failed&&(running||next||savePending)){
-      if(isReadOnlyLocked()){next=null;savePending=false;break;}
-      pump();
-      await new Promise(resolve=>setTimeout(resolve,25));
-    }
+      if(active)queueMicrotask(()=>run(false));
+    } else if(active)draw();
   };
-  return update;
 }

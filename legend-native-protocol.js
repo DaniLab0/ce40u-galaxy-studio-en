@@ -1,9 +1,9 @@
 import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js';
 import { readExtension } from './legend-extension.js';
-import { legendBridgeFamily } from './u2-codec.js';
+import { LEGEND_M4_TAG, LEGEND_RESET_TAGS, legendBridgeFamily } from './u2-codec.js';
 import { assertWritable } from './safety.js';
 
-// ZDU01 original U1 configuration transport. No U2 mapping table or reset command.
+// ZDU01 original U1 configuration transport.
 const READ = 0x50, WRITE = 0x51, INFO = 0x01, MAPPING = 0x02, MACRO = 0x05, TURBO = 0x0e, LOOP = 0x12;
 const MAX_STEPS = 20;
 const EMPTY = Object.freeze({ keyType: 0, keyCode: 0, durationMs: 0, delayMs: 0 });
@@ -12,11 +12,13 @@ export const SOURCES = Object.freeze([
   ['LB',19], ['RB',20], ['BACK',21], ['START',22], ['LS',23], ['RS',24], ['LT',9], ['RT',10]
 ].map(([label, output], i) => Object.freeze({ id: i + 1, label, output })));
 export const SLOTS = Object.freeze([
-  { id: 0, label: 'M1' }, { id: 1, label: 'M2' },
-  { id: 4, label: 'LM' }, { id: 5, label: 'RM' }, { id: 6, label: 'LK' }, { id: 7, label: 'RK' }
+  { id: 0, label: 'M1', output: 9 }, { id: 1, label: 'M2', output: 10 },
+  { id: 2, label: 'M3', output: 40, side: 'Left Triangle' }, { id: 3, label: 'M4', output: 41, side: 'Right Triangle' },
+  { id: 4, label: 'LM', output: 23 }, { id: 5, label: 'RM', output: 24 },
+  { id: 6, label: 'LK', output: 19 }, { id: 7, label: 'RK', output: 20 }
 ].map(Object.freeze));
 export const PAD_KEYS = Object.freeze({
-  ...GAMEPAD_OUTPUTS, 0: 'None', 21: 'BACK', 22: 'START', 40: 'Toggle Lights', 41: 'Screenshot'
+  ...GAMEPAD_OUTPUTS, 0: 'None', 21: 'BACK', 22: 'START', 40: 'Toggle Lights', 41: 'NS Screenshot'
 });
 export const KEY_KEYS = Object.freeze({
   ...KEYBOARD_OUTPUTS, 71: 'Scroll Lock', 83: 'Num Lock', 101: 'Menu'
@@ -28,10 +30,16 @@ export const nativeCapabilities = (bridge = false, keyboardBridge = false, fullB
   multiStep: !bridge || fullBridge,
   turboWrite: !bridge || fullBridge,
   switchProfile: !bridge || canSwitchProfile(bridgeTag),
+  triangles: !bridge || (fullBridge && legendBridgeFamily(bridgeTag) === 'LC7'),
+  restorePhoto: !bridge || (fullBridge && [LEGEND_M4_TAG, ...LEGEND_RESET_TAGS].includes(bridgeTag)),
   specialTargets: !bridge
 });
 export const onWireStep = (keyType, keyCode, durationMs = 20, delayMs = 40) =>
   ({ keyType, keyCode, durationMs, delayMs });
+export function triangleDefault(id) {
+  const slot = SLOTS.find(s => s.id === id && s.side);
+  return slot ? { steps: [onWireStep(0, slot.output, 50, 50)], mode: { triggerMode: 0, loopMode: 0 } } : null;
+}
 
 const between = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -57,6 +65,8 @@ function normalizedStep(step) {
 }
 
 export function createLegendMappingPort(raw, { numbered = false, keyboardBridge = false, fullBridge = false, bridgeTag, timeoutMs = 1000, settleMs = 30, signal } = {}) {
+  const caps = nativeCapabilities(numbered, keyboardBridge, fullBridge, bridgeTag);
+  const slots = SLOTS.filter(slot => !slot.side || caps.triangles);
   function ensure() {
     signal?.throwIfAborted();
     check(raw?.opened, 'Controller disconnected. Please reconnect.');
@@ -189,6 +199,18 @@ export function createLegendMappingPort(raw, { numbered = false, keyboardBridge 
 
   return Object.freeze({
     getProfile,
+    async restoreDefaults(profile, onSend) {
+      assertWritable();
+      check(!numbered || LEGEND_RESET_TAGS.includes(bridgeTag), 'Update Ultimate Legend to Galaxy Firmware 0.3 before restoring defaults.');
+      await beforeWrite();
+      await assertProfile(profile);
+      onSend();
+      await send(WRITE, 0x04, [profile]);
+      await delay(500);
+      const result = await this.overview();
+      check(result.profile === profile && !Object.keys(result.errors).length, 'Incomplete readback after restoring defaults.');
+      return result.ordinary;
+    },
     async overview() {
       const profile = await getProfile();
       const ordinary = {};
@@ -198,7 +220,7 @@ export function createLegendMappingPort(raw, { numbered = false, keyboardBridge 
         try { ordinary[id] = await mapping(profile, id); }
         catch (error) { ensure(); errors['key' + id] = error.message; }
       }
-      for (const { id } of SLOTS) {
+      for (const { id } of slots) {
         try {
           const first = await macroStep(profile, id, 0);
           const second = first.keyCode && !first.end ? await macroStep(profile, id, 1) : null;
@@ -267,7 +289,7 @@ export function createLegendMappingPort(raw, { numbered = false, keyboardBridge 
       return { mapping: confirmed, turbo: currentTurbo };
     },
     async readMacro(p, id) {
-      check(SLOTS.some(key => key.id === id), 'Invalid extra button slot.');
+      check(slots.some(key => key.id === id), 'Invalid extra button slot.');
       await assertProfile(p);
       const data = await fullMacro(p, id);
       await assertProfile(p);
@@ -275,15 +297,21 @@ export function createLegendMappingPort(raw, { numbered = false, keyboardBridge 
     },
     async writeMacro(p, id, requested, before) {
       assertWritable();
-      check(SLOTS.some(key => key.id === id), 'Invalid extra button slot.');
+      check(slots.some(key => key.id === id), 'Invalid extra button slot.');
       check(Array.isArray(requested.steps) && requested.steps.length <= MAX_STEPS &&
         between(requested.mode?.triggerMode, 0, 1) && between(requested.mode?.loopMode, 0, 1), 'Invalid macro settings.');
       const editSteps = requested.steps.length !== before.steps.length ||
         requested.steps.some((step, i) => !same(step, before.steps[i], stepKeys));
       const desired = { steps: editSteps ? requested.steps.map(normalizedStep) : before.steps, mode: requested.mode };
-      if (numbered && fullBridge && editSteps) check(desired.steps.every(step =>
-        step.keyType === 0 ? step.keyCode <= 24 : targetAllowed(1, step.keyCode)),
-        'Current U1 extra-button macro only accepts standard gamepad or keyboard keys.');
+      if (numbered && fullBridge && editSteps) {
+        // A special output is valid only as the entire factory preset for its own slot.
+        // Keyboard usages 40/41 (Enter/Escape) are independent of the pad codes.
+        const preset = triangleDefault(id);
+        const restore = preset && (id !== 3 || caps.restorePhoto) && sameMacro(desired, preset);
+        check(restore || desired.steps.every(step =>
+          step.keyType === 0 ? step.keyCode <= 24 : targetAllowed(1, step.keyCode)),
+          'Custom macros accept only standard gamepad or keyboard keys. Restore Toggle Lights / NS Screenshot from the corresponding triangle button menu.');
+      }
       if (numbered && !fullBridge && editSteps) check(desired.steps.length <= 1 && desired.steps.every(step =>
         (step.keyType === 0 ? step.keyCode <= 24 : keyboardBridge && step.keyType === 1) &&
         step.durationMs === 20 && step.delayMs === 40),

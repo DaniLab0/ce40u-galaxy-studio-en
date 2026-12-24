@@ -31,7 +31,7 @@ async function classicSnapshot(device,signal) {
   const bank=await readProfiles(device,signal);
   const input=await readTriggers(device,signal);
   if (bank.revision!==tune.revision || input.mode!==tune.mode || !input.ready || tune.status!==7 ||
-      [1,2,3,10,11,12,14].includes(input.factoryState))
+      [1,2,3,4,10,11,12,14].includes(input.factoryState))
     throw new Error('Controller is not ready or stick calibration is in progress. Please try again shortly.');
   return {tune,shape,bank,limits:input.limits};
 }
@@ -40,8 +40,6 @@ export async function measureTriggerTravel(device,kind,signal,phase,update) {
   const legend=kind==='legend';
   const previous=legend ? await readExtension(device) : await classicSnapshot(device,signal);
   if (legend && !previous.arc128) throw new Error('Current firmware does not support trigger calibration.');
-  if (!legend && (previous.shape.shape.flags&5)!==5)
-    throw Error('Complete center and rim calibration in "Stick Calibration → Galaxy Calibration" first, or enable "Calibrate triggers together".');
   const mode=legend?10:previous.tune.mode;
   const read=legend?readLegendTriggers:readTriggers;
   const options=legend?{restMax:TRAVEL_MAX}:undefined;

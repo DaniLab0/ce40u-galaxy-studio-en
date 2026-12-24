@@ -1,4 +1,4 @@
-import {liveSync} from './live-sync.js';
+import {guardWrite} from './safety.js';
 
 const palette = [
   ['Mint Green', '#56d5ae'], ['Sky Blue', '#39bcff'], ['Indigo', '#536dff'], ['Purple', '#bb83ff'],
@@ -15,12 +15,7 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
   const reload = byId('Reload');
   const status = byId('Status');
   const modes = panel.querySelectorAll('[data-effect]');
-  let current = null, draft = null;
-  const writes = liveSync(() => {
-    if (!draft || !current) return;
-    if (Object.keys(draft).every(k => draft[k] === current[k])) return render('Synced');
-    return sync({ ...draft });
-  }, () => state.busy);
+  let current = null;
 
   const colors = palette.map(([name, color]) => {
     const button = document.createElement('button');
@@ -55,9 +50,9 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     power.disabled = busy || !current;
     options.disabled = power.disabled || !current?.enabled;
     options.hidden = !current;
-    reload.disabled = busy || writes.pending;
+    reload.disabled = busy;
     reload.hidden = false;
-    if (current) preview(draft || current);
+    if (current) preview(current);
     else {
       panel.dataset.effect = 0;
       panel.style.setProperty('--intensity', 0);
@@ -68,6 +63,7 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
   async function sync(request) {
     if (state.busy || state.page !== 'lighting') return;
     if (state.kind !== 'connected') return;
+    if (request && !guardWrite()) return;
     if (state.tuning && state.tuning < 16) {
       render('Please update Galaxy Firmware before adjusting lighting.');
       reload.hidden = true;
@@ -75,19 +71,16 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     }
     const epoch = state.epoch;
     setBusy(true);
-    render(request ? 'Saving…' : 'Reading…', !request);
-    reload.disabled = true;
+    render(request ? 'Saving…' : 'Reading…', true);
     if (request) preview(request);
     try {
       const actual = await withButtons(() => client.homeLight(request));
       if (epoch !== state.epoch) return;
       current = actual;
-      if (!writes.pending) draft = { ...actual };
-      render(writes.pending ? 'Syncing…' : request ? 'Saved to controller' : '');
+      render(request ? 'Saved to controller' : '');
     } catch (error) {
       if (epoch !== state.epoch) return;
-      current = draft = null;
-      writes.reset();
+      current = null;
       if (client.numbered && client.info && !client.info.capabilities.homeLight) {
         render(firmware() === '0.27'
           ? 'Please upgrade to Galaxy Firmware 0.28 before adjusting lighting.'
@@ -102,25 +95,22 @@ export function mountLight({ state, client, withButtons, firmware, setBusy }) {
     }
   }
 
-  function save(change, delay = 0) {
-    if (!current || !draft) return;
-    Object.assign(draft, change);
-    writes.schedule(delay);
-    render(writes.pending ? 'Syncing…' : 'Read-Only Lock is ON — unlock in top bar to change LED.');
+  function save(change) {
+    if (current) sync({ ...current, ...change });
   }
-  power.onclick = () => save({ enabled: !draft.enabled });
+  power.onclick = () => save({ enabled: !current.enabled });
   for (const button of modes) button.onclick = () => save({ effect: Number(button.dataset.effect) });
   const brightness = () => Math.round(level.valueAsNumber * 255 / 100);
-  level.oninput = () => save({ brightness: brightness() }, 90);
-  picker.oninput = () => save({ color: picker.value }, 90);
+  level.oninput = () => current && preview({ ...current, brightness: brightness() });
+  level.onchange = () => save({ brightness: brightness() });
+  picker.oninput = () => current && preview({ ...current, color: picker.value });
+  picker.onchange = () => save({ color: picker.value });
   reload.onclick = () => sync();
   return {
-    drain: writes.drain,
     open() {
-      writes.reset();
-      current = draft = null;
+      current = null;
       return sync();
     },
-    reset() { writes.reset(); current = draft = null; render(''); }
+    reset() { current = null; render(''); }
   };
 }
