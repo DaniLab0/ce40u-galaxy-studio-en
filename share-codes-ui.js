@@ -1,15 +1,16 @@
 import {
   SHARE_SCHEMA, MODEL_LABELS, SUPPORTED_MAX_FW,
   encodeShareCode, decodeShareCode, planShareImport,
-  summarizeStickFeel, summarizeStickResponse, summarizeTriggers, summarizeMappings
-} from './share-codes.js';
+  summarizeStickFeel, summarizeStickResponse, summarizeCurves, summarizeTriggers, summarizeMappings
+} from './share-codes.js?v=8';
 import { guardWrite, confirmDestructive } from './safety.js';
 
 const SECTION_DEFS = [
   { key: 'stickFeel', label: 'Stick Feel', desc: 'Rates, grade, window, bypass, polar, step, snapback, flip', defaultOn: true },
-  { key: 'leftStick', label: 'Left Stick', desc: 'Deadzones, sens, squareness, axial snap, curve', defaultOn: true },
-  { key: 'rightStick', label: 'Right Stick', desc: 'Deadzones, sens, squareness, axial snap, curve', defaultOn: true },
-  { key: 'triggers', label: 'Triggers (LT / RT)', desc: 'Start and End deadzones', defaultOn: true },
+  { key: 'leftStick', label: 'Left Stick', desc: 'Deadzones, sens, squareness, axial snap', defaultOn: true },
+  { key: 'rightStick', label: 'Right Stick', desc: 'Deadzones, sens, squareness, axial snap', defaultOn: true },
+  { key: 'curves', label: 'Response Curves', desc: 'Left & Right 8-point / Bezier curves (off by default)', defaultOn: false },
+  { key: 'triggers', label: 'Triggers (LT / RT)', desc: 'Start and End deadzones (off by default)', defaultOn: false },
   { key: 'name', label: 'Profile Name', desc: 'Up to 24 characters', defaultOn: true },
   { key: 'turbo', label: 'Turbo (U2)', desc: 'Legacy U2 hold-to-repeat mask', defaultOn: false },
   { key: 'mappings', label: 'Button Mapping & Macros', desc: 'Custom remaps/macros, same model only (off by default)', defaultOn: false }
@@ -21,6 +22,7 @@ function summarizeSection(key, value) {
   if (value === undefined || value === null) return '—';
   if (key === 'stickFeel') return summarizeStickFeel(value);
   if (key === 'leftStick' || key === 'rightStick') return summarizeStickResponse(value);
+  if (key === 'curves') return summarizeCurves(value);
   if (key === 'triggers') return summarizeTriggers(value);
   if (key === 'name') return value || '(empty)';
   if (key === 'turbo') return value ? `0x${value.toString(16)}` : 'Off';
@@ -136,6 +138,7 @@ export function mountShareCodes(root, adapter) {
       stickFeel: info.supportsStickFeel,
       leftStick: info.supportsResponse,
       rightStick: info.supportsResponse,
+      curves: info.supportsResponse,
       triggers: info.supportsTriggers,
       name: (info.profileFormat ?? 0) >= 27,
       turbo: info.supportsTurbo,
@@ -338,7 +341,7 @@ export function mountShareCodes(root, adapter) {
     try {
       const parsed = await decodeShareCode(impIn.value);
       decoded = parsed;
-      // Default checkboxes: Left & Right Stick + Stick Feel + Triggers + Name ON if present, Mappings OFF by default.
+      // Default checkboxes: Stick Feel, Left/Right Stick, and Name ON if present; Response Curves, Triggers, Turbo, and Mappings OFF by default.
       for (const d of SECTION_DEFS) {
         userChoice[d.key] = d.defaultOn && (d.key in parsed.sections);
       }
@@ -402,6 +405,7 @@ export function mountShareCodes(root, adapter) {
         stickFeel: info.supportsStickFeel,
         leftStick: info.supportsResponse,
         rightStick: info.supportsResponse,
+        curves: info.supportsResponse,
         triggers: info.supportsTriggers,
         name: (info.profileFormat ?? 0) >= 27,
         turbo: info.supportsTurbo,
@@ -447,6 +451,7 @@ export function mountShareCodes(root, adapter) {
         stickFeel: currentTarget.supportsStickFeel,
         leftStick: currentTarget.supportsResponse,
         rightStick: currentTarget.supportsResponse,
+        curves: currentTarget.supportsResponse,
         triggers: currentTarget.supportsTriggers,
         name: (currentTarget.profileFormat ?? 0) >= 27,
         turbo: currentTarget.supportsTurbo,

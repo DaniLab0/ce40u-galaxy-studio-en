@@ -8,7 +8,7 @@ import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from
 import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js';
 import { readExtension, applyTriggers } from './legend-extension.js';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickObject, stickObjectToRow, compareVersions } from './share-codes.js';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=8';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -256,8 +256,9 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         sections.stickFeel = pickStickFeel(f6.config);
         const bank = await readLegendProfiles(device, sig);
         slots = { boot: bank.boot, mask: bank.mask, names: bank.names?.slice() || [] };
-        sections.leftStick = rowToStickObject(bank.values.slice(0, 23));
-        sections.rightStick = rowToStickObject(bank.values.slice(23, 46));
+        sections.leftStick = rowToStickBase(bank.values.slice(0, 23));
+        sections.rightStick = rowToStickBase(bank.values.slice(23, 46));
+        sections.curves = { left: bank.values.slice(7, 23), right: bank.values.slice(30, 46) };
         if (bank.profileVersion >= 27) sections.name = bank.names?.[Math.max(0, (bank.boot || 1) - 1)] || '';
         if (bank.profileVersion >= 22) sections.turbo = bank.turbo || 0;
         if (selected.triggers && info.supportsTriggers) {
@@ -284,8 +285,9 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         if (state.tuning >= 15) {
           const bank = await readU2Profiles(device, sig);
           slots = { boot: bank.boot, mask: bank.mask, names: bank.names?.slice() || [] };
-          sections.leftStick = rowToStickObject(bank.values.slice(0, 23));
-          sections.rightStick = rowToStickObject(bank.values.slice(23, 46));
+          sections.leftStick = rowToStickBase(bank.values.slice(0, 23));
+          sections.rightStick = rowToStickBase(bank.values.slice(23, 46));
+          sections.curves = { left: bank.values.slice(7, 23), right: bank.values.slice(30, 46) };
           if (bank.profileVersion >= 27) sections.name = bank.names?.[Math.max(0, (bank.boot || 1) - 1)] || '';
           if (bank.profileVersion >= 22) sections.turbo = bank.turbo || 0;
         }
@@ -342,6 +344,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         normalized.stickFeel ||
         normalized.leftStick ||
         normalized.rightStick ||
+        normalized.curves ||
         normalized.turbo !== undefined ||
         normalized.name !== undefined ||
         (isLegend && normalized.triggers) ||
@@ -361,6 +364,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
           const partialReplace = targetSlot && bank && targetSlot !== bank.boot &&
             !!(bank.mask & (1 << (targetSlot - 1))) && (
               !normalized.stickFeel || !normalized.leftStick || !normalized.rightStick ||
+              !normalized.curves?.left || !normalized.curves?.right ||
               (bank.profileVersion >= 22 && normalized.turbo === undefined)
             );
           if (partialReplace) {
@@ -382,17 +386,22 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
             }
           }
 
-          if (bank && (normalized.leftStick || normalized.rightStick)) {
+          if (bank && (normalized.leftStick || normalized.rightStick || normalized.curves)) {
             const nextValues = bank.values.slice();
-            if (normalized.leftStick) nextValues.splice(0, 23, ...stickObjectToRow(normalized.leftStick));
-            if (normalized.rightStick) nextValues.splice(23, 23, ...stickObjectToRow(normalized.rightStick));
+            const writeBase = (offset, b) => {
+              nextValues.splice(offset, 7, b.inner, b.outer, b.anti, b.sensX, b.sensY, b.squareness, b.axialSnap);
+            };
+            if (normalized.leftStick) writeBase(0, normalized.leftStick);
+            if (normalized.rightStick) writeBase(23, normalized.rightStick);
+            if (normalized.curves?.left) nextValues.splice(7, 16, ...normalized.curves.left);
+            if (normalized.curves?.right) nextValues.splice(30, 16, ...normalized.curves.right);
             const changed = !nextValues.every((v, i) => v === bank.values[i]);
             if (changed) {
               const res = await changeProf(device, bank, shape.revision, 1, 0, nextValues, sig);
               bank = res.state;
               f6 = res.tune;
               shape = res.shape;
-              notes.push(`Updated ${[normalized.leftStick && 'Left Stick', normalized.rightStick && 'Right Stick'].filter(Boolean).join(' & ')}.`);
+              notes.push(`Updated ${[normalized.leftStick && 'Left Stick', normalized.rightStick && 'Right Stick', normalized.curves && 'Response Curves'].filter(Boolean).join(', ')}.`);
             }
           }
 

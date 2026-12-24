@@ -12,10 +12,10 @@ import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibrationForDevice as mountTriggerCalibration } from './legend-trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=7';
-import { mountHelpTips } from './help-tips.js?v=7';
-import { mountShareCodes } from './share-codes-ui.js?v=7';
-import { createShareAdapter } from './share-codes-adapter.js?v=7';
+import { mountTuningGuide } from './tuning-guide.js?v=8';
+import { mountHelpTips } from './help-tips.js?v=8';
+import { mountShareCodes } from './share-codes-ui.js?v=8';
+import { createShareAdapter } from './share-codes-adapter.js?v=8';
 
 import { transfer } from './u2-lab07.js';
 

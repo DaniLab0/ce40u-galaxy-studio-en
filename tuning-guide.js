@@ -445,7 +445,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">New</span></strong><span class="tg-pill">GS1- Compact</span></div>
-          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data. Pick which tabs to include (Left and Right Stick are separate and both checked by default; Button Mapping &amp; Macros only exports custom remaps/macros and is unchecked by default). Codes from newer schemas, newer firmware, or unknown tags are blocked. CE40U and Ultimate Legend can cross-import shared tabs with warnings (Legend triggers can clamp Start DZ to &ge;7%). Pick live-only or replace Profile 1&ndash;4.</p>
+          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data. Pick which tabs to include: Left and Right Stick are separate and checked by default; <b>Response Curves</b>, <b>Triggers</b>, <b>Turbo (U2)</b>, and <b>Button Mapping &amp; Macros</b> (custom remaps/macros only) are separate boxes and unchecked by default. Codes from newer schemas, newer firmware, or unknown tags are blocked. CE40U and Ultimate Legend can cross-import shared tabs with warnings (Legend triggers can clamp Start DZ to &ge;7%). Pick live-only or replace Profile 1&ndash;4.</p>
         </div>
       </section>
     </section>

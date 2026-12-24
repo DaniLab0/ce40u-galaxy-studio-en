@@ -36,6 +36,9 @@ const TAG_NAME = 0x05;
 const TAG_TURBO = 0x06;
 const TAG_MAPPINGS_LEGEND = 0x07;
 const TAG_MAPPINGS_CLASSIC = 0x08;
+const TAG_LEFT_STICK_BASE = 0x09;
+const TAG_RIGHT_STICK_BASE = 0x0a;
+const TAG_CURVES = 0x0b;
 
 const NAME_ENCODER = new TextEncoder();
 const NAME_DECODER = new TextDecoder('utf-8', { fatal: true });
@@ -135,7 +138,7 @@ class Reader {
   }
 }
 
-export function rowToStickObject(row) {
+export function rowToStickBase(row) {
   return {
     inner: row[0],
     outer: row[1],
@@ -143,9 +146,12 @@ export function rowToStickObject(row) {
     sensX: row[3],
     sensY: row[4],
     squareness: row[5],
-    axialSnap: row[6],
-    points: row.slice(7, 23)
+    axialSnap: row[6]
   };
+}
+
+export function rowToStickObject(row) {
+  return { ...rowToStickBase(row), points: row.slice(7, 23) };
 }
 
 export function stickObjectToRow(obj) {
@@ -220,7 +226,7 @@ function validateStickFeel(raw) {
   return out;
 }
 
-function validateStickResponse(raw, label) {
+function validateStickBase(raw, label) {
   if (!isPlain(raw)) throw Error(`Invalid ${label} section.`);
   for (const k of ['inner', 'outer', 'anti']) {
     if (!isOneDecimal(raw[k], 0, 99.9)) throw Error(`${label} ${k} deadzone must be 0–99.9.`);
@@ -229,14 +235,6 @@ function validateStickResponse(raw, label) {
   if (!isInt(raw.sensX, 0, 200) || !isInt(raw.sensY, 0, 200)) throw Error(`${label} sensitivity must be 0–200%.`);
   if (!isInt(raw.squareness, 0, 101)) throw Error(`${label} squareness must be 0–101%.`);
   if (!isInt(raw.axialSnap, 0, 40)) throw Error(`${label} axial snap must be 0–40%.`);
-  if (!Array.isArray(raw.points) || raw.points.length !== 16) throw Error(`${label} curve points must contain 16 numbers.`);
-  const pts = raw.points;
-  if (isBezier(pts)) {
-    validateBezier(pts);
-  } else {
-    if (!pts.every(n => isOneDecimal(n, 0, 100))) throw Error(`${label} curve points must be 0–100 (max 1 decimal).`);
-    validateCurve(Array.from({ length: 8 }, (_, i) => ({ x: tenths(pts[2 * i]), y: tenths(pts[2 * i + 1]) })), true);
-  }
   return {
     inner: tenths(raw.inner) / 10,
     outer: tenths(raw.outer) / 10,
@@ -244,9 +242,32 @@ function validateStickResponse(raw, label) {
     sensX: raw.sensX,
     sensY: raw.sensY,
     squareness: raw.squareness,
-    axialSnap: raw.axialSnap,
-    points: pts.slice()
+    axialSnap: raw.axialSnap
   };
+}
+
+function validateCurvePoints(pts, label) {
+  if (!Array.isArray(pts) || pts.length !== 16) throw Error(`${label} curve points must contain 16 numbers.`);
+  if (isBezier(pts)) {
+    validateBezier(pts);
+  } else {
+    if (!pts.every(n => isOneDecimal(n, 0, 100))) throw Error(`${label} curve points must be 0–100 (max 1 decimal).`);
+    validateCurve(Array.from({ length: 8 }, (_, i) => ({ x: tenths(pts[2 * i]), y: tenths(pts[2 * i + 1]) })), true);
+  }
+  return pts.slice();
+}
+
+function validateCurves(raw) {
+  if (!isPlain(raw)) throw Error('Invalid Response Curves section.');
+  const out = {};
+  if (raw.left !== undefined) out.left = validateCurvePoints(raw.left, 'Left Curve');
+  if (raw.right !== undefined) out.right = validateCurvePoints(raw.right, 'Right Curve');
+  if (!out.left && !out.right) throw Error('Response Curves section is empty.');
+  return out;
+}
+
+function validateStickResponse(raw, label) {
+  return { ...validateStickBase(raw, label), points: validateCurvePoints(raw?.points, label) };
 }
 
 function validateTriggers(raw) {
@@ -391,6 +412,70 @@ function decodeStickFeel(r) {
   }
   if (r.left() !== 0) throw Error('Unexpected extra bytes in Stick Feel section.');
   return validateStickFeel(out);
+}
+
+function encodeStickBase(w, st) {
+  const flags =
+    (st.inner !== 0 ? 1 : 0) |
+    (st.outer !== 0 ? 2 : 0) |
+    (st.anti !== 0 ? 4 : 0) |
+    ((st.sensX !== 100 || st.sensY !== 100) ? 8 : 0) |
+    (st.squareness !== 0 ? 16 : 0) |
+    (st.axialSnap !== 0 ? 32 : 0);
+  w.u8(flags);
+  if (flags & 1) w.varint(tenths(st.inner));
+  if (flags & 2) w.varint(tenths(st.outer));
+  if (flags & 4) w.varint(tenths(st.anti));
+  if (flags & 8) { w.u8(st.sensX); w.u8(st.sensY); }
+  if (flags & 16) w.u8(st.squareness);
+  if (flags & 32) w.u8(st.axialSnap);
+}
+
+function decodeStickBase(r, label) {
+  const flags = r.u8();
+  if (flags & 0xc0) throw Error(`${label} contains newer flags. Update this page first.`);
+  const out = {
+    inner: (flags & 1) ? r.varint() / 10 : 0,
+    outer: (flags & 2) ? r.varint() / 10 : 0,
+    anti: (flags & 4) ? r.varint() / 10 : 0,
+    sensX: (flags & 8) ? r.u8() : 100,
+    sensY: (flags & 8) ? r.u8() : 100,
+    squareness: (flags & 16) ? r.u8() : 0,
+    axialSnap: (flags & 32) ? r.u8() : 0
+  };
+  if (r.left() !== 0) throw Error(`Unexpected extra bytes in ${label} section.`);
+  return validateStickBase(out, label);
+}
+
+function encodeCurve(w, pts) {
+  const mode = isLinear(pts) ? 0 : isBezier(pts) ? 1 : pts.slice(0, 14).every(Number.isInteger) ? 2 : 3;
+  w.u8(mode);
+  if (mode === 1) {
+    for (let i = 0; i < 4; i++) w.varint(tenths(pts[i]));
+  } else if (mode === 2) {
+    for (let i = 0; i < 14; i++) w.u8(pts[i]);
+  } else if (mode === 3) {
+    for (let i = 0; i < 14; i++) w.varint(tenths(pts[i]));
+  }
+}
+
+function decodeCurve(r, label) {
+  const mode = r.u8();
+  let pts;
+  if (mode === 0) pts = linear.slice();
+  else if (mode === 1) pts = bezierPoints(r.varint() / 10, r.varint() / 10, r.varint() / 10, r.varint() / 10);
+  else if (mode === 2) {
+    const arr = [];
+    for (let i = 0; i < 14; i++) arr.push(r.u8());
+    pts = [...arr, 100, 100];
+  } else if (mode === 3) {
+    const arr = [];
+    for (let i = 0; i < 14; i++) arr.push(r.varint() / 10);
+    pts = [...arr, 100, 100];
+  } else {
+    throw Error(`Unknown curve mode ${mode} in ${label}.`);
+  }
+  return validateCurvePoints(pts, label);
 }
 
 function encodeStickResponse(w, st) {
@@ -547,13 +632,33 @@ export async function encodeShareCode({ model, fw, minFw = null, profileFormat =
     count++;
   }
   if (sections?.leftStick !== undefined) {
-    const ls = validateStickResponse(sections.leftStick, 'Left Stick');
-    w.tlv(TAG_LEFT_STICK, inner => encodeStickResponse(inner, ls));
+    if (sections.leftStick.points !== undefined) {
+      const ls = validateStickResponse(sections.leftStick, 'Left Stick');
+      w.tlv(TAG_LEFT_STICK, inner => encodeStickResponse(inner, ls));
+    } else {
+      const ls = validateStickBase(sections.leftStick, 'Left Stick');
+      w.tlv(TAG_LEFT_STICK_BASE, inner => encodeStickBase(inner, ls));
+    }
     count++;
   }
   if (sections?.rightStick !== undefined) {
-    const rs = validateStickResponse(sections.rightStick, 'Right Stick');
-    w.tlv(TAG_RIGHT_STICK, inner => encodeStickResponse(inner, rs));
+    if (sections.rightStick.points !== undefined) {
+      const rs = validateStickResponse(sections.rightStick, 'Right Stick');
+      w.tlv(TAG_RIGHT_STICK, inner => encodeStickResponse(inner, rs));
+    } else {
+      const rs = validateStickBase(sections.rightStick, 'Right Stick');
+      w.tlv(TAG_RIGHT_STICK_BASE, inner => encodeStickBase(inner, rs));
+    }
+    count++;
+  }
+  if (sections?.curves !== undefined) {
+    const cv = validateCurves(sections.curves);
+    w.tlv(TAG_CURVES, inner => {
+      const mask = (cv.left ? 1 : 0) | (cv.right ? 2 : 0);
+      inner.u8(mask);
+      if (cv.left) encodeCurve(inner, cv.left);
+      if (cv.right) encodeCurve(inner, cv.right);
+    });
     count++;
   }
   if (sections?.triggers !== undefined) {
@@ -661,9 +766,32 @@ export async function decodeShareCode(input) {
     seen.add(tag);
     const sub = new Reader(r.slice(len));
     if (tag === TAG_STICK_FEEL) sections.stickFeel = decodeStickFeel(sub);
-    else if (tag === TAG_LEFT_STICK) sections.leftStick = decodeStickResponse(sub, 'Left Stick');
-    else if (tag === TAG_RIGHT_STICK) sections.rightStick = decodeStickResponse(sub, 'Right Stick');
-    else if (tag === TAG_TRIGGERS) {
+    else if (tag === TAG_LEFT_STICK) {
+      if (seen.has(TAG_LEFT_STICK_BASE) || seen.has(TAG_CURVES)) throw Error('Conflicting Left Stick sections in share code.');
+      const { points, ...base } = decodeStickResponse(sub, 'Left Stick');
+      sections.leftStick = base;
+      sections.curves = { ...(sections.curves || {}), left: points };
+    } else if (tag === TAG_RIGHT_STICK) {
+      if (seen.has(TAG_RIGHT_STICK_BASE) || seen.has(TAG_CURVES)) throw Error('Conflicting Right Stick sections in share code.');
+      const { points, ...base } = decodeStickResponse(sub, 'Right Stick');
+      sections.rightStick = base;
+      sections.curves = { ...(sections.curves || {}), right: points };
+    } else if (tag === TAG_LEFT_STICK_BASE) {
+      if (seen.has(TAG_LEFT_STICK)) throw Error('Conflicting Left Stick sections in share code.');
+      sections.leftStick = decodeStickBase(sub, 'Left Stick');
+    } else if (tag === TAG_RIGHT_STICK_BASE) {
+      if (seen.has(TAG_RIGHT_STICK)) throw Error('Conflicting Right Stick sections in share code.');
+      sections.rightStick = decodeStickBase(sub, 'Right Stick');
+    } else if (tag === TAG_CURVES) {
+      if (seen.has(TAG_LEFT_STICK) || seen.has(TAG_RIGHT_STICK)) throw Error('Conflicting curve sections in share code.');
+      const mask = sub.u8();
+      if (mask & 0xfc) throw Error('Response Curves contains newer flags. Update this page first.');
+      const cv = {};
+      if (mask & 1) cv.left = decodeCurve(sub, 'Left Curve');
+      if (mask & 2) cv.right = decodeCurve(sub, 'Right Curve');
+      if (sub.left() !== 0) throw Error('Unexpected extra bytes in Response Curves section.');
+      sections.curves = validateCurves(cv);
+    } else if (tag === TAG_TRIGGERS) {
       if (sub.left() !== 4) throw Error('Invalid triggers section length.');
       sections.triggers = validateTriggers({
         left: { inner: sub.u8(), outer: sub.u8() },
@@ -713,7 +841,7 @@ export function planShareImport(decoded, target, selected, { clampLegendTriggers
   const normalized = {};
 
   if (!target?.connected) {
-    for (const key of ['stickFeel', 'leftStick', 'rightStick', 'triggers', 'name', 'turbo', 'mappings']) {
+    for (const key of ['stickFeel', 'leftStick', 'rightStick', 'curves', 'triggers', 'name', 'turbo', 'mappings']) {
       const present = decoded.sections[key] !== undefined;
       sectionStatus[key] = present ? { available: true } : { available: false, reason: 'Not in code' };
       if (present && selected[key]) normalized[key] = clone(decoded.sections[key]);
@@ -733,26 +861,35 @@ export function planShareImport(decoded, target, selected, { clampLegendTriggers
       sectionStatus[key] = { available: false, reason: 'Not supported on this controller/firmware' };
       return;
     }
-    if (isBezier(data.points) && (target.profileFormat ?? 0) < 23) {
-      sectionStatus[key] = { available: false, reason: 'Cubic Bezier needs firmware 0.23+' };
-      if (selected[key]) blockers.push(`${label} uses Cubic Bezier, which your firmware does not support.`);
-      return;
-    }
     const hasDecimalDz = ['inner', 'outer', 'anti'].some(k => !Number.isInteger(data[k]));
     if (hasDecimalDz && (target.profileFormat ?? 0) < 27) {
       sectionStatus[key] = { available: false, reason: 'Decimal deadzones need firmware 0.27+' };
       if (selected[key]) blockers.push(`${label} uses decimal deadzones, which your firmware does not support.`);
       return;
     }
-    const hasDecimalPts = !isBezier(data.points) && data.points.some(n => !Number.isInteger(n));
-    if (hasDecimalPts && (target.profileFormat ?? 0) < 21) {
-      sectionStatus[key] = { available: false, reason: 'Decimal curve points need firmware 0.21+' };
-      if (selected[key]) blockers.push(`${label} uses decimal curve points, which your firmware does not support.`);
-      return;
-    }
     sectionStatus[key] = { available: true };
     if (selected[key]) normalized[key] = clone(data);
   };
+
+  if (!decoded.sections.curves) {
+    sectionStatus.curves = { available: false, reason: 'Not in code' };
+  } else if (!target.supportsResponse) {
+    sectionStatus.curves = { available: false, reason: 'Not supported on this controller/firmware' };
+  } else {
+    const allPts = [decoded.sections.curves.left, decoded.sections.curves.right].filter(Boolean);
+    const hasBezier = allPts.some(pts => isBezier(pts));
+    const hasDecimalPts = allPts.some(pts => !isBezier(pts) && pts.some(n => !Number.isInteger(n)));
+    if (hasBezier && (target.profileFormat ?? 0) < 23) {
+      sectionStatus.curves = { available: false, reason: 'Cubic Bezier needs firmware 0.23+' };
+      if (selected.curves) blockers.push('Response Curves use Cubic Bezier, which your firmware does not support.');
+    } else if (hasDecimalPts && (target.profileFormat ?? 0) < 21) {
+      sectionStatus.curves = { available: false, reason: 'Decimal curve points need firmware 0.21+' };
+      if (selected.curves) blockers.push('Response Curves use decimal coordinates, which your firmware does not support.');
+    } else {
+      sectionStatus.curves = { available: true };
+      if (selected.curves) normalized.curves = clone(decoded.sections.curves);
+    }
+  }
 
   if (!decoded.sections.stickFeel) {
     sectionStatus.stickFeel = { available: false, reason: 'Not in code' };
@@ -906,10 +1043,22 @@ export function summarizeStickFeel(sf) {
 
 export function summarizeStickResponse(r) {
   if (!r) return '—';
-  const curve = isLinear(r.points) ? 'Linear'
-    : isBezier(r.points) ? `Bezier (${r.points[0]},${r.points[1]})–(${r.points[2]},${r.points[3]})`
+  return `DZ ${r.inner}%/${r.outer}% · Anti ${r.anti}% · Sens ${r.sensX}%/${r.sensY}% · Sq ${r.squareness}% · Snap ${r.axialSnap}%`;
+}
+
+function curveLabel(pts) {
+  if (!pts) return '—';
+  return isLinear(pts) ? 'Linear'
+    : isBezier(pts) ? `Bezier (${pts[0]},${pts[1]})–(${pts[2]},${pts[3]})`
     : '8-Point Curve';
-  return `DZ ${r.inner}%/${r.outer}% · Anti ${r.anti}% · Sens ${r.sensX}%/${r.sensY}% · Sq ${r.squareness}% · Snap ${r.axialSnap}% · ${curve}`;
+}
+
+export function summarizeCurves(c) {
+  if (!c) return '—';
+  const parts = [];
+  if (c.left) parts.push(`L: ${curveLabel(c.left)}`);
+  if (c.right) parts.push(`R: ${curveLabel(c.right)}`);
+  return parts.join(' · ') || '—';
 }
 
 export function summarizeTriggers(t) {
