@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Galaxy Studio · Controller Tuning</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="bindings.css">
   <link rel="stylesheet" href="button-test.css">
   <link rel="stylesheet" href="u2-tune.css">
   <link rel="stylesheet" href="u2-measure.css">
-  <link rel="stylesheet" href="u2-lab-ui.css">
+  <link rel="stylesheet" href="u2-lab-ui.css?v=10">
   <link rel="stylesheet" href="legend.css">
   <link rel="stylesheet" href="legend-native.css?v=9">
   <link rel="stylesheet" href="outer-test.css?v=9">
@@ -86,7 +86,7 @@
         <nav class="workbench-subnav" aria-label="Current Workbench Pages">
           <div data-subnav-group="lighting"><button data-page="legendLights" hidden>Lighting Settings</button><button data-page="lighting">Home LED</button></div>
           <div data-subnav-group="share"><button data-page="shareCodes">Share Codes</button></div>
-          <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Factory Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button><button data-page="outerTest" hidden>Outer Rim Test</button></div>
+          <div data-subnav-group="calibration"><button data-page="tuneCalibration" data-lab-tab="0" hidden>Factory Calibration</button><button data-page="tuneAdvanced" data-lab-tab="8" hidden>Advanced Calibration</button><button data-page="triggerCalibration" hidden>Trigger Calibration</button><button data-page="outerTest" hidden>Outer Rim Test</button></div>
           <div data-subnav-group="sticks"><button data-page="tuneResponse" data-lab-tab="5" hidden>Deadzone &amp; Curves</button><button data-page="stick">Stick Deadzone</button><button data-page="legendTriggers" hidden>Trigger Deadzone</button><button data-page="trigger">Trigger Deadzone</button><button data-page="curves">8-Point Curve</button></div>
           <div data-subnav-group="performance">
             <button data-page="performance">Feel &amp; Performance</button>
@@ -356,6 +356,6 @@
     <div class="mapping-dialog-actions"><button id="mappingEditorCancel" class="button button-outline">Done</button></div>
   </div>
   <div class="error-panel" id="errorPanel" role="alert" hidden><strong id="errorTitle"></strong><p id="errorText"></p><button class="text-button" id="dismissError">Dismiss</button></div>
-  <script type="module" src="app.js?v=9"></script>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>

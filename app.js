@@ -12,8 +12,8 @@ import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibration } from './trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=9';
-import { mountHelpTips } from './help-tips.js?v=9';
+import { mountTuningGuide } from './tuning-guide.js?v=10';
+import { mountHelpTips } from './help-tips.js?v=10';
 import { mountShareCodes } from './share-codes-ui.js?v=9';
 import { createShareAdapter } from './share-codes-adapter.js?v=9';
 
@@ -25,7 +25,7 @@ let legendLink;
 let stockMapping, detectedLegend;
 const activeModel = () => legendLink || stockMapping ? LEGEND : CLASSIC;
 const legendPages = new Set(['legendKeys', 'legendLights', 'legendTriggers']);
-const sharedPages = new Set(['buttonTest', 'outerTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneLatency', 'shareCodes']);
+const sharedPages = new Set(['buttonTest', 'outerTest', 'u2Tune', 'tuneResponse', 'tuneCalibration', 'tuneAdvanced', 'tuneLatency', 'shareCodes']);
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -121,7 +121,7 @@ const tunePages = new Map([...document.querySelectorAll('[data-lab-tab]')].map(
 const autoStart = new URLSearchParams(location.search).get('auto') === '1';
 const pageTitles = {
   stick: 'Stick Deadzone', trigger: 'Linear Trigger Deadzone', performance: 'Feel & Performance', vibration: 'Rumble / Vibration',
-  triggerCalibration: 'Trigger Calibration', outerTest: 'Stick Outer Rim Test',
+  tuneAdvanced: 'Advanced Calibration', triggerCalibration: 'Trigger Calibration', outerTest: 'Stick Outer Rim Test',
   mapping: 'Button Mapping', shortcut: 'Webpage Shortcut', shareCodes: 'Share Codes'
 };
 const rateLabels = USB_RATES;
@@ -241,6 +241,7 @@ function workbenchGroup(page) {
 }
 
 function availablePage(page) {
+  if (page === 'tuneAdvanced' && state.tuning < 8) return false;
   if (page === 'outerTest') return state.kind === 'connected';
   if (stockMapping) return page === 'legendKeys' || page === 'buttonTest' || page === 'shareCodes';
   if (page === 'triggerCalibration')
@@ -1091,7 +1092,7 @@ async function openLegend(device, epoch) {
   classicRoot.replaceWith(legend.root);
   const version = await tune.open(link);
   if (epoch !== state.epoch) return;
-  Object.assign(state, {kind:'connected', busy:false, tuning:version, page:'tuneFactory', calibrationGate:true});
+  Object.assign(state, {kind:'connected', busy:false, tuning:version, page:'tuneCalibration', calibrationGate:true});
   await updates?.enforce(LEGEND, version);
   buttonTest.reset(legend.testLayout);
 }
@@ -1453,7 +1454,7 @@ for (const [id, group] of [['syncSticks', 'stick'], ['syncTriggers', 'trigger']]
   state.settings[group][selected === 'left' ? 'right' : 'left'] = clone(state.settings[group][selected]);
   editedSettings(0);
 });
-$('connectButton').addEventListener('click', connectOrDisconnect);
+$('connectButton').addEventListener('click', event => connectOrDisconnect(event, null, offlineTools ? null : CLASSIC));
 $('restoreDefaults').addEventListener('click', async () => {
   if (state.kind !== 'connected' || state.busy || tune.locked || tune.saving) return;
   if (!guardWrite()) return;

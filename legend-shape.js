@@ -1,5 +1,5 @@
 import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js';
-import {nativeShape,readShape as readDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js';
+import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js';
 import {assertWritable} from './safety.js';
 
 export * from './u2-lab07.js';
@@ -37,15 +37,20 @@ export async function readShape(device,signal,compact=nativeShape(device),tag=de
   const labVersion=d.getUint16(60,true);
   const marker=d.getUint8(7);
   const moduleCalibration=tag==='L95' && marker===0xd1;
-  const factoryState=(tag==='L95' || tag==='L30') && marker>=0xe0 && marker<=0xef ? marker-0xe0 : undefined;
+  const dualCalibration=tag==='L30' && marker>=0xf0;
+  const factoryOnly=(tag==='L95' || tag==='L30') && marker>=0xe0 && marker<=0xef;
+  const factoryState=dualCalibration || factoryOnly ? marker&15 : undefined;
   if (labVersion!==16 || d.getUint8(5)>3 || (marker && !moduleCalibration && factoryState===undefined) || !validLc3Readback(shape))
     throw Error('Controller returned invalid calibration settings.');
   lc3Readbacks.add(shape);
-  return {shape,labVersion,moduleCalibration,factoryState,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,factoryState,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 
-// L95/L30 reuse the F7 control channel. The original controller handles the
-// measurement. No coordinates, correction tables or user settings go in SET.
+export function writeShape(device,shape,revision,signal,labVersion) {
+  return writeDefault(device,shape,revision,signal,labVersion,readShape);
+}
+
+// Factory commands carry only the action and slot, even on dual-mode F7.
 export function validFactoryRequest(packet) {
   return packet.length===64 && [7,83,69,55,1].every((v,i)=>packet[i]===v) &&
     packet[5]<=2 && packet[6]<=3 && packet[7]===0xe0 &&

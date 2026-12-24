@@ -143,10 +143,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
         op,slot,values,control.signal),control);
       if (session!==s) throw new Error('Disconnected — please verify.');
       s.profiles=result.state;
+      if (op===2 || op===3) s.activeSlot=slot;
       s.shape=result.shape;
       active=result.tune;
       if (s.latency) active.latency=true;
-      if (s.keyboardVersion) active.firmware=s.keyboardVersion;
+      if (s.device.galaxy) active.firmware=s.device.galaxyVersion;
+      else if (s.keyboardVersion) active.firmware=s.keyboardVersion;
       draft={...active.config};
       measure.reset();
       refresh(true);
@@ -297,7 +299,8 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
     for (const side of sides) syncSliders[side]();
     syncProfiles(session?.profiles,nextLock||readOnly,changed,legend?session.shape:null,!!device?.live,
       false,fastSampling,active?.persistentAxisFlip,state===8);
-    lab.sync(session?.shape,active,busy||measuring||readOnly,changed,state===undefined?null:{web:true,state,coverage});
+    lab.sync(session?.shape,active,busy||measuring||readOnly,changed,state===undefined?null:{web:true,state,coverage},
+      session?.activeSlot || session?.profiles?.boot || 1);
     if (!active) el('u2Measure').hidden=true;
   }
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;feelEdited();};
@@ -404,11 +407,15 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
       const data=await job.task(s.device);
       if (session!==s) return;
       if (job.writes) {
-        if (data.state) {
-          s.profiles=data.state;
-          s.shape=data.shape;
-          active={...data.tune,latency:s.latency,firmware:s.keyboardVersion};
-        } else s.shape=data;
+        const slot=s.activeSlot || s.profiles.boot || 1;
+        const result=data.state ? data :
+          await changeProfile(s.device,s.profiles,data.revision,2,slot,undefined,job.control.signal);
+        if (session!==s) return;
+        if (!data.state && !sameShape(result.shape.shape,data.shape))
+          throw Error('Stick calibration values changed after saving.');
+        s.profiles=result.state;
+        s.shape=result.shape;
+        active={...result.tune,latency:s.latency,firmware:s.device.galaxyVersion};
         measure.reset();
       }
       job.resolve(data);

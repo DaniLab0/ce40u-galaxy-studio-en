@@ -311,6 +311,14 @@ const SECTION_TIPS = [
     }
   },
   {
+    selector: '[data-page="tuneAdvanced"], #labAdvanced h3',
+    tip: {
+      title: 'Advanced Calibration (4-Step)',
+      body: 'Measures Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for all 4 calibration switches.',
+      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 (0xf0..0xff F7 marker). Use Factory Calibration for daily quick setup.'
+    }
+  },
+  {
     selector: '#tuneApply',
     tip: {
       title: 'Apply Settings',

@@ -1,5 +1,6 @@
 import {batchesPerMs, LEGACY_HZ} from './u2-codec.js';
 import {mountFactory, factoryBusy} from './calibration-ui.js';
+import {mountAdvanced} from './advanced-calibration.js';
 import {mountLatency} from './u2-latency.js';
 import {mountAuto} from './u2-auto.js';
 import {capture07, captureTimeline, freshRate} from './u2-lab07.js';
@@ -9,6 +10,7 @@ const axes=['Left X','Left Y','Right X','Right Y'];
 const fmt=n=>n<1000?Math.round(n)+' ms':(n/1000).toFixed(2)+' s';
 const layout=`
   <section id="labFactoryPanel" hidden></section>
+  <section id="labAdvanced" hidden></section>
   <p id="labGuard" class="tune-invalid" hidden></p>
   <section id="labBurst" hidden>
     <div class="tune-row"><h3>High-Speed Recording</h3><span>512 samples</span></div>
@@ -123,7 +125,13 @@ export function mountLab07(root,base,measure,profiles,run,runFactory,legend=fals
   const group=q=>[...root.querySelectorAll(q)];
   const factory=mountFactory(el('FactoryPanel'),legend,runFactory);
   const plots=group('[data-lab-axis]');
-  let tab=2, axis=0, profile, tune, busy, tuneDirty, last, operation, hardware;
+  let tab=2, axis=0, profile, tune, busy, tuneDirty, last, operation, hardware, slot;
+  const advanced=mountAdvanced(el('Advanced'),run,legend,(record,name)=>{
+    if (!record && last?.kind==='burst') return;
+    last=record;
+    el('Result').hidden=!record || tab!==8;
+    if (record) results(name);
+  });
   const latency=mountLatency(el('Latency'),run);
   const auto=mountAuto(el('Auto'),run,burstCsv);
   function graph(){
@@ -140,9 +148,9 @@ export function mountLab07(root,base,measure,profiles,run,runFactory,legend=fals
     info.textContent=axes[axis]+' · Consecutive outputs · '+delta+
       (c.stride>1?'. Select "Every batch" for raw batch resolution.':'.')+(c.drops?' Batches dropped — retest.':'');
   }
-  function results() {
+  function results(name='High-Speed Recording') {
     const c=last.capture;
-    el('ResultTitle').textContent='High-Speed Recording · 512 frames';
+    el('ResultTitle').textContent=name+' · 512 frames';
     el('ResultInfo').textContent=fmt(c.elapsed)+
       (c.usbHz===undefined?'':' · Polling '+c.usbHz+' Hz · Effective '+Math.round(freshRate(c))+' Hz')+
       (c.drops?' · Dropped batches — retest.':'');
@@ -164,8 +172,10 @@ export function mountLab07(root,base,measure,profiles,run,runFactory,legend=fals
     latency.sync(profile,tune,lock,tuneDirty);
     el('Auto').hidden=tab!==4;
     const reason=!ok?'Waiting for controller.':tuneDirty?'Apply or undo Stick Feel changes first.':'';
+    el('Advanced').hidden=tab!==8;
+    advanced.sync(profile,tune,lock,reason,slot,factoryBusy(hardware?.state));
     if (tab===4 && profile.labVersion>=9) auto.sync({profile,tune,lock,compact:legend,reason});
-    el('Result').hidden=!last || tab!==1;
+    el('Result').hidden=!last || tab!==(last.kind==='burst'?1:8);
     el('Record').disabled=lock || !!reason;
     el('Trigger').disabled=el('Stride').disabled=lock;
     el('ETA').textContent='At '+rate+' kHz per axis, expected duration '+fmt(512*Number(el('Stride').value)/batchesPerMs(rate))+
@@ -223,29 +233,31 @@ export function mountLab07(root,base,measure,profiles,run,runFactory,legend=fals
     const link=document.createElement('a');
     const url=URL.createObjectURL(new Blob([burstCsv(last)],{type:'text/csv;charset=utf-8'}));
     link.href=url;
-    link.download='CE40U-U2-'+last.kind+'-512-'+Date.now()+'.csv';
+    link.download=(legend?'ZDU01':'CE40U')+'-U2-'+last.kind+'-512-'+Date.now()+'.csv';
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   return {
     showInput: factory.showInput,
-    get factoryOpen() {return this.calibrationOpen && !!hardware?.web && !document.hidden;},
-    get calibrationOpen() {return tab===0 && !!profile && !root.closest('[hidden]');},
+    get factoryOpen() {return tab===0 && this.calibrationOpen && !!hardware?.web && !document.hidden;},
+    get calibrationOpen() {return (tab===0 || tab===8) && !!profile && !root.closest('[hidden]');},
     select(index) {
       if (profile && tab!==index) {
         tab=index;
         render();
       }
     },
-    sync(snapshot,v,locked,changed,physical) {
+    sync(snapshot,v,locked,changed,physical,targetSlot) {
       root.hidden=!snapshot;
       profile=snapshot;
       tune=v;
       hardware=physical;
+      slot=targetSlot;
       busy=locked;
       tuneDirty=changed;
       if (!profile) {
         factory.sync(null,true,false);
+        advanced.disconnect();
         operation?.abort();
         auto.disconnect();
         latency.disconnect();

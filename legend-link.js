@@ -37,7 +37,7 @@ export async function checkedLink(raw) {
         a.settings.supportsAxisFlip!==b.settings.supportsAxisFlip || a.settings.persistentAxisFlip!==b.settings.persistentAxisFlip ||
         a.settings.revision!==b.settings.revision || !sameSettings(a.settings.config,b.settings.config) ||
         a.shape.revision!==b.shape.revision || a.shape.moduleCalibration!==b.shape.moduleCalibration ||
-        (a.shape.factoryState===undefined)!==(b.shape.factoryState===undefined) ||
+        a.shape.factoryOnly!==b.shape.factoryOnly || (a.shape.factoryState===undefined)!==(b.shape.factoryState===undefined) ||
         !sameShape(a.shape.shape,b.shape.shape) ||
         JSON.stringify(a.profiles)!==JSON.stringify(b.profiles))
       throw Error('Two readbacks did not match or input stalled. Please reconnect.');
@@ -70,7 +70,7 @@ export async function checkedLink(raw) {
       if (!this.opened || !enabled) throw Error('Please enable tuning at the top first.');
       if (id!==8) assertWritable();
       const packet=Uint8Array.of(id,...payload);
-      if (id===7 && b.shape.factoryState!==undefined) {
+      if (id===7 && b.shape.factoryState!==undefined && (b.shape.factoryOnly || packet[7]!==0)) {
         if (!validFactoryRequest(packet)) throw Error('Invalid factory calibration request.');
         return raw.sendFeatureReport(id,payload);
       }
@@ -86,7 +86,7 @@ export async function checkedLink(raw) {
       if (![6,7,8,10].includes(id) || packet.length!==64 || packet[1]!==83 || packet[2]!==69 ||
           packet[3]!== (id===10?65:48+id) || packet[4]!==({6:b.settings.supportsAxisFlip?11:10,7:1,8:1,10:16})[id] ||
           (id===6 && (packet[33]>(b.settings.supportsAxisFlip?15:0) || packet.subarray(34,62).some(Boolean))) ||
-          (id===7 && (packet[5]!==0 || packet[7]!==0 || packet[60]!==16)) ||
+          (id===7 && (packet[5]!==0 || packet[7]!==0 || packet[60]!==16 || packet[61] || !packet.subarray(8,12).some(Boolean))) ||
           (id===8 && ![1,2,3,4,5].includes(packet[5])) ||
           (id===10 && ![1,2,3].includes(packet[5])) ||
           crc16(packet.subarray(0,62))!==(packet[62]|packet[63]<<8))

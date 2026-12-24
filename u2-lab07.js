@@ -67,7 +67,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const get=(dev,id,signal)=>transfer(()=>dev.receiveFeatureReport(id),signal).then(r=>checked(r,id));
 const send=(dev,d,signal)=>transfer(()=>dev.sendFeatureReport(d.getUint8(0),seal(d)),signal);
 
-function validFormat(shape,version,compact,wide) {
+export function validFormat(shape,version,compact,wide) {
   return validShape(shape,compact && version===16,wide) && (version===7 || ([8,9,10,11,12,13,14,15,16].includes(version) && (!(shape.flags&4) ||
     shape.rim.every(side=>side.every((v,i)=>i%2 || v<=32767)))));
 }
@@ -84,7 +84,7 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
     throw new Error('Device returned an invalid calibration configuration.');
   return {shape,labVersion,moduleCalibration,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
-export async function writeShape(device,shape,revision,signal,labVersion=7) {
+export async function writeShape(device,shape,revision,signal,labVersion=7,readBack=readShape) {
   assertWritable();
   if(!validFormat(shape,labVersion,nativeShape(device),wideCenter(device)) || !u32(revision)) throw new Error('Calibration parameters or revision number are out of range.');
   const t=token(), d=make(7,0,t);
@@ -94,7 +94,7 @@ export async function writeShape(device,shape,revision,signal,labVersion=7) {
   params(shape).forEach((value,i)=>d.setUint16(16+i*2,value,true));
   await send(device,d,signal);
   for(let i=0;i<30;i++) {
-    const r=await readShape(device,signal);
+    const r=await readBack(device,signal);
     if(r.labVersion!==labVersion) throw new Error('Calibration protocol version changed. Please reconnect.');
     if(r.token===t) {
       if(r.result===3) throw new Error('Device configuration was updated elsewhere. Please reload before applying.');

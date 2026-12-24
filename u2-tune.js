@@ -403,7 +403,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     profiles.sync(bank,busy||measuring,{replace,input,previous:previous?.base,slot:bank?.boot||1,
       text,invalid,pending:!!edits,failure:session?.failure,referenceChanged,
       canCalibrate:referenceChanged && !!session?.factory?.web});
-    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,session?.factory);
+    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,session?.factory,bank?.boot || 1);
     if (!active) el('u2Measure').hidden=true;
   }
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;edited();};
@@ -501,6 +501,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
           else {
             const result=await changeProfile(s.device,s.profiles,data.revision,2,s.profiles.boot||1,undefined,job.control.signal);
             if (session!==s) return;
+            if (!sameShape(result.shape.shape,data.shape)) throw Error('Stick calibration values changed after saving.');
             acceptProfile(s,result);
           }
         }
