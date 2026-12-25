@@ -1,0 +1,431 @@
+{
+  "baseUrl": "https://ce40u.michong.vip/",
+  "commit": "dc5bcf9",
+  "files": {
+    "advanced-calibration.js": {
+      "sha256": "2a722c3d532a874b8abbf3d5f8f1505f63d208f2702933c96adf00bea28e20b7",
+      "size": 11914
+    },
+    "advanced-ui.js": {
+      "sha256": "5cec3f8b1bb793892a19976a454d3481e8fe7806c34839e0d0ee1d29b5abdd63",
+      "size": 36975
+    },
+    "app.js": {
+      "sha256": "cb75232859ed96cebff0d281cbc22fb50626562b6f7ea4c7f559f5d917c94d15",
+      "size": 81975
+    },
+    "bindings.css": {
+      "sha256": "0979bb7d89501142a7f37ba46ac879a626a8a6efc93e8988c10f69ec001d1bf2",
+      "size": 14900
+    },
+    "bindings.js": {
+      "sha256": "ce100ff3b73313a7574b7fd09949d3cb06927dc4012e9ad8986e269e2881fd51",
+      "size": 5518
+    },
+    "button-test-ui.js": {
+      "sha256": "550da0101e42390e262eb7d71a9714190e67e1205fb561cea952001a6e7b4db4",
+      "size": 19418
+    },
+    "button-test.css": {
+      "sha256": "5a3543dceb916619c684b306427973b84fc728efbb9514bfcaca065a7acdf7eb",
+      "size": 10907
+    },
+    "calibration-ui.js": {
+      "sha256": "c62828eed7154473a2237f7be7d2422d1724415b74476fe0a25273e9cb3cb26b",
+      "size": 4652
+    },
+    "index.html": {
+      "sha256": "34656ca1de620533e683b982d4b9f3b90e4e2ef2ca530406c1b95c8cf3539792",
+      "size": 27841
+    },
+    "lab-trace.js": {
+      "sha256": "7bf4fd3a70a5dc82ff0e128684f02e19e720c098e9c703e15e5c214da1a3eeb3",
+      "size": 3829
+    },
+    "legend-codec.js": {
+      "sha256": "6fd66dd6fc0956bc47ee13c250737f0bfde11e97f235d980c923ae6924b48842",
+      "size": 289
+    },
+    "legend-extension.js": {
+      "sha256": "3b47bfbb5c4b8f4b0fb03aef4ff0526189a0a36acf91e33bb4643e81f735472e",
+      "size": 9248
+    },
+    "legend-keys.js": {
+      "sha256": "44ce8e5faada32a684ac3e9534430d26cb1b10b096f8b0b164311fbcda5d5f2c",
+      "size": 1809
+    },
+    "legend-light.js": {
+      "sha256": "dce67db6667cb971f75ab1b34e418ff6a9f255aa49332f7ddba29d3209744997",
+      "size": 15062
+    },
+    "legend-link.js": {
+      "sha256": "b57d89370446c14331fee624368a0f6f8747cdddf802d2adbd8536555f24acca",
+      "size": 5854
+    },
+    "legend-native-protocol.js": {
+      "sha256": "56a5f655f92b3c0b2485d093a250d6f4cfa57d818d3cc5ac6eab8b88b8aaca83",
+      "size": 18724
+    },
+    "legend-native-ui.js": {
+      "sha256": "bcdbdc17a3ae28b070a010e256d664d86159a36e01bb4b73e2033a4548d39a55",
+      "size": 56990
+    },
+    "legend-native.css": {
+      "sha256": "35f40e9d27ba64f4eab1a7c64245e93e63012b27ead6a363e04cf0c3d3aac4a6",
+      "size": 25346
+    },
+    "legend-profiles.js": {
+      "sha256": "4d1719d7ec744f3abfa98166ed717055d793815f384e1b6899ab061441d2d175",
+      "size": 52144
+    },
+    "legend-rear.js": {
+      "sha256": "20ac16fa97797afdb5c90bd16ef6f8538fb0a3a3b15f93226fd8d821f83ffe72",
+      "size": 1597
+    },
+    "legend-shape.js": {
+      "sha256": "c5d597ba8a9c93115c2b45586b61504e5ea19057525195961c6ccc79ff5f2c89",
+      "size": 4502
+    },
+    "legend-triggers.js": {
+      "sha256": "92e50e44f3f6cfd6858a7d564377dfdce2cb2fb398929fac622c12db53b7c461",
+      "size": 4970
+    },
+    "legend-tune.js": {
+      "sha256": "176d88c34e5c40a8af05b9227a17c2e2eb54fd46818647358964dd4eb8c80197",
+      "size": 37869
+    },
+    "legend-workspace.js": {
+      "sha256": "b28d8ec572f9ce3f970055161766c578c45b20e2fa63f2ef3d47f23d11abd7cc",
+      "size": 1153
+    },
+    "legend.css": {
+      "sha256": "26707dbbb1de858f7beb37ebbe6ff696d7f8f547c4cd4448ef4042befc8919ef",
+      "size": 17024
+    },
+    "light.js": {
+      "sha256": "66634106a030031af1c2d1c9bd73e932f4951afed7b83a804375600cbd7d0f7c",
+      "size": 4399
+    },
+    "outer-test.css": {
+      "sha256": "6fc9e66c810233460718e80183909754b94e25757a1c9c12b44ef7d12486169f",
+      "size": 2877
+    },
+    "outer-test.js": {
+      "sha256": "1e6b4a3ebbe686ae82ad8d7598ce0b02ff7ee75db6a2b28f0f7dc8f299371a6c",
+      "size": 5250
+    },
+    "personal-ui.js": {
+      "sha256": "7badf3ededf487f2c0c171295827e4b1b1ae34eaf45b2f86e30e19be2878e386",
+      "size": 38781
+    },
+    "protocol.js": {
+      "sha256": "03c01d1596022842531576a3b8fbba0ed77f016c25e6ebba3d1dec20edf828a9",
+      "size": 59490
+    },
+    "shortcut.js": {
+      "sha256": "3e3c93a0b8aaf52be5e06979669d57f026b078819c674fdf6649d8f5e9d3dc0d",
+      "size": 8157
+    },
+    "stage2-relay.js": {
+      "sha256": "74e4c1e87cb1e09863712d057c5fef2e9599dc3527a2f5cb959198b7af851602",
+      "size": 5622
+    },
+    "stick-controls.js": {
+      "sha256": "a184deb50d67fd3b5c681cbe039b48da37010f41be5a8761d00de98879295eb4",
+      "size": 6531
+    },
+    "styles.css": {
+      "sha256": "c7ee22fe47a078e90995ea0a3cb020b993624b444198c30c21e0e2dd95839c5a",
+      "size": 48407
+    },
+    "trigger-calibration.js": {
+      "sha256": "4ea65f9af9ead66a54f9efb4dfbf35d1945dd245869107aedb38a7d13f5e1a87",
+      "size": 7607
+    },
+    "u2-analysis.js": {
+      "sha256": "6b76bc7d31a07c30e65091cd9a5cb58b88c0e88beb08834b9aaa6dd8bc695ab7",
+      "size": 10891
+    },
+    "u2-analysis08.js": {
+      "sha256": "d8964454d78f3c677199a347766c42142ad45b5f1981c0ef9979d4a6ebda133f",
+      "size": 9123
+    },
+    "u2-auto.js": {
+      "sha256": "f849d95c01c2f7c08b3601140a6978609258c69ee45853d08ed9ef12a30cbdef",
+      "size": 30186
+    },
+    "u2-codec.js": {
+      "sha256": "416815e24c2ef281ce6461870769365bbf2655ac528275ae52a6d4980bdff283",
+      "size": 10832
+    },
+    "u2-curves.js": {
+      "sha256": "e29c27ccd9407c8302a85c46339960285c0a33884744bddd856fd103c5048035",
+      "size": 7772
+    },
+    "u2-iap-update.js": {
+      "sha256": "8ef2fc89920ab28e9836736add8fa7d3813e15a445cd277ca957209df2a80eb6",
+      "size": 15918
+    },
+    "u2-lab-ui.css": {
+      "sha256": "38092b00f15fbe0775f7679155d36c5ec350a68137696619a869033ea0977146",
+      "size": 9661
+    },
+    "u2-lab-ui.js": {
+      "sha256": "8942cfcaffaeb756b27ddfc4972f0161c878610d952b33f00bb044f2214fe6f5",
+      "size": 13651
+    },
+    "u2-lab07.js": {
+      "sha256": "bd326ee2be499d58ac44a70a045c9e973afeac1e4cd8587695823ebdc25acab4",
+      "size": 15387
+    },
+    "u2-latency.js": {
+      "sha256": "e2fd672190a340494455053a7c620f3f71a8404378989c24d0cbe062439622a8",
+      "size": 11596
+    },
+    "u2-measure.css": {
+      "sha256": "f0c41e84e4a733f089b3b158b310011e3489517ab4dc25fee99b7a51bc6d070c",
+      "size": 2404
+    },
+    "u2-measure.js": {
+      "sha256": "d905eec2f0ee73341305850a14340ea8d537bc216650b3ca621483864ce8e30b",
+      "size": 8889
+    },
+    "u2-profile-data.js": {
+      "sha256": "4f7fbb7472bb2273863155c0b4a3461b693b0450c1af060580fc4da03edaf3ff",
+      "size": 3492
+    },
+    "u2-profiles.js": {
+      "sha256": "5d224a17202109e92026050bb435fd9a1c32321c723fd04f6c99a635fbedfbd3",
+      "size": 36290
+    },
+    "u2-triggers.js": {
+      "sha256": "657a73b3f5bd57ba4764341cdde8041e1d2cd53970a46062fe5df8849bd56f7a",
+      "size": 5632
+    },
+    "u2-tune.css": {
+      "sha256": "62c858868bca57e76ea6ba6cd7593e8e35bfa65ee4cc1c2ea95cc7edefde2c9d",
+      "size": 24710
+    },
+    "u2-tune.js": {
+      "sha256": "edb0d075e3f4e5500d62260fcb50498d432d0c38be67a4b2d6b97fc457589da5",
+      "size": 35956
+    },
+    "update.css": {
+      "sha256": "20208bdd91e3818d6d15763d8192182d60391d8606ce966f0b9f682eaac1e9ae",
+      "size": 5315
+    },
+    "update.js": {
+      "sha256": "c00349f7747c0f046bf3df7d79e0ac7c8b301c7c3b3ab76729865e2b55c0e4cd",
+      "size": 32330
+    }
+  },
+  "releases": {
+    "CE40U:factory:1.09": {
+      "family": "factory",
+      "model": "CE40U",
+      "notes": "恢复经典方程原厂固件。恢复后请复位手柄，并重新校准摇杆和扳机。",
+      "prevBuilds": 0,
+      "sha12": "4299d3af3674",
+      "size": 42508,
+      "version": "1.09"
+    },
+    "CE40U:performance:0.18": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "左右摇杆可分别调节推拉稳定和转向稳定。",
+      "prevBuilds": 0,
+      "sha12": "f51738b490e4",
+      "size": 40524,
+      "version": "0.18"
+    },
+    "CE40U:performance:0.19": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增延迟测试，可查看手柄内部用时和摇杆稳定功能带来的时间差。",
+      "prevBuilds": 0,
+      "sha12": "db00000763bd",
+      "size": 40600,
+      "version": "0.19"
+    },
+    "CE40U:performance:0.20": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增键盘映射。普通按键可以设为键盘单键或双键组合，背键和额外肩键可以设为键盘单键。",
+      "prevBuilds": 0,
+      "sha12": "6890be645df5",
+      "size": 40020,
+      "version": "0.20"
+    },
+    "CE40U:performance:0.21": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "左右摇杆曲线可精调到 0.1%。快速、精准、稳定、数字和动态各有 101 档，支持保存到手柄。",
+      "prevBuilds": 0,
+      "sha12": "8ff8aa3340b1",
+      "size": 40268,
+      "version": "0.21"
+    },
+    "CE40U:performance:0.22": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增按住连点，松开即停。可选 5、10、15、20 次/秒，支持保存到四套配置。左右摇杆反死区可分别设置。",
+      "prevBuilds": 0,
+      "sha12": "1c8a06bcdae9",
+      "size": 40732,
+      "version": "0.22"
+    },
+    "CE40U:performance:0.23": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增贝塞尔曲线。左右摇杆可分别拖动两个控制点，按 0.1% 微调，支持保存到四套配置。",
+      "prevBuilds": 0,
+      "sha12": "b024ce01d361",
+      "size": 40896,
+      "version": "0.23"
+    },
+    "CE40U:performance:0.25": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增摇杆和扳机一起校准，校准结果断电保留。优化 8000 Hz 上报时机，减少采样后的等待。保存新配置后回退到旧版，可能无法读取或保存配置。",
+      "prevBuilds": 0,
+      "sha12": "69249a147502",
+      "size": 39452,
+      "version": "0.25"
+    },
+    "CE40U:performance:0.26": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "左右摇杆 8 个点都能按 0.1% 调整。背键和额外肩键支持手柄双键、键盘双键。网页快捷键可保存 HTTPS 首页。保存新设置后，旧版可能无法读取配置。",
+      "prevBuilds": 0,
+      "sha12": "8695282d65ce",
+      "size": 40772,
+      "version": "0.26"
+    },
+    "CE40U:performance:0.27": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增 Home 灯开关、亮度和灯效，沿用 0.23 的摇杆采样和 USB 上报时机。",
+      "prevBuilds": 3,
+      "sha12": "740a057abffc",
+      "size": 38604,
+      "version": "0.27"
+    },
+    "CE40U:performance:0.28": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增线性扳机死区。打开「死区与曲线 → 扳机死区」，可分别调整 LT、RT 的起点和末端，也可以同步两侧。改动自动保存。",
+      "prevBuilds": 0,
+      "sha12": "e9ce53a32354",
+      "size": 38724,
+      "version": "0.28"
+    },
+    "CE40U:performance:0.29": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "新增 128 kHz 摇杆采样。打开「手感 → 摇杆手感 → 采样率与回报率」，选 128 kHz 并应用。想下次开机继续用，点「保存到手柄」。默认每轴 64 kHz，USB 回报率最高 8000 Hz。",
+      "prevBuilds": 0,
+      "sha12": "a5e3003b366b",
+      "size": 38836,
+      "version": "0.29"
+    },
+    "CE40U:performance:0.29.2": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "校准页可选银河校准或原厂校准。转圈校准有困难时，可切换到原厂校准，跟着提示操作手柄。原厂校准需要原厂 U1 1.17 或更高版本，四套配置共用校准结果。",
+      "prevBuilds": 0,
+      "sha12": "bf2934bb4db6",
+      "size": 40096,
+      "version": "0.29.2"
+    },
+    "CE40U:performance:0.29.3": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "优化 128 kHz 采样搭配 8000 Hz 回报时的响应，减少 USB 恢复后的等待。支持网页原厂校准，点「开始校准」，左右摇杆贴边各转 3 圈，松手后点「校准完成」。",
+      "prevBuilds": 0,
+      "sha12": "1b4e4f3c710e",
+      "size": 40688,
+      "version": "0.29.3"
+    },
+    "CE40U:performance:0.29.4": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "支持恢复当前配置的默认设置，改善校准后的配置切换。网驱新增摇杆外圈测试和一键关闭全部连点。",
+      "prevBuilds": 1,
+      "sha12": "2e4ef732fbff",
+      "size": 40756,
+      "version": "0.29.4"
+    },
+    "CE40U:performance:0.3": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "经典方程 0.3 修复了部分摇杆校准后外圈打不满的问题。升级后点「去校准」，松开摇杆，点「开始校准」。左右摇杆贴边各转 3 圈，松手后点「校准完成」。",
+      "prevBuilds": 3,
+      "sha12": "9a282a8b1bc8",
+      "size": 40432,
+      "version": "0.3"
+    },
+    "ZDU01:factory:1.24": {
+      "family": "factory",
+      "model": "ZDU01",
+      "notes": "来自 2026 年 6 月 9 日的终极传奇原厂 1.24 套件。仅恢复手柄的 U2，完成后请按原厂说明重新校准。",
+      "prevBuilds": 0,
+      "sha12": "b17f6f146190",
+      "size": 39896,
+      "version": "1.24"
+    },
+    "ZDU01:performance:0.29": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "终极传奇 0.29 XY-v3-C，原版滤波，128 kHz 自适应。",
+      "prevBuilds": 1,
+      "sha12": "2f6ce84025a7",
+      "size": 40928,
+      "version": "0.29"
+    },
+    "ZDU01:performance:0.29.2": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "终极传奇 0.29.2，沿用 XY-v3-C 的摇杆手感和 128 kHz 自适应采样。升级后可直接查看完整版本号。",
+      "prevBuilds": 0,
+      "sha12": "104c2750eecc",
+      "size": 40928,
+      "version": "0.29.2"
+    },
+    "ZDU01:performance:0.29.3": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "终极传奇 C 版中心 10 固件。保留 XY-v3-C 摇杆处理和 128 kHz 自适应采样，支持常规按键映射。",
+      "prevBuilds": 1,
+      "sha12": "e0ed61249bd0",
+      "size": 40928,
+      "version": "0.29.3"
+    },
+    "ZDU01:performance:0.29.4": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "新版网驱支持自动保存设置，更新了按键映射和扳机校准。",
+      "prevBuilds": 2,
+      "sha12": "5a5e12f92632",
+      "size": 40928,
+      "version": "0.29.4"
+    },
+    "ZDU01:performance:0.29.5": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "支持恢复当前配置的默认设置。网驱完善 M3、M4 映射与按键回显，新增摇杆外圈测试。",
+      "prevBuilds": 0,
+      "sha12": "ac8035432e22",
+      "size": 40928,
+      "version": "0.29.5"
+    },
+    "ZDU01:performance:0.3": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "终极传奇 0.3 支持原厂校准和高级校准，修复部分摇杆外圈打不满的问题。日常使用选「原厂校准」，需要单独调整中心、回中和外圈时选「高级校准」。",
+      "prevBuilds": 4,
+      "sha12": "ca32fa4610d5",
+      "size": 40960,
+      "version": "0.3"
+    }
+  }
+}
