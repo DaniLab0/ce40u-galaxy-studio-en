@@ -2,8 +2,8 @@ name: Check Upstream CN Updates
 
 on:
   schedule:
-    # 08:00, 12:00, 16:00, 20:00 Asia/Shanghai (UTC+8, no DST)
-    - cron: '0 0,4,8,12 * * *'
+    # 08:17, 12:17, 16:17, 20:17 Asia/Shanghai (UTC+8, no DST; off :00 to avoid GitHub cron drops)
+    - cron: '17 0,4,8,12 * * *'
   workflow_dispatch:
 
 permissions:

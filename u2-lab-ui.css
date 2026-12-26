@@ -6,6 +6,14 @@
 #u2Lab07 .button {font-size:13px;font-weight:550}
 #u2Lab07 #labGuard {margin:0 0 14px}
 #labAdvanced {max-width:960px;margin:auto;font-size:14px}
+#u2Tune .cal-notice {width:min(448px,calc(100vw - 32px));padding:clamp(18px,4vw,26px);
+  border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 20px 70px #0006}
+#u2Tune .cal-notice::backdrop {background:#070b0bc2;backdrop-filter:blur(3px)}
+#u2Tune .cal-notice h2 {margin:0;font-size:clamp(17px,5vw,20px)}
+#u2Tune .cal-notice p {margin:13px 0 0;color:var(--ink);font-size:14px;line-height:1.8;text-wrap:pretty}
+#u2Tune .cal-notice strong {color:var(--green-dark)}
+#u2Tune .cal-notice form {display:flex;justify-content:flex-end;margin-top:22px}
+#u2Tune .cal-notice button {min-width:108px;min-height:40px;font-size:14px}
 #labAdvanced :is(.cal-steps,.cal-options) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
 #labAdvanced .cal-steps button {display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);
   border-radius:10px;background:var(--surface);color:var(--ink);font-weight:600}

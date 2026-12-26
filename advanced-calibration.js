@@ -5,7 +5,7 @@ import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js';
 import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js';
 
 const steps=[
-  {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting. Click Apply Calibration after all 4 steps.'},
+  {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},
   {kind:'release',name:'4-Way Recenter',ms:32,title:'Push to edge, then release',tip:'Push both sticks together right, up, left, and down. Wait for the release prompt each time and let the sticks return on their own.'},
   {kind:'endpoint',name:'4-Way Endpoint',ms:32,title:'Push to edge and hold',tip:'Push both sticks together right, up, left, and down. Wait for the next direction prompt before moving on.'},
   {kind:'rim',name:'8-Way Rim',ms:16,title:'Trace two slow circles',tip:'After starting, spin both sticks together along the rim (~4 seconds per circle). Release when prompted.'}
@@ -32,6 +32,12 @@ export function mountAdvanced(root,run,legend,showRecord) {
   root.innerHTML=`
     <p id="labAdvancedUpgrade" hidden>This Ultimate Legend firmware only supports Factory Calibration. Update to the latest 0.3 build on the official updater to enable Advanced Calibration (if the version number matches, reinstall it).</p>
     <div id="labAdvancedGuide">
+      <dialog id="labAdvancedNotice" class="cal-notice" aria-labelledby="labAdvancedNoticeTitle" aria-describedby="labAdvancedNoticeText labAdvancedNoticeTip">
+        <h2 id="labAdvancedNoticeTitle">Advanced Calibration: first two steps are enough</h2>
+        <p id="labAdvancedNoticeText">Advanced Calibration is very picky about stick hardware — some sticks pass every step, and some don't, which is normal.</p>
+        <p id="labAdvancedNoticeTip">Once <strong>Resting Center</strong> and <strong>4-Way Recenter</strong> pass, you can click <strong>Apply Calibration</strong>. The last two steps (<strong>4-Way Endpoint</strong> and <strong>8-Way Rim</strong>) are optional.</p>
+        <form method="dialog"><button class="button button-accent" autofocus>Got it</button></form>
+      </dialog>
       <div class="tune-row"><h3>Advanced Calibration</h3><span id="labChanges"></span></div>
       <div class="cal-steps" role="group" aria-label="Calibration steps">
         ${steps.map(step=>`<button type="button" aria-pressed="false">
@@ -235,7 +241,9 @@ export function mountAdvanced(root,run,legend,showRecord) {
     draft=next;
     if (stage<steps.length-1) {
       stage++;
-      note(step.name+' captured. Proceed to '+steps[stage].name+'.');
+      if (step.kind==='release' && completed.has('center'))
+        note('4-Way Recenter captured. First two steps are done — you can click Apply Calibration now, or continue to adjust the outer rim.');
+      else note(step.name+' captured. Proceed to '+steps[stage].name+'.');
     } else note();
   }
 
@@ -349,6 +357,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
       if (!root.hidden) render();
     },
     disconnect() {
+      el('AdvancedNotice')?.close();
       operation?.control.abort();
       operation=profile=tune=draft=null;
       completed.clear();

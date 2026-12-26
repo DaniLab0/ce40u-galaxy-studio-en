@@ -4,7 +4,7 @@ import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency } from './u2-lab07.js';
-import { mountLab07 } from './u2-lab-ui.js?v=12';
+import { mountLab07 } from './u2-lab-ui.js?v=14';
 import { writeTune } from './u2-auto.js';
 import { readTriggers } from './u2-triggers.js';
 import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js';

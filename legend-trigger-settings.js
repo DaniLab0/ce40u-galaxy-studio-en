@@ -1,5 +1,5 @@
 import {readExtension} from './legend-extension.js';
-import {changeProfile,readProfiles} from './legend-profiles.js?v=12';
+import {changeProfile,readProfiles} from './legend-profiles.js?v=14';
 import {readShape} from './legend-shape.js';
 import {assertWritable} from './safety.js';
 

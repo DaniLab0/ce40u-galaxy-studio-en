@@ -3,8 +3,8 @@
   "commit": "dc5bcf9",
   "files": {
     "advanced-calibration.js": {
-      "sha256": "1f74f505fa13ca347a8ab957eb34642d99e889adc02d08747ffff523d2b89d8a",
-      "size": 16428
+      "sha256": "3a8d1e1247fd2731e63523eb07195d0035b785eb3fe86db4aadec8133a44855a",
+      "size": 17370
     },
     "advanced-ui.js": {
       "sha256": "5cec3f8b1bb793892a19976a454d3481e8fe7806c34839e0d0ee1d29b5abdd63",
@@ -167,8 +167,8 @@
       "size": 15918
     },
     "u2-lab-ui.css": {
-      "sha256": "144be2aa61350d9b4c1430078ef980e7255ff8c1b143a471d9e632c2d6723e69",
-      "size": 11921
+      "sha256": "ac2be6cc1582415f59393f832d500ff77b55166ae9944b636c7984dc7f41a646",
+      "size": 12590
     },
     "u2-lab-ui.js": {
       "sha256": "8942cfcaffaeb756b27ddfc4972f0161c878610d952b33f00bb044f2214fe6f5",
@@ -421,9 +421,9 @@
     "ZDU01:performance:0.3": {
       "family": "performance",
       "model": "ZDU01",
-      "notes": "终极传奇 0.3 支持原厂校准和高级校准，修复部分摇杆外圈打不满的问题。日常使用选「原厂校准」，需要单独调整中心、回中和外圈时选「高级校准」。",
-      "prevBuilds": 4,
-      "sha12": "ca32fa4610d5",
+      "notes": "终极传奇 0.3 修复了切换配置时无法载入旧档的问题。旧配置里的 G、H 档在正式版按基础 F 档载入，保留曲线和轴向翻转。已装 0.3 的用户可点「重新安装」。支持原厂校准和高级校准。",
+      "prevBuilds": 5,
+      "sha12": "9004915e1426",
       "size": 40960,
       "version": "0.3"
     }

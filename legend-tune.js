@@ -5,9 +5,9 @@ import { sourceFrame } from './legend-extension.js';
 import { legendBridgeFamily } from './u2-codec.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency, requestFactory } from './legend-shape.js';
-import { mountLab07 } from './u2-lab-ui.js?v=12';
+import { mountLab07 } from './u2-lab-ui.js?v=14';
 import { factoryBusy } from './calibration-ui.js';
-import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=12';
+import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=14';
 import { guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.

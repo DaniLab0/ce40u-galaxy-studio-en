@@ -6,7 +6,7 @@ import {curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackRespo
   bezierPoints, isBezier, validateBezier} from './u2-curves.js';
 import {assertWritable, guardWrite, confirmDestructive} from './safety.js';
 
-const REFERENCE_CHANGED=6;
+const REJECTED=2, REFERENCE_CHANGED=6;
 const axes=['Left Stick','Right Stick'];
 const fields=[
   ['Inner Deadzone',99],['Outer Deadzone',99],['Anti-Deadzone',99],['X Sensitivity',200],['Y Sensitivity',200],
@@ -218,7 +218,20 @@ function profileReport(current,shapeRevision,operation,slot,values,token) {
 
 export async function changeProfile(device,current,shapeRevision,operation,slot,values,signal) {
   assertWritable();
-  const token=crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  const send=state=>sendProfile(device,state,shapeRevision,operation,slot,values,signal);
+  try {
+    return await send(current);
+  } catch (error) {
+    // A LOAD has no Flash side effects. Retry only a confirmed refusal with
+    // unchanged live settings, never a SAVE, a timeout or an ambiguous reply.
+    if (error.loadFailure?.result!==REJECTED) throw error;
+    return send(error.loadFailure);
+  }
+}
+
+async function sendProfile(device,current,shapeRevision,operation,slot,values,signal) {
+  let token=crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  if (token===current.token) token=(token+1)>>>0 || 1;
   const format=current.profileVersion??current.labVersion;
   const packet=profileReport(current,shapeRevision,operation,slot,values,token);
   const joint=operation===5;
@@ -238,11 +251,26 @@ export async function changeProfile(device,current,shapeRevision,operation,slot,
     await new Promise(resolve=>setTimeout(resolve,25));
     const state=await readProfiles(device,signal);
     if (state.token!==token) continue;
-    const errors=['','','Parameters rejected.','Settings changed — please read again.','No profile saved in this slot.',
-      'Save failed. Please reconnect and retry.','Current calibration does not match the saved profile.','Please use a High-Speed USB connection.'];
     if (state.result!==1) {
+      const refused=['','Controller did not apply deadzones and curves. Check settings and retry.',
+        'Controller did not save Profile '+slot+'. Please retry.','Controller could not load Profile '+slot+'.'];
+      const errors=['','',refused[operation] || 'Controller did not apply settings. Please retry.',
+        'Settings changed — please read again.','No profile saved in this slot.',
+        'Save failed. Please reconnect and retry.','Current calibration does not match the saved profile.','Please use a High-Speed USB connection.'];
       const error=new Error(errors[state.result] || 'Operation did not complete.');
-      error.rejected=state.revision===current.revision && state.mask===current.mask && state.boot===current.boot;
+      error.rejected=state.revision===current.revision && state.mask===current.mask && state.boot===current.boot &&
+        state.profileVersion===format && same(state.values,current.values);
+      if (operation===3 && error.rejected && [REJECTED,REFERENCE_CHANGED].includes(state.result)) {
+        if (state.result===REJECTED) {
+          const tune=decodeSettings(await transfer(()=>device.receiveFeatureReport(6),signal));
+          const shape=await readShape(device,signal);
+          const settings=device.snapshot?.settings;
+          if ((settings && tune.mode!==settings.mode) || tune.revision!==current.revision || shape.revision!==shapeRevision ||
+              tune.labVersion!==current.labVersion || shape.labVersion!==current.labVersion)
+            throw new Error('Controller settings changed. Please reconnect.');
+        }
+        error.loadFailure=state;
+      }
       error.calibrationMismatch=operation===3 && state.result===REFERENCE_CHANGED && error.rejected;
       throw error;
     }

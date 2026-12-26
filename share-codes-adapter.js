@@ -5,7 +5,7 @@ import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBrid
 import { readShape as readU2Shape, transfer } from './u2-lab07.js';
 import { readShape as readLegendShape } from './legend-shape.js';
 import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=12';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=14';
 import { readExtension, applyTriggers } from './legend-extension.js';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
 import { rowToStickBase, compareVersions } from './share-codes.js?v=9';
