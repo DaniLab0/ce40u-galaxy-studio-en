@@ -12,7 +12,7 @@ import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibration } from './trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=12';
+import { mountTuningGuide } from './tuning-guide.js?v=13';
 import { mountHelpTips } from './help-tips.js?v=11';
 import { mountShareCodes } from './share-codes-ui.js?v=9';
 import { createShareAdapter } from './share-codes-adapter.js?v=9';
@@ -1126,7 +1126,7 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
     if (!devices.length) {
       setOffline();
       connectionHint.textContent = requestedModel === LEGEND
-        ? 'Using factory Ultimate Legend firmware? Use Firmware Updates (External) for official instructions.' : defaultHint;
+        ? 'Using factory Ultimate Legend firmware? Use Official Updater ↗ for official instructions.' : defaultHint;
       connectionHint.hidden = false;
       return;
     }
@@ -1142,7 +1142,7 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
       detectedLegend = info;
       setOffline();
       showError('Factory Ultimate Legend Firmware Detected',
-        'You can click "Factory Button Mapping" under Ultimate Legend to remap buttons, combos, Turbo, and macros on stock firmware. Firmware flashing is disabled on this mirror — use Firmware Updates (External) to visit https://ce40u.michong.vip/.');
+        'You can click "Factory Button Mapping" under Ultimate Legend to remap buttons, combos, Turbo, and macros on stock firmware. Firmware flashing is disabled on this mirror — use Official Updater ↗ to visit https://ce40u.michong.vip/.');
       return info;
     }
     detectedLegend = null;

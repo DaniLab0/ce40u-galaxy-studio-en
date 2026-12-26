@@ -119,7 +119,7 @@ const DRAWER_HTML = `
       </div>
 
       <div class="tg-callout">
-        <strong>Still disabled on this mirror:</strong> This site stays a translated web tool, not a firmware installer. Server endpoints (<code>/api/releases</code>, <code>/api/authorize/</code>, <code>/api/transfer/</code>, <code>/stage2/</code>, and <code>/api/shortcut</code>) remain blocked. Use <strong>Firmware Updates (External)</strong> in the top bar for official updates or Factory 1.09 / 1.24 recovery.
+        <strong>Still disabled on this mirror:</strong> This site stays a translated web tool, not a firmware installer. Server endpoints (<code>/api/releases</code>, <code>/api/authorize/</code>, <code>/api/transfer/</code>, <code>/stage2/</code>, and <code>/api/shortcut</code>) remain blocked. Use <strong>Official Updater ↗</strong> in the top bar for official updates or Factory 1.09 / 1.24 recovery.
       </div>
     </section>
 
@@ -148,11 +148,11 @@ const DRAWER_HTML = `
           <p>Resets the active factory profile slot after confirmation and reads back all 16 standard buttons to verify. Requires Classic <code>RS1</code> firmware or Ultimate Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>. Blocked while Read-Only Lock is on.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Firmware Updates (External)</strong><span class="tg-pill">Info Only</span></div>
+          <div class="tg-item-top"><strong>Official Updater ↗</strong><span class="tg-pill">External Link</span></div>
           <p>Opens a link to <code>ce40u.michong.vip</code> for official firmware flashing or Factory 1.09 / 1.24 recovery. Static and offline copies never flash firmware.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Offline Copy</strong><span class="tg-pill">ZIP ~2.1 MB</span></div>
+          <div class="tg-item-top"><strong>Download Site (ZIP)</strong><span class="tg-pill">ZIP ~2.1 MB</span></div>
           <p>Downloads this site as plain HTML, CSS, JS, images, and small local server scripts so you can run it without internet.</p>
         </div>
         <div class="tg-item tg-item-row-new">

@@ -160,7 +160,7 @@ export function mountUpdates({publicKey, getKind, getModel, getVersion, getCompa
       find('writing').hidden = stage !== 'secure';
       find('notes').hidden = false;
       find('notes').textContent = stage === 'secureDone' ? 'Future updates will not expose plaintext firmware to the browser.' :
-        'Only applies to controllers with the secure updater and key provisioned. Standard XBOX and normal IAP modes will not appear; if the list is empty, close this dialog and use Firmware Updates (External).';
+        'Only applies to controllers with the secure updater and key provisioned. Standard XBOX and normal IAP modes will not appear; if the list is empty, close this dialog and use Official Updater ↗.';
       find('refresh').hidden = true;
       find('secure-start').hidden = stage !== 'secure';
       find('secure-start').disabled = busy;
@@ -257,11 +257,11 @@ export function mountUpdates({publicKey, getKind, getModel, getVersion, getCompa
     } else if (button.parentNode !== help) help.append(button);
     legendButton.disabled = button.disabled = !available() || busy;
     legendButton.className = 'button button-ghost';
-    legendButton.textContent = pending(LEGEND) ? 'Resume Previous Install' : 'Firmware Updates (External)';
+    legendButton.textContent = pending(LEGEND) ? 'Resume Previous Install' : 'Official Updater ↗';
     button.className = 'button button-ghost';
-    if (!current) button.textContent = pending(CLASSIC) ? 'Resume Previous Install' : 'Firmware Updates (External)';
+    if (!current) button.textContent = pending(CLASSIC) ? 'Resume Previous Install' : 'Official Updater ↗';
     else if (checking) button.textContent = 'Checking updates…';
-    else if (checkError) button.textContent = 'Firmware Updates (External)';
+    else if (checkError) button.textContent = 'Official Updater ↗';
     else if (forced && latest) {
       button.classList.add('has-update');
       button.textContent = 'Update Required: ' + latest.version;
