@@ -1,7 +1,7 @@
 import {batchesPerMs} from './legend-codec.js';
 import {LEGACY_HZ} from './legend-codec.js';
 import {captureRest,capturePresses} from './u2-triggers.js';
-import {changeProfile,readProfiles} from './legend-profiles.js';
+import {changeProfile,readProfiles} from './legend-profiles.js?v=12';
 import {captureCircles} from './legend-circle.js';
 import {captureFactory, cardinal, checkFactorySettings, covered, factoryShape, pendingTravel} from './legend-factory.js';
 import {calibrationReady} from './legend-extension.js';

@@ -4,7 +4,7 @@ import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency } from './u2-lab07.js';
-import { mountLab07 } from './u2-lab-ui.js';
+import { mountLab07 } from './u2-lab-ui.js?v=12';
 import { writeTune } from './u2-auto.js';
 import { readTriggers } from './u2-triggers.js';
 import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js';
@@ -115,6 +115,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       const s=session;
       if (!s) return;
       s.action={op,slot};
+      // On a blank board the UI uses slot 1, even if the user kept the
+      // default grade. Commit it before copying to the first new slot.
+      if (op===2 && !s.profiles.boot && slot!==1) {
+        s.edits ??= {slot:1,base:s.profiles,config:active.config};
+        s.edits.persist=true;
+      }
       if (s.edits) s.edits.deadline=0;
       refresh();
       schedule(s,0);
@@ -243,6 +249,8 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       await exclusive(async ()=>{
         const result=await applyEdit(s,request,control.signal);
         if (session!==s) return;
+        if (request.op===2 && !sameSettings(active.config,result.tune.config))
+          throw new Error('Stick feel read back after saving differed from what was applied.');
         acceptProfile(s,result);
         if (request===s.action) return advanceSlot(s,request);
         s.edits.persist=request.op!==2 && request.op!==6;

@@ -3,8 +3,8 @@
   "commit": "dc5bcf9",
   "files": {
     "advanced-calibration.js": {
-      "sha256": "2a722c3d532a874b8abbf3d5f8f1505f63d208f2702933c96adf00bea28e20b7",
-      "size": 11914
+      "sha256": "1f74f505fa13ca347a8ab957eb34642d99e889adc02d08747ffff523d2b89d8a",
+      "size": 16428
     },
     "advanced-ui.js": {
       "sha256": "5cec3f8b1bb793892a19976a454d3481e8fe7806c34839e0d0ee1d29b5abdd63",
@@ -167,8 +167,8 @@
       "size": 15918
     },
     "u2-lab-ui.css": {
-      "sha256": "38092b00f15fbe0775f7679155d36c5ec350a68137696619a869033ea0977146",
-      "size": 9661
+      "sha256": "144be2aa61350d9b4c1430078ef980e7255ff8c1b143a471d9e632c2d6723e69",
+      "size": 11921
     },
     "u2-lab-ui.js": {
       "sha256": "8942cfcaffaeb756b27ddfc4972f0161c878610d952b33f00bb044f2214fe6f5",

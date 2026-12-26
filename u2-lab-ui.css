@@ -7,22 +7,45 @@
 #u2Lab07 #labGuard {margin:0 0 14px}
 #labAdvanced {max-width:960px;margin:auto;font-size:14px}
 #labAdvanced :is(.cal-steps,.cal-options) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
-#labAdvanced .cal-steps button {display:grid;gap:5px;text-align:left;padding:14px;border:1px solid var(--line);
+#labAdvanced .cal-steps button {display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);
   border-radius:10px;background:var(--surface);color:var(--ink);font-weight:600}
+#labAdvanced .cal-steps button:disabled {opacity:.72}
 #labAdvanced .cal-steps button[aria-pressed=true] {background:var(--pale);border-color:var(--green);color:var(--green-dark)}
+#labAdvanced .cal-steps button[aria-pressed=true]:disabled {opacity:1}
+#labAdvanced .cal-number {display:grid;place-items:center;border-radius:50%;width:26px;height:26px;
+  flex:none;background:var(--bg);color:var(--muted);font-size:13px}
+#labAdvanced [aria-pressed=true] .cal-number {background:var(--green);color:var(--surface)}
 #labAdvanced small {display:block;color:var(--muted);font-size:12px;font-weight:400;line-height:1.5}
-#labAdvanced .cal-guide {display:flex;align-items:center;justify-content:space-between;gap:18px;
-  border-radius:10px;background:var(--bg);padding:18px}
-#u2Tune #labTip {margin:0;color:var(--ink);font-size:15px;line-height:1.65}
+#labAdvanced .cal-guide {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:14px 24px;border-radius:12px;background:var(--bg);padding:20px 22px}
+.cal-demo {display:flex;gap:14px;color:var(--muted);font-size:12px;text-align:center}
+.cal-stick {display:grid;place-items:center;width:60px;aspect-ratio:1;border-radius:50%;margin:0 auto 6px;
+  border:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) center / 1px 100% no-repeat,
+  linear-gradient(var(--line),var(--line)) center / 100% 1px no-repeat,var(--surface)}
+.cal-stick::after {content:"";width:16px;height:16px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--pale)}
+.cal-stick.pushed {border-color:var(--green)}
+.cal-stick.pushed::after {transform:rotate(var(--direction)) translateX(21px)}
+@media(prefers-reduced-motion:no-preference) {
+  .cal-guide:has(#labDirections.cal-rim:not([hidden])) .cal-stick.pushed::after {transition:transform .12s linear}
+}
+#labAction {font-size:clamp(18px,2vw,22px);line-height:1.4}
+#u2Tune #labTip {margin:5px 0 0;color:var(--ink);font-size:14px;line-height:1.65;text-wrap:pretty}
 #labAdvanced .cal-guide button {flex:none;min-width:110px}
-#labDirections div {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:9px;font-size:12px}
-#labDirections span {color:var(--muted);padding:3px 6px;border:1px solid var(--line);border-radius:5px}
+#labDirections,#labCapture,#labFeedback {grid-column:1/-1}
+#labDirections {display:grid;gap:6px}
+#labDirections div {display:grid;align-items:center;grid-template-columns:5.8em repeat(4,minmax(0,1fr));gap:6px;font-size:13px}
+#labDirections.cal-rim div {grid-template-columns:5.8em repeat(8,minmax(0,1fr));font-size:12px}
+#labDirections strong {white-space:nowrap}
+#labDirections span {text-align:center;color:var(--muted);padding:4px 2px;border:1px solid var(--line);border-radius:5px;white-space:nowrap}
 #labDirections [data-level="1"] {border-color:var(--green)}
 #labDirections [data-level="2"] {color:var(--green-dark);background:var(--pale)}
-#labCapture {margin:12px 0}
-#labCapture progress {display:block;width:100%;height:8px;margin-top:6px;accent-color:var(--green)}
+.cal-guide:has(#labAction.tune-invalid) #labDirections span:not([data-level="2"]) {color:var(--amber);border-color:currentColor}
+#labCapture {display:flex;align-items:center;gap:16px;font-size:14px;font-weight:600;color:var(--green-dark)}
+#labCapturePhase {min-width:6.5em;text-align:right;white-space:nowrap}
+#labCapture progress {flex:1;min-width:0;height:10px;accent-color:var(--green)}
 #labFeedback:empty {display:none}
-#u2Tune #labFeedback {line-height:1.7;font-size:14px}
+#u2Tune #labFeedback {margin:0;line-height:1.6;font-size:13px;color:var(--green-dark)}
+#u2Tune #labFeedback.tune-invalid {color:var(--amber)}
 #labAdvanced .cal-options label {display:flex;align-items:baseline;gap:8px;cursor:pointer;font-weight:600}
 #labAdvanced .cal-options input {accent-color:var(--green);margin:0}
 #labAdvanced .cal-options small {margin-top:5px}
@@ -34,7 +57,13 @@
 #labAdvanced .tune-actions {flex-wrap:wrap}
 @media(max-width:760px) {
   #labAdvanced :is(.cal-steps,.cal-options) {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #labAdvanced .cal-guide {align-items:stretch;flex-direction:column;padding:14px}
+  #labAdvanced .cal-steps button {gap:6px;padding:10px 6px;font-size:13px}
+  #labAdvanced .cal-number {width:20px;height:20px;font-size:12px}
+  #labAdvanced .cal-guide {grid-template-columns:1fr;justify-items:stretch;text-align:center;padding:14px;gap:12px}
+  .cal-demo {justify-content:center;gap:28px}
+  #labDirections.cal-rim div {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #labDirections.cal-rim strong {grid-column:1/-1}
+  #labDirections div {gap:4px;font-size:12px}
 }
 #labFactoryPanel {
   display:grid;

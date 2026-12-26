@@ -1,7 +1,7 @@
 import {decodeSettings, sameSettings, crc16} from './legend-codec.js';
 import {decodeTrace06} from './lab-trace.js';
 import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js';
-import {readProfiles} from './legend-profiles.js';
+import {readProfiles} from './legend-profiles.js?v=12';
 import {readExtension,triggerRequest} from './legend-extension.js';
 import {assertWritable} from './safety.js';
 

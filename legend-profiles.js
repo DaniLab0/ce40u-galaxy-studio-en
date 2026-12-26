@@ -242,8 +242,8 @@ export async function changeProfile(device,current,shapeRevision,operation,slot,
       'Save failed. Please reconnect and retry.','Current calibration does not match the saved profile.','Please use a High-Speed USB connection.'];
     if (state.result!==1) {
       const error=new Error(errors[state.result] || 'Operation did not complete.');
-      error.calibrationMismatch=operation===3 && state.result===REFERENCE_CHANGED &&
-        state.revision===current.revision && state.mask===current.mask && state.boot===current.boot;
+      error.rejected=state.revision===current.revision && state.mask===current.mask && state.boot===current.boot;
+      error.calibrationMismatch=operation===3 && state.result===REFERENCE_CHANGED && error.rejected;
       throw error;
     }
     if (state.revision!==((current.revision+1)>>>0) || state.mask!==expectedMask ||

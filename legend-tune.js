@@ -5,9 +5,9 @@ import { sourceFrame } from './legend-extension.js';
 import { legendBridgeFamily } from './u2-codec.js';
 import { mountMeasure } from './u2-measure.js';
 import { readShape, sameShape, supportsLatency, requestFactory } from './legend-shape.js';
-import { mountLab07 } from './u2-lab-ui.js';
+import { mountLab07 } from './u2-lab-ui.js?v=12';
 import { factoryBusy } from './calibration-ui.js';
-import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js';
+import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=12';
 import { guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.
@@ -142,6 +142,8 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
         changeProfile(device,s.profiles,s.shape.revision,
         op,slot,values,control.signal),control);
       if (session!==s) throw new Error('Disconnected — please verify.');
+      if (op===2 && !sameSettings(active.config,result.tune.config))
+        throw new Error('Stick feel read back after saving differed from what was applied.');
       s.profiles=result.state;
       if (op===2 || op===3) s.activeSlot=slot;
       s.shape=result.shape;
@@ -149,11 +151,14 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
       if (s.latency) active.latency=true;
       if (s.device.galaxy) active.firmware=s.device.galaxyVersion;
       else if (s.keyboardVersion) active.firmware=s.keyboardVersion;
-      draft={...active.config};
+      if (!s.feelPending) draft={...active.config};
       measure.reset();
-      refresh(true);
+      refresh(!s.feelPending);
       message('');
     } catch(error) {
+      // A lost reply can leave RAM on a different slot than the startup slot.
+      if (session===s && (op===2 || op===3) && !error.rejected)
+        stop('Profile switch result could not be confirmed. Unplug and reconnect the controller. '+error.message);
       if (session===s) message(error.calibrationMismatch?'':error.message,!error.calibrationMismatch);
       throw error;
     } finally {

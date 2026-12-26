@@ -1,4 +1,4 @@
-import {mountU2Tune} from './legend-tune.js';
+import {mountU2Tune} from './legend-tune.js?v=12';
 import {mountKeys, testLayout} from './legend-keys.js';
 import {mountLights} from './legend-light.js';
 import {mountTriggers} from './legend-triggers.js';

@@ -5,11 +5,12 @@ import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js';
 import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js';
 
 const steps=[
-  {kind:'center',name:'Resting Center',ms:4,tip:'Set the controller flat on a table, let go of both sticks, and leave them still.'},
-  {kind:'release',name:'4-Way Recenter',ms:32,tip:'Push both sticks together right, up, left, and down to the rim. Hold half a second, release, and wait 1 second before the next direction.'},
-  {kind:'endpoint',name:'4-Way Endpoint',ms:32,tip:'Push both sticks together right, up, left, and down to the rim. Hold steady on each edge for at least half a second.'},
-  {kind:'rim',name:'8-Way Rim',ms:16,tip:'Press both sticks firmly against the outer rim and spin two slow, even circles. Release when prompted.'}
+  {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting. Click Apply Calibration after all 4 steps.'},
+  {kind:'release',name:'4-Way Recenter',ms:32,title:'Push to edge, then release',tip:'Push both sticks together right, up, left, and down. Wait for the release prompt each time and let the sticks return on their own.'},
+  {kind:'endpoint',name:'4-Way Endpoint',ms:32,title:'Push to edge and hold',tip:'Push both sticks together right, up, left, and down. Wait for the next direction prompt before moving on.'},
+  {kind:'rim',name:'8-Way Rim',ms:16,title:'Trace two slow circles',tip:'After starting, spin both sticks together along the rim (~4 seconds per circle). Release when prompted.'}
 ];
+const axes=DIRECTIONS.filter((_,i)=>i%2===0);
 const switches=[
   ['Center Offset','Reduces resting stick drift'],
   ['Return Damping','Helps sticks settle cleanly at center'],
@@ -33,21 +34,27 @@ export function mountAdvanced(root,run,legend,showRecord) {
     <div id="labAdvancedGuide">
       <div class="tune-row"><h3>Advanced Calibration</h3><span id="labChanges"></span></div>
       <div class="cal-steps" role="group" aria-label="Calibration steps">
-        ${steps.map(step=>`<button type="button" aria-pressed="false">${step.name}<small></small></button>`).join('')}
+        ${steps.map(step=>`<button type="button" aria-pressed="false">
+          <span class="cal-number" aria-hidden="true"></span><span>${step.name}<small></small></span>
+        </button>`).join('')}
       </div>
       <div class="cal-guide">
-        <div>
-          <p id="labTip"></p>
-          <div id="labDirections"></div>
+        <div class="cal-demo" aria-hidden="true">
+          ${SIDES.map(side=>`<div><span class="cal-stick"></span>${side}</div>`).join('')}
         </div>
-        <button class="button button-accent" id="labStart">Start Capture</button>
+        <div role="status" aria-atomic="true">
+          <strong id="labAction"></strong>
+          <p id="labTip"></p>
+        </div>
+        <button class="button button-accent" id="labStart" aria-describedby="labAction labTip">Start Capture</button>
         <button class="button button-outline" id="labStop" hidden>Cancel Capture</button>
+        <div id="labCapture" hidden>
+          <progress max="512" value="0" aria-label="Capture progress"></progress>
+          <span id="labCapturePhase"></span>
+        </div>
+        <div id="labDirections" hidden></div>
+        <p id="labFeedback" role="status"></p>
       </div>
-      <div id="labCapture" hidden>
-        <span id="labCapturePhase" role="status"></span>
-        <progress max="512" value="0" aria-label="Capture progress"></progress>
-      </div>
-      <p id="labFeedback" role="status"></p>
       <div class="cal-options">
         ${switches.map(([label,hint])=>`<label><input type="checkbox"><span>${label}<small>${hint}</small></span></label>`).join('')}
       </div>
@@ -65,14 +72,17 @@ export function mountAdvanced(root,run,legend,showRecord) {
     </div>`;
   const el=id=>root.querySelector('#lab'+id);
   const tabs=[...root.querySelectorAll('.cal-steps button')];
+  const sticks=root.querySelectorAll('.cal-stick');
   const bits=[...root.querySelectorAll('.cal-options input')];
   const values=root.querySelectorAll('.cal-values p');
   const progress=root.querySelector('progress');
   const completed=new Map();
-  let profile,tune,slot,locked,reason,draft,operation;
-  let stage=0, factoryGain=false;
+  let profile,tune,slot,locked,reason,draft,operation,failed;
+  let stage=0, factoryGain=false, saved=false;
 
   function note(message='',error=false) {
+    failed=null;
+    saved=false;
     el('Feedback').textContent=message;
     el('Feedback').classList.toggle('tune-invalid',error);
   }
@@ -86,18 +96,69 @@ export function mountAdvanced(root,run,legend,showRecord) {
   function clearFrom(index) {
     for (const step of steps.slice(index)) completed.delete(step.kind);
   }
+  function cue(title,tip,angle=null,move=[true,true]) {
+    if (el('Action').textContent!==title) el('Action').textContent=title;
+    if (el('Tip').textContent!==tip) el('Tip').textContent=tip;
+    sticks.forEach((stick,i)=>{
+      stick.classList.toggle('pushed',angle!==null && move[i]);
+      stick.style.setProperty('--direction',(angle??0)+'deg');
+    });
+  }
   function directions(coverage) {
     const panel=el('Directions');
-    panel.hidden=stage===0;
+    panel.hidden=stage===0 || !coverage?.left.length;
     if (panel.hidden) return;
-    const labels=stage===3 ? DIRECTIONS : DIRECTIONS.filter((_,i)=>i%2===0);
+    const labels=stage===3 ? DIRECTIONS : axes;
+    panel.classList.toggle('cal-rim',stage===3);
     panel.innerHTML=SIDES.map((side,i)=>{
-      const marks=i ? coverage?.right : coverage?.left;
-      return `<div>${side}${labels.map((name,j)=>{
-        const level=marks?.[j] || 0;
+      const marks=i ? coverage.right : coverage.left;
+      return `<div><strong>${side}</strong>${labels.map((name,j)=>{
+        const level=marks[j];
         return `<span data-level="${level}">${name}${level===2?' ✓':''}</span>`;
       }).join('')}</div>`;
     }).join('');
+  }
+  function guideAxes(job,step,n) {
+    // Older boards can only return the direction samples after recording.
+    if (profile.labVersion===7) {
+      const index=Math.floor(n/128);
+      if (n%128>=64) cue('Release both sticks','Let both sticks return to center and wait for the next prompt.');
+      else cue('Push both sticks '+axes[index],'Hold steady on the rim until prompted to release.',-90*index);
+      return;
+    }
+    const {left=[],right=[]}=job.coverage??{};
+    const index=axes.findIndex((_,i)=>left[i]!==2 || right[i]!==2);
+    if (index<0) {
+      cue('All 4 directions recorded','Release both sticks and wait for the countdown to finish.');
+      return;
+    }
+    const move=[left[index]!==2,right[index]!==2];
+    const who=move.every(Boolean)?'Both sticks':SIDES[move.indexOf(true)];
+    const direction=axes[index];
+    const release=step.kind==='release';
+    if (release && left[index] && right[index]) {
+      if (job.releasing!==index) {
+        job.releasing=index;
+        job.releaseAt=n;
+      }
+      if ((n-job.releaseAt)*step.ms<1500) {
+        cue('Release both sticks','Let them return on their own and wait for the checkmark.');
+        return;
+      }
+      cue(who+' — push '+direction+' again','Push all the way, then let go completely and wait 1 second.',-90*index,move);
+      return;
+    }
+    cue(who+' — push '+direction+' to rim',release?'Wait for the "Release" prompt before letting go.':'Hold steady on the edge until the checkmark appears.',-90*index,move);
+  }
+  function showInstructions(step,needsEndpoint,changed) {
+    if (reason) return cue('Waiting to start',reason);
+    if (saved) return cue('Calibration applied','You can check stick travel in Outer Rim Test.');
+    if (needsEndpoint) return cue('Finish 4-Way Endpoint first','Click 4-Way Endpoint above to capture it, then come back to spin the rim.');
+    if (failed) return cue(step.name+' failed',failed.message);
+    if (completed.has(step.kind) && step.kind==='rim') {
+      return cue('8-Way Rim captured',changed?'Click Apply Calibration below to save.':'Values already match current calibration.');
+    }
+    cue(step.title,step.tip);
   }
   function render() {
     const unsupported=legend && profile.factoryOnly;
@@ -116,15 +177,23 @@ export function mountAdvanced(root,run,legend,showRecord) {
       button.disabled=busy;
       button.setAttribute('aria-pressed',String(stage===index));
       const item=steps[index];
-      button.querySelector('small').textContent=completed.has(item.kind)?'Captured':(512*item.ms/1000).toFixed(1)+' s';
+      const done=completed.has(item.kind);
+      button.querySelector('.cal-number').textContent=done?'✓':index+1;
+      button.querySelector('small').textContent=done?'Captured':(512*item.ms/1000).toFixed(1)+' s';
     });
-    el('Tip').textContent=reason || (needsEndpoint?'Capture 4-Way Endpoint first before measuring 8-Way Rim.':step.tip);
     el('Start').hidden=!!operation;
-    el('Start').textContent=completed.has(step.kind)?'Recapture':'Start Capture';
+    const repeat=saved || completed.has(step.kind);
+    el('Start').textContent=failed?'Retry Step':repeat?'Recapture':'Start Capture';
+    el('Start').classList.toggle('button-outline',repeat && !failed);
+    el('Start').classList.toggle('button-accent',!repeat || !!failed);
+    el('Action').classList.toggle('tune-invalid',!!failed);
     el('Start').disabled=blocked || needsEndpoint;
     el('Capture').hidden=el('Stop').hidden=!operation || operation.writes;
     el('Stop').disabled=!!operation?.control.signal.aborted;
-    if (!operation) directions(completed.get(step.kind)?.coverage);
+    if (!operation) {
+      showInstructions(step,needsEndpoint,changed);
+      directions(failed ? failed.coverage : completed.get(step.kind)?.coverage);
+    }
     el('Changes').textContent=pending?'Finish 8-Way Rim capture':changed?'Unapplied changes':'Synced';
     el('SaveTip').textContent=noReference?'Enable at least one of Center Offset or Rim Calibration.':
       profile.labVersion>=15?'Saves to Profile '+slot+' and loads automatically on boot.':'Resets after power off.';
@@ -164,8 +233,10 @@ export function mountAdvanced(root,run,legend,showRecord) {
     clearFrom(stage+1);
     completed.set(step.kind,{...record,coverage:result.progress});
     draft=next;
-    if (stage<steps.length-1) stage++;
-    note(step.name+' captured. '+result.details.join('. '));
+    if (stage<steps.length-1) {
+      stage++;
+      note(step.name+' captured. Proceed to '+steps[stage].name+'.');
+    } else note();
   }
 
   async function operate(writes) {
@@ -175,17 +246,35 @@ export function mountAdvanced(root,run,legend,showRecord) {
     const current=profile, settings=tune, requested=draft, step=steps[stage];
     const rate=settings.config.rate, stride=step.ms*batchesPerMs(rate);
     const onFrames=frames=>{
-      if (operation===job && !signal.aborted)
-        directions(calibrationProgress08(step.kind,frames,rate,stride,requested,legend,legend));
+      if (operation!==job || signal.aborted) return;
+      job.coverage=calibrationProgress08(step.kind,frames,rate,stride,requested,legend,legend);
+      directions(job.coverage);
+      if (!job.reading && (step.kind==='release' || step.kind==='endpoint'))
+        guideAxes(job,step,frames.length);
     };
     const onProgress=(phase,n)=>{
       if (operation!==job || signal.aborted) return;
-      progress.value=n;
-      el('CapturePhase').textContent=phase==='reading'?'Release the sticks — reading…':
-        'Capturing · '+Math.ceil((512-n)*step.ms/1000)+' s left';
+      job.reading=phase==='reading' || n===512;
+      progress.value=job.reading?512:n;
+      if (job.reading) {
+        cue('Release sticks now','Checking captured data.');
+        el('CapturePhase').textContent='Reading…';
+        return;
+      }
+      el('CapturePhase').textContent=((512-n)*step.ms/1000).toFixed(1)+' s left';
+      if (step.kind==='center') cue('Hold still','Take your hands off both sticks until the countdown ends.');
+      else if (step.kind==='rim') cue('Trace outer rim slowly','Follow the guide for two circles until prompted to release.',720*n/512);
+      else if (current.labVersion===7 || !job.coverage) guideAxes(job,step,n);
     };
     note(writes?'Saving calibration…':'');
-    if (!writes) { directions(); onProgress('recording',0); }
+    if (writes) {
+      cue('Applying calibration','Keep the controller connected.');
+    } else {
+      directions();
+      cue('Get ready','Release both sticks and wait for the prompt before moving.');
+      progress.value=0;
+      el('CapturePhase').textContent='Preparing…';
+    }
     render();
     try {
       const write=legend ? writeLegend : writeShape;
@@ -198,13 +287,20 @@ export function mountAdvanced(root,run,legend,showRecord) {
       if (writes) {
         reset(data.shape);
         note(current.labVersion>=15?'Calibration saved to Profile '+slot+' and verified from readback.':'Calibration applied.');
+        saved=true;
       } else {
         const record={kind:step.kind,capture:data,profile:current,tune:settings};
         showRecord(record,step.name);
         analyze(step,record);
       }
     } catch (error) {
-      if (operation===job) note(signal.aborted?'Capture canceled.':error.message,!signal.aborted);
+      if (operation!==job) return;
+      if (signal.aborted) note('Capture canceled.');
+      else if (writes) note(error.message,true);
+      else {
+        note(completed.has(step.kind)?'Kept the previous successful capture.':'');
+        failed={message:error.message,coverage:job.coverage};
+      }
     } finally {
       if (operation===job) { operation=null; render(); }
     }

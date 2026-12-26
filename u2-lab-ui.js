@@ -1,6 +1,6 @@
 import {batchesPerMs, LEGACY_HZ} from './u2-codec.js';
 import {mountFactory, factoryBusy} from './calibration-ui.js';
-import {mountAdvanced} from './advanced-calibration.js';
+import {mountAdvanced} from './advanced-calibration.js?v=12';
 import {mountLatency} from './u2-latency.js';
 import {mountAuto} from './u2-auto.js';
 import {capture07, captureTimeline, freshRate} from './u2-lab07.js';
