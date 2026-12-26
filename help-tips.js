@@ -303,10 +303,10 @@ const SECTION_TIPS = [
     }
   },
   {
-    selector: '[data-page="outerTest"], #outerTest .outer-tools h2',
+    selector: '[data-page="outerTest"], #outerTest .outer-tools p',
     tip: {
       title: 'Outer Rim Test',
-      body: 'Live circularity sweep for both sticks. Spin each stick along the rim to fill 32 directions and see average radius error (0% blue to 15%+ red).',
+      body: 'Live circularity sweep for both sticks. Spin each stick along the rim to fill all 32 directions and see average radius error and minimum reach % (0% blue to 15%+ red).',
       tip: 'Reads USB trace when connected to Galaxy firmware, or standard Gamepad API otherwise.'
     }
   },

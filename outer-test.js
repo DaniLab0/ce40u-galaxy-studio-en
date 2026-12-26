@@ -1,28 +1,28 @@
 import { getPads, usbGamepad } from './button-test-ui.js';
 
 const tau = 2 * Math.PI;
-export const newSweep = () => ({ sectors: new Float64Array(72), peaks: new Float64Array(32) });
+// Plot the same 32 directional peaks that the original test uses for scoring.
+const directions = 32;
+const sectorAngle = tau / directions;
+export const newSweep = () => new Float64Array(directions);
 
 export function sampleSweep(sweep, x, y) {
   const radius = Math.hypot(x, y);
-  if (!radius) return;
-  const angle = Math.atan2(y, x);
-  let clockwise = angle + Math.PI / 2;
-  if (clockwise < 0) clockwise += tau;
-  const i = Math.floor(clockwise / tau * 72);
-  sweep.sectors[i] = Math.max(sweep.sectors[i], radius);
-  if (radius < 0.2) return;
-  const j = (Math.round(angle / (Math.PI / 16)) + 32) % 32;
-  sweep.peaks[j] = Math.max(sweep.peaks[j], radius);
+  if (!Number.isFinite(radius) || radius < 0.2) return;
+  const index = (Math.round(Math.atan2(y, x) / sectorAngle) + directions) % directions;
+  sweep[index] = Math.max(sweep[index], radius);
 }
 
-export function sweepResult({ peaks }) {
-  let count = 0, sum = 0;
-  for (const r of peaks) if (r) {
-    sum += (1 - r) ** 2;
+export function sweepResult(peaks) {
+  let count = 0, sum = 0, minimum = Infinity;
+  for (const radius of peaks) {
+    if (!radius) continue;
+    sum += (1 - radius) ** 2;
+    minimum = Math.min(minimum, radius);
     count++;
   }
-  return { count, error: count < 5 ? 0 : 100 * Math.sqrt(sum / count) };
+  if (count < directions) return { count, error: null, minimum: null };
+  return { count, error: 100 * Math.sqrt(sum / count), minimum: 100 * minimum };
 }
 
 function color(radius) {
@@ -32,8 +32,8 @@ function color(radius) {
   return 'rgba(' + rgb.map(Math.floor).join(',') + ',0.45)';
 }
 
-function draw(view, x, y) {
-  const { ctx, sweep } = view;
+function draw(view) {
+  const { ctx, sweep, x, y } = view;
   ctx.setTransform(2,0,0,2,360,360);
   ctx.clearRect(-180,-180,360,360);
   const circle = (radius, stroke) => {
@@ -48,13 +48,12 @@ function draw(view, x, y) {
   ctx.moveTo(-150,0); ctx.lineTo(150,0);
   ctx.moveTo(0,-150); ctx.lineTo(0,150);
   ctx.stroke();
-  const step = tau/72;
-  sweep.sectors.forEach((r, i) => {
+  sweep.forEach((r, i) => {
     if (!r) return;
-    const start = i * step - Math.PI/2;
+    const start = (i - 0.5) * sectorAngle;
     ctx.beginPath();
     ctx.moveTo(0,0);
-    ctx.arc(0,0,140*r,start+.0075,start+step-.0075);
+    ctx.arc(0,0,140*r,start+.0075,start+sectorAngle-.0075);
     ctx.closePath();
     ctx.fillStyle = color(r);
     ctx.fill();
@@ -70,16 +69,17 @@ function draw(view, x, y) {
     ctx.fillStyle = '#ef5350';
     ctx.fill();
   }
-  const { error, count } = sweepResult(sweep);
-  view.score.textContent = error.toFixed(1) + '%';
-  view.count.textContent = count + ' / 32 directions';
+  const { error, count, minimum } = sweepResult(sweep);
+  view.score.textContent = error === null ? '—' : error.toFixed(1) + '%';
+  view.count.textContent = count + ' / ' + directions + ' directions';
+  view.minimum.textContent = 'Min reach ' + (minimum === null ? '—' : minimum.toFixed(1) + '%');
   view.axes.textContent = 'X ' + x.toFixed(3) + '   Y ' + y.toFixed(3);
 }
 
 export function mountOuterTest(root, trace) {
   root.innerHTML = `
     <div class="outer-tools">
-      <h2>Outer Rim Test</h2>
+      <p>Slowly spin each stick along the outer rim until all ${directions} directions fill in.</p>
       <span role="status"></span>
       <button class="button button-outline" type="button" data-clear>Clear</button>
       <button class="button button-accent" type="button" data-toggle>Start Test</button>
@@ -90,7 +90,7 @@ export function mountOuterTest(root, trace) {
           <figcaption>${label}<span></span></figcaption>
           <div class="outer-plot">
             <canvas width="720" height="720" aria-label="${label} outer rim sweep"></canvas>
-            <div>Avg Error<strong></strong></div>
+            <div>Outer Rim Error<strong></strong><span></span></div>
           </div>
           <output></output>
         </figure>`).join('')}
@@ -98,51 +98,66 @@ export function mountOuterTest(root, trace) {
     <div class="outer-key">Radius Error <span>0%</span><i></i><span>15%+</span></div>`;
   const views = [...root.querySelectorAll('figure')].map(fig => ({
     ctx: fig.querySelector('canvas').getContext('2d'),
-    axes: fig.querySelector('output'), count: fig.querySelector('span'),
-    score: fig.querySelector('strong'), sweep: newSweep()
+    axes: fig.querySelector('output'), count: fig.querySelector('figcaption span'),
+    score: fig.querySelector('strong'), minimum: fig.querySelector('.outer-plot span')
   }));
   const button = root.querySelector('[data-toggle]');
   const status = root.querySelector('[role=status]');
-  let running = false, frame, epoch, visible, source;
+  let running = false, frame, epoch, visible, source, lastReport;
+  function setStatus(message) {
+    if (status.textContent !== message) status.textContent = message;
+  }
   function clear() {
-    for (const v of views) {
-      v.sweep = newSweep();
-      draw(v,0,0);
+    for (const view of views) {
+      view.sweep = newSweep();
+      view.x = view.y = 0;
+      draw(view);
     }
     source = null;
+    // A cached peak from before Start or Clear can mask a short direction.
+    lastReport = running ? trace() : null;
+    if (running) setStatus('Waiting for stick output');
   }
   function stop(message) {
     running = false;
     cancelAnimationFrame(frame);
     button.textContent = 'Start Test';
-    status.textContent = message;
+    setStatus(message);
   }
   function tick() {
     if (!running) return;
     frame = requestAnimationFrame(tick);
     if (document.hidden) return;
     const report = trace();
+    if (report && report.generation === lastReport?.generation &&
+        report.snapshotCycles === lastReport?.snapshotCycles) return;
     const pads = report === undefined ? getPads() : [usbGamepad(report)];
     const pad = pads.length === 1 && pads[0];
     if (!pad || pad.axes?.length < 4 || !pad.axes?.slice(0,4).every(Number.isFinite)) {
-      status.textContent = pads.length > 1 ? 'Connect only one controller' : 'Waiting for stick output';
+      if (source && report === undefined) clear();
+      setStatus(pads.length > 1 ? 'Connect only one controller' : 'Waiting for stick output');
       return;
     }
     const id = pad.index + ':' + pad.id;
     if (source && source !== id) clear();
     source = id;
-    status.textContent = report === undefined ? 'Testing · Gamepad' : 'Testing · USB';
+    lastReport = report;
+    setStatus(report === undefined ? 'Testing · Gamepad' : 'Testing · USB');
     const axis = i => Math.max(-1,Math.min(1,pad.axes[i]));
     views.forEach((view,i) => {
       const x = axis(i*2), y = axis(i*2+1);
+      if (view.x === x && view.y === y) return;
+      view.x = x;
+      view.y = y;
       sampleSweep(view.sweep,x,y);
-      draw(view,x,y);
+      draw(view);
     });
   }
   button.onclick = () => {
+    if (!visible) return;
     if (running) return stop('Test stopped');
-    clear();
     running = true;
+    clear();
     button.textContent = 'Stop Test';
     tick();
   };
@@ -151,6 +166,7 @@ export function mountOuterTest(root, trace) {
     if (!running) stop('Ready');
   };
   return {
+    get running() { return running; },
     show(open, session) {
       if (epoch !== session || (visible && !open)) {
         stop('Ready');

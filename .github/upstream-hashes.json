@@ -107,12 +107,12 @@
       "size": 4399
     },
     "outer-test.css": {
-      "sha256": "6fc9e66c810233460718e80183909754b94e25757a1c9c12b44ef7d12486169f",
-      "size": 2877
+      "sha256": "a0429a2645170939c2385a61d43e953de868c6ddc4fbf69dbbdaf2d04175fd73",
+      "size": 1774
     },
     "outer-test.js": {
-      "sha256": "1e6b4a3ebbe686ae82ad8d7598ce0b02ff7ee75db6a2b28f0f7dc8f299371a6c",
-      "size": 5250
+      "sha256": "c9f26955d36493013a473a81fb3cca53ca6ae9f5d09af9b268f39c9680922a33",
+      "size": 6168
     },
     "personal-ui.js": {
       "sha256": "7badf3ededf487f2c0c171295827e4b1b1ae34eaf45b2f86e30e19be2878e386",

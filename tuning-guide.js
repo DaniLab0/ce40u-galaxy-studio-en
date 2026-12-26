@@ -51,7 +51,7 @@ const DRAWER_HTML = `
             <tr>
               <td>Stick Outer Rim</td>
               <td>No dedicated rim graph</td>
-              <td>New <strong>Outer Rim Test</strong> under Calibration (72 sectors, 32 directions, avg error %)</td>
+              <td>New <strong>Outer Rim Test</strong> under Calibration (32 directions, avg error %, min reach %)</td>
             </tr>
             <tr>
               <td>Factory reset</td>
@@ -91,7 +91,7 @@ const DRAWER_HTML = `
         <h3>What Changed in 0.3</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
           <li><b>Firmware 0.3 &amp; Legend Tags:</b> Adds Classic <code>0.3</code> detection (separating F11 bit 6 from bit 7) plus Legend <code>L9M</code> (M4 restore), <code>L9R</code> (reset), <code>L95</code> (<code>0.29.5</code>), and <code>L30</code> (<code>0.3</code>). Note that <code>0.3</code> is release 30, newer than <code>0.29.4</code>.</li>
-          <li><b>Outer Rim Test:</b> New live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Spin both sticks along the shell rim to chart 72 sectors and average error across 32 directions (<code>0%</code> blue to <code>15%+</code> red). Works via USB trace or standard Gamepad API.</li>
+          <li><b>Outer Rim Test:</b> Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Spin both sticks along the shell rim to plot the 32 directional peaks used for scoring, showing average error and <strong>Min reach %</strong> once all 32 directions fill in (<code>0%</code> blue to <code>15%+</code> red), with cached-frame and disconnect guards. Works via USB trace or standard Gamepad API.</li>
           <li><b>Restore Defaults:</b> New highlighted top-bar button resets the active factory profile slot (requires Classic <code>RS1</code> firmware or Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>) and verifies all 16 standard buttons after rebooting state. Blocked while Read-Only Lock is ON.</li>
           <li><b>M3 &amp; M4 Triangle Keys:</b> Legend Mapping now includes <strong>M3 (Left Triangle, default Toggle Lights)</strong> and <strong>M4 (Right Triangle, default NS Screenshot)</strong>, with safety prompts before overwriting M4 on firmware that cannot restore NS Screenshot alone.</li>
           <li><b>Updated Mapping UI:</b> Adds a Diagram / List toggle, inline SVG icons, live readout showing Controller Output + browser-detected keyboard keys, connector lines on all extra buttons, and grouped QWERTY rows for phones.</li>
@@ -361,8 +361,8 @@ const DRAWER_HTML = `
           <p>Added back on rebuilt Ultimate Legend <code>0.3</code> (<code>0xf0..0xff</code> marker) and Classic CE40U. Lets you capture Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim individually, toggle the 4 calibration switches, inspect raw values, and verify the saved shape on readback. Older factory-only UL builds show a prompt to reinstall the latest <code>0.3</code> build.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">72 Sectors</span></div>
-          <p>Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Charts 72 sectors and average error across 32 directions (<code>0%</code> blue to <code>15%+</code> red) using either the USB trace or the browser Gamepad API.</p>
+          <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">32 Directions</span></div>
+          <p>Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Plots the 32 directional peaks used for scoring and shows average error plus <strong>Min reach %</strong> once all 32 directions fill in (<code>0%</code> blue to <code>15%+</code> red) using either the USB trace or the browser Gamepad API.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Calibration Switches</strong><span class="tg-pill">Faceplate On</span></div>
