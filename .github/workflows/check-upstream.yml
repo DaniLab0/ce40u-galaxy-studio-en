@@ -1,0 +1,79 @@
+name: Check Upstream CN Updates
+
+on:
+  schedule:
+    # 08:00, 12:00, 16:00, 20:00 Asia/Shanghai (UTC+8, no DST)
+    - cron: '0 0,4,8,12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-upstream
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check ce40u.michong.vip for updates
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          OUTPUT=$(python3 .github/scripts/check_upstream.py 2>&1)
+          STATUS=$?
+          set -e
+          echo "$OUTPUT"
+
+          if [ "$STATUS" -eq 0 ]; then
+            echo "No upstream updates."
+            exit 0
+          fi
+
+          if [ "$STATUS" -eq 1 ]; then
+            echo "Upstream check failed."
+            exit 1
+          fi
+
+          # Status 2: UPDATES_FOUND — open or update a single tracking issue without spamming duplicates.
+          gh label create upstream-update --color f5ca89 --description "Detected changes on ce40u.michong.vip" --force
+
+          BODY_FILE=$(mktemp)
+          {
+            echo "Detected changes on \`https://ce40u.michong.vip/\` compared to \`.github/upstream-hashes.json\`."
+            echo ""
+            echo '```text'
+            echo "$OUTPUT"
+            echo '```'
+            echo ""
+            echo "Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo ""
+            echo "_Note: This watcher is read-only and never downloads raw \`.bin\` firmware files. Review and sync manually, then update \`.github/upstream-hashes.json\`._"
+          } > "$BODY_FILE"
+
+          EXISTING=$(gh issue list --label upstream-update --state open --limit 1 --json number,body -q '.[0]')
+          if [ -z "$EXISTING" ] || [ "$EXISTING" = "null" ]; then
+            gh issue create \
+              --title "Upstream CN update detected on ce40u.michong.vip" \
+              --label upstream-update \
+              --body-file "$BODY_FILE"
+          else
+            NUM=$(echo "$EXISTING" | jq -r '.number')
+            OLD_DIFF=$(echo "$EXISTING" | jq -r '.body' | sed -n '/^```text$/,/^```$/p')
+            NEW_DIFF=$(sed -n '/^```text$/,/^```$/p' "$BODY_FILE")
+            if [ "$OLD_DIFF" != "$NEW_DIFF" ]; then
+              gh issue edit "$NUM" --body-file "$BODY_FILE"
+              gh issue comment "$NUM" --body "Upstream diff changed (run ${{ github.run_id }}). Issue body updated above."
+            else
+              echo "Issue #$NUM already reflects this exact diff — skipping duplicate comment."
+            fi
+          fi
+          rm -f "$BODY_FILE"
