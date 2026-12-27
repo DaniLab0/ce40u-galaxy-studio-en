@@ -182,51 +182,51 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Step (Output Hysteresis)</strong><span class="tg-pill">1&ndash;255</span></div>
-          <p>Holds the output still until the stick moves by this many counts (out of 32,767). It skips this check when crossing center or hitting the outer edge so you still hit 0 and 100%.</p>
+          <p>Ignores tiny shake until the stick moves a set amount, so resting wobble won't jitter your aim or movement. Higher = calmer but steppier. <em>Technical:</em> measured in raw counts out of 32,767 (<code>8 &asymp; 0.024%</code>), and skipped when crossing center or hitting the outer edge so 0% and 100% always register.</p>
           <ul class="tg-opts">
-            <li><code>1</code> <b>Fine/Off</b> (Legend: Ultra-Fine): Off. Every tiny change is sent.</li>
-            <li><code>2</code> <b>Very Fine</b> (Legend: Fine): Hides 1-count flicker.</li>
-            <li><code>4</code> <b>Smooth</b>: Light shake cleanup; slow aim stays fine.</li>
-            <li><code>8</code> <b>Balanced</b>: Common choice for movement sticks.</li>
-            <li><code>16</code> <b>Stable</b>: Calmer, though slow aim can feel slightly notched.</li>
-            <li><code>32</code> <b>Stepped</b> (Legend: Coarse): Heavy shake filter with visible steps.</li>
-            <li><code>64</code> <b>Coarse</b> (Legend: Heavy Coarse): Big jumps between readings.</li>
-            <li><code>Custom</code>: Any whole number from 1 to 255.</li>
+            <li><code>1</code> <b>Fine/Off</b> (Legend: Ultra-Fine): Off. Every tiny change passes through.</li>
+            <li><code>2</code> <b>Very Fine</b> (Legend: Fine): Hides 1-count flicker (<code>~0.003%</code>).</li>
+            <li><code>4</code> <b>Smooth</b>: Light jitter cleanup (<code>~0.012%</code>); slow aim stays fine.</li>
+            <li><code>8</code> <b>Balanced</b>: Common choice for movement sticks (<code>~0.024%</code>).</li>
+            <li><code>16</code> <b>Stable</b>: Calmer (<code>~0.049%</code>), though slow aim starts to feel slightly notched.</li>
+            <li><code>32</code> <b>Stepped</b> (Legend: Coarse): Heavy shake filter (<code>~0.098%</code>) with visible steps.</li>
+            <li><code>64</code> <b>Coarse</b> (Legend: Heavy Coarse): Big jumps between readings (<code>~0.195%</code>).</li>
+            <li><code>Custom</code>: Any whole number from 1 to 255 (higher = stronger filter).</li>
           </ul>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Anti-Snapback</strong><span class="tg-pill">Dropdown</span></div>
-          <p>When you let go of a stick from a full push, the spring can whip past center and trigger the opposite way for a split second. This mutes that rebound (arms past 70% throw with perpendicular &le;40%, runs inside 24 ms of release, and cancels right away past 65% opposite push).</p>
+          <p>When you let go from a hard push, the spring can whip past center and briefly trigger the opposite way. This dampens that quick rebound. <em>Technical:</em> arms past 70% throw (perpendicular &le;40%), runs inside 24 ms of release, and cancels immediately past 65% opposite push.</p>
           <ul class="tg-opts">
-            <li><b>Off:</b> No damping. Fastest side-to-side reversals.</li>
-            <li><b>Light:</b> ~10 ms hold starting from 50% strength.</li>
-            <li><b>Adaptive:</b> ~12 ms hold scaled to how hard the stick snapped back.</li>
-            <li><b>Strong:</b> ~20 ms hold starting from 0%. Stops big bounce, can slow quick counter-flicks.</li>
+            <li><b>Off:</b> No bounce filtering. Fastest side-to-side reversals.</li>
+            <li><b>Light:</b> Catches small bounce (~10 ms recovery ramp starting at 50% output).</li>
+            <li><b>Adaptive:</b> Adjusts automatically to how hard the stick snaps back (~12 ms dynamic).</li>
+            <li><b>Strong:</b> Stops heavy bounce (~20 ms mute from 0% output). Can slow rapid back-and-forth flicks.</li>
           </ul>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Axis Flip (X / Y)</strong><span class="tg-pill">Legend</span></div>
-          <p>Flips left/right or up/down in the controller hardware. Useful for games that don't have an invert option.</p>
+          <p>Inverts left/right or up/down inside the controller itself. Useful for games that don't have an invert toggle.</p>
         </div>
 
         <div class="tg-subhead">Expert Mode</div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F)</strong><span class="tg-pill">Buttons</span></div>
-          <p>How much tiny wobble the raw sensor has to overcome before changing direction. Higher letters resist less. On firmware 0.11+ (through <code>0.3</code>): <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 firmware used <code>D 1.00</code> and <code>E 0.50</code>.</p>
+          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). <em>Technical (raw counts on 0.11+ through <code>0.3</code>):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>.</p>
         </div>
 
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Smoothing Window</strong><span class="tg-pill">1&ndash;32 scans</span></div>
-          <p>Averages this many recent sensor reads to cut noise. How long that takes in milliseconds depends on your Stick Sampling Rate:</p>
+          <div class="tg-item-top"><strong>Smoothing Window</strong><span class="tg-pill">1&ndash;32 samples</span></div>
+          <p>Averages this many sensor reads in a row to cut noise. Bigger = smoother but slightly softer; smaller = snappier but noisier. Real delay in milliseconds depends on your Stick Sampling Rate:</p>
           <table class="tg-mini">
-            <thead><tr><th>Scans</th><th>8 kHz</th><th>64 kHz</th><th>128 kHz</th></tr></thead>
+            <thead><tr><th>Samples</th><th>8 kHz</th><th>64 kHz</th><th>128 kHz</th></tr></thead>
             <tbody>
               <tr><td>1 (Off)</td><td>no avg</td><td>no avg</td><td>no avg</td></tr>
-              <tr><td>2</td><td>0.25 ms</td><td>0.03 ms</td><td>0.016 ms</td></tr>
-              <tr><td>4</td><td>0.50 ms</td><td>0.06 ms</td><td>0.031 ms</td></tr>
+              <tr><td>2</td><td>0.25 ms</td><td>0.031 ms</td><td>0.016 ms</td></tr>
+              <tr><td>4</td><td>0.50 ms</td><td>0.063 ms</td><td>0.031 ms</td></tr>
               <tr><td>8</td><td>1.00 ms</td><td>0.125 ms</td><td>0.063 ms</td></tr>
               <tr><td>16</td><td>2.00 ms</td><td>0.25 ms</td><td>0.125 ms</td></tr>
               <tr><td>32</td><td>4.00 ms</td><td>0.50 ms</td><td>0.25 ms</td></tr>
@@ -236,28 +236,28 @@ const DRAWER_HTML = `
 
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Flick Bypass Threshold<span class="tg-new-tag">0.29.4+ Slider</span></strong><span class="tg-pill">0 or 4&ndash;1024</span></div>
-          <p>Turns smoothing off during fast flicks so quick turns stay snappy. It waits for 2 fast jumps in a row so one random glitch won't trip it. The left half of the slider zooms into <code>0&ndash;64</code> for easier fine picking; the right half covers <code>64&ndash;1024</code>. Lower kicks in sooner, and <code>0</code> disables bypass.</p>
+          <p>Automatically pauses smoothing during fast flicks so quick turns stay instant. Lower = kicks in more easily; higher = stays smoothed longer; <code>0</code> keeps bypass off. The left half of the slider zooms into <code>0&ndash;64</code> for easier fine picking; the right half covers <code>64&ndash;1024</code>. <em>Technical:</em> waits for 2 fast jumps (delta per scan) in a row so one noise spike won't trip it.</p>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Radial Stability</strong><span class="tg-pill">Dropdown</span></div>
-          <p>Smooths how far out from center the stick is pushed. Good for steady circles along the shell rim. Ignores moves under 2% throw and jumps over 0.59% in a single tick.</p>
+          <p>Steadies how far out from center you're pushing — useful for even arcs or steady speed without wavy pressure. Fast flicks skip it automatically. <em>Technical:</em> only runs above 2% throw and for small &le;0.59% per-tick changes.</p>
           <ul class="tg-opts">
-            <li><b>Off:</b> No distance smoothing.</li>
-            <li><b>Light:</b> 125 &micro;s time constant.</li>
-            <li><b>Medium:</b> 250 &micro;s.</li>
-            <li><b>Strong:</b> 500 &micro;s.</li>
+            <li><b>Off:</b> No push-depth smoothing.</li>
+            <li><b>Light:</b> 0.125 ms (125 &micro;s) time constant.</li>
+            <li><b>Medium:</b> 0.25 ms (250 &micro;s) time constant.</li>
+            <li><b>Strong:</b> 0.50 ms (500 &micro;s) time constant.</li>
           </ul>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Angular Stability</strong><span class="tg-pill">Dropdown</span></div>
-          <p>Smooths tiny side-to-side angle wobble so straight pushes drift less. Ignores moves under 2% throw and jumps over 0.59% in a single tick.</p>
+          <p>Steadies the direction you're pushing so tiny hand wobble doesn't drift a straight line. Big fast turns skip it automatically. <em>Technical:</em> only runs above 2% throw and for small &le;0.59% per-tick changes.</p>
           <ul class="tg-opts">
             <li><b>Off:</b> Angle updates immediately.</li>
-            <li><b>Light:</b> 125 &micro;s. Trims small wobble.</li>
-            <li><b>Medium:</b> 250 &micro;s. Straighter lines, slightly softer micro-turns.</li>
-            <li><b>Strong:</b> 500 &micro;s.</li>
+            <li><b>Light:</b> 0.125 ms (125 &micro;s). Trims small wobble.</li>
+            <li><b>Medium:</b> 0.25 ms (250 &micro;s). Straighter lines, slightly softer micro-turns.</li>
+            <li><b>Strong:</b> 0.50 ms (500 &micro;s). Holds straight pushes firmly.</li>
           </ul>
         </div>
 
@@ -319,21 +319,21 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Boundary Shape</strong><span class="tg-pill">Dropdown</span></div>
-          <p>Sets how far diagonals reach when you push into a shell corner:</p>
+          <p>Controls how far the stick registers when you push diagonally into a shell corner:</p>
           <ul class="tg-opts">
-            <li><b>Raw:</b> Natural sensor shape.</li>
-            <li><b>Circle:</b> Round ring (<code>0.7071</code> diagonal). Good for racing and Rocket League at 1.45+ sens.</li>
-            <li><b>Circle-to-Square:</b> Blends round edges toward a square using Squareness Blend.</li>
-            <li><b>Square:</b> Lets diagonals hit 100% on both X and Y at the same time.</li>
+            <li><b>Raw:</b> No reshaping; uses the shell's natural corner reach.</li>
+            <li><b>Circle:</b> Round ring — diagonals hit 100% total distance (<code>~71%</code> X and Y each, <code>0.7071</code>). Good for racing and Rocket League at 1.45+ sens.</li>
+            <li><b>Circle-to-Square:</b> Blends between a round ring and a square using Squareness Blend.</li>
+            <li><b>Square:</b> Boosts corners so diagonals hit 100% on both X and Y together (faster diagonal turns).</li>
           </ul>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Squareness Blend</strong><span class="tg-pill">0&ndash;100%</span></div>
-          <p>Only active when Boundary Shape is set to <b>Circle-to-Square</b>.</p>
+          <p>Only active when Boundary Shape is set to <b>Circle-to-Square</b>. Higher pulls diagonal corners closer to a square.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Axial Snap</strong><span class="tg-pill">0&ndash;40%</span></div>
-          <p>Snaps pushes that are close to flat horizontal or vertical onto exact 0&deg;/90&deg; lines. Keep at <code>0%</code> for FPS, Racing, and Rocket League.</p>
+          <p>Pulls pushes that are close to flat horizontal or vertical onto exact 0&deg;/90&deg; lines. Can make diagonal aim feel sticky, so keep at <code>0%</code> for FPS, Racing, and Rocket League.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Response Curve (8-Point / Cubic Bezier)</strong><span class="tg-pill">Curve</span></div>
@@ -341,11 +341,11 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>CE40U Triggers (Start / End Deadzone)</strong><span class="tg-pill">LT / RT</span></div>
-          <p><b>Start DZ</b> ignores light touches up to that travel %. <b>End DZ</b> hits full 100% sooner (60&ndash;80% feels like a hair-trigger).</p>
+          <p><b>Start DZ</b> ignores light touches at the top of the pull. <b>End DZ</b> hits full 100% sooner (60&ndash;80% feels like a hair-trigger).</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Legend Trigger Deadzone<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">4% / 0% Reset</span></div>
-          <p>Dedicated LT/RT panel for Ultimate Legend (<code>0&ndash;99%</code>; Start + End must add up below 100%). Edits stay local until you click <strong>Apply &amp; Verify</strong>. Resetting a side now uses <code>4% / 0%</code> (down from 7%), though some micro-switch triggers still self-fire below 7%—bump Start DZ to <code>7%+</code> manually if needed.</p>
+          <p>Dedicated LT/RT panel for Ultimate Legend (<code>0&ndash;99%</code>; Start + End must add up below 100%). <b>Start</b> ignores light touches; <b>End</b> hits 100% earlier for a hair-trigger feel. Edits stay local until you click <strong>Apply &amp; Verify</strong>. Resetting a side uses <code>4% / 0%</code> (down from 7%), though some micro-switch triggers still self-fire below 7% — bump Start DZ to <code>7%+</code> manually if needed.</p>
         </div>
       </section>
 
@@ -354,15 +354,15 @@ const DRAWER_HTML = `
 
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Factory Calibration (3 Full Circles)<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Faceplate On</span></div>
-          <p>Daily-use calibration flow. Rotate both sticks smoothly for 3 full circles along the rim with the faceplate snapped on. On Legend <code>L95</code> / <code>L30</code>, editing curves or boundaries on one stick keeps calibrated rim correction intact on the other, and profile mismatches link straight here via <strong>Go to Factory Calibration</strong>.</p>
+          <p>Quick daily calibration flow. Rotate both sticks smoothly for 3 full circles along the rim with the faceplate snapped on. On Legend <code>L95</code> / <code>L30</code>, editing curves or boundaries on one stick keeps calibrated rim correction intact on the other, and profile mismatches link straight here via <strong>Go to Factory Calibration</strong>.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Advanced Calibration (4-Step)<span class="tg-new-tag">0.3 Rebuild</span></strong><span class="tg-pill">CE40U / UL L30</span></div>
-          <p>Added back on rebuilt Ultimate Legend <code>0.3</code> (<code>0xf0..0xff</code> marker) and Classic CE40U. Lets you capture Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim individually, toggle the 4 calibration switches, inspect raw values, and verify the saved shape on readback. Older factory-only UL builds show a prompt to reinstall the latest <code>0.3</code> build.</p>
+          <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3</code> (<code>0xf0..0xff</code> marker). Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle all 4 calibration switches, inspect raw values, and verify the saved shape on readback. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Older factory-only UL builds show a prompt to reinstall the latest <code>0.3</code> build.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">32 Directions</span></div>
-          <p>Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Plots the 32 directional peaks used for scoring and shows average error plus <strong>Min reach %</strong> once all 32 directions fill in (<code>0%</code> blue to <code>15%+</code> red) using either the USB trace or the browser Gamepad API.</p>
+          <p>Checks how evenly both sticks reach the outer edge under <strong>Calibration &rarr; Outer Rim Test</strong>. Plots all 32 scoring directions once filled (<code>0%</code> blue = round circle to <code>15%+</code> red = uneven/short). <strong>Outer Rim Error</strong> is the average roundness error; <strong>Min reach %</strong> shows the shortest direction so one clipped angle can't hide behind a good average.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Calibration Switches</strong><span class="tg-pill">Faceplate On</span></div>
@@ -382,12 +382,12 @@ const DRAWER_HTML = `
           <p>Quick checks showing idle wobble, return-to-center error, and full rim reach.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Trigger Mode / Start Mode</strong><span class="tg-pill">Dropdown</span></div>
-          <p>When a 512-frame high-speed capture starts: immediately on click, or once any axis passes <code>10%</code>, <code>50%</code> (flicks), or <code>80%</code> (snapback).</p>
+          <div class="tg-item-top"><strong>Recording Start Trigger (Trigger Mode)</strong><span class="tg-pill">Dropdown</span></div>
+          <p>When a 512-frame diagnostic recording starts: immediately on click, or once either stick passes <code>10%</code>, <code>50%</code> (flicks), or <code>80%</code> (snapback). Not related to the LT/RT triggers.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Capture Stride / Record Stride</strong><span class="tg-pill">1&ndash;128</span></div>
-          <p>Every clip holds 512 points. <code>1</code> saves every batch (most detail, shortest clip); <code>16&ndash;32</code> works well for slow circles; <code>128</code> records the longest span.</p>
+          <p>Every recording holds 512 snapshots. <code>1</code> saves every sample batch (highest detail, shortest clip); <code>16&ndash;32</code> works well for slow circles; <code>128</code> skips batches to record the longest time span.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Session Recordings History</strong><span class="tg-pill">Dropdown</span></div>
