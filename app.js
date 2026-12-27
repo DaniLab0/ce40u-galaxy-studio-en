@@ -13,7 +13,7 @@ import { mountLight } from './light.js';
 import { mountTriggerCalibration } from './trigger-calibration.js';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
 import { mountTuningGuide } from './tuning-guide.js?v=15';
-import { mountHelpTips } from './help-tips.js?v=15';
+import { mountHelpTips } from './help-tips.js?v=16';
 import { mountShareCodes } from './share-codes-ui.js?v=9';
 import { createShareAdapter } from './share-codes-adapter.js?v=9';
 

@@ -44,7 +44,7 @@ const TURN_OPTS = {
 
 const BOUND_OPTS = {
   '0': 'No reshaping. Uses whatever corner reach the physical stick shell naturally gives.',
-  '1': 'Round ring. Diagonals hit 100% total distance (~71% X and Y each, 0.7071). Good for racing and Rocket League at 1.45+ sens.',
+  '1': 'Round ring. Diagonals hit 100% total distance (~71% X and Y each, 0.7071). Keeps steering and circular arcs even.',
   '2': 'Blends between a round ring and a square using the Squareness Blend slider.',
   '3': 'Boosts corners so diagonals hit 100% on both X and Y at the same time (faster diagonal turns).'
 };
@@ -120,7 +120,7 @@ const TIP_BY_ID = {
     title: 'Smoothing Window',
     body: 'Averages recent stick reads to steady your aim. Higher sampling rates shrink the real delay so you can smooth out noise without adding noticeable lag.',
     options: WINDOW_OPTS,
-    tip: 'Most FPS players use 4–16 (at 64–128 kHz). Rocket League players usually run 1–4.'
+    tip: 'At 64–128 kHz, 4–16 suits most aiming setups; lower (1–4) feels more immediate and raw.'
   },
   leftThreshold: {
     title: 'Flick Bypass Threshold',
@@ -136,7 +136,7 @@ const TIP_BY_ID = {
     title: 'Radial Stability',
     body: 'Steadies how far out from center you’re pushing — great for smooth throttle/steering arcs without wavy pressure. Big fast moves skip it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
     options: RADIAL_OPTS,
-    tip: 'Light or Medium helps hold clean steering arcs. Leave Off for raw Rocket League.'
+    tip: 'Light or Medium helps hold clean steering arcs. Leave Off for raw, unsmoothed response.'
   },
   rightRadial: {
     title: 'Radial Stability',
@@ -148,7 +148,7 @@ const TIP_BY_ID = {
     title: 'Angular Stability',
     body: 'Steadies the direction you’re pushing so tiny sideways hand wobble doesn’t drift a straight line. Fast turns skip it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
     options: TURN_OPTS,
-    tip: 'Usually Off for racing and Rocket League.'
+    tip: 'Usually Off for racing or games needing sharp directional changes.'
   },
   rightTurn: {
     title: 'Angular Stability',
@@ -237,7 +237,7 @@ const BOUND_TIP = {
   title: 'Boundary Shape',
   body: 'Controls how far the stick registers when you push diagonally into a corner of the shell.',
   options: BOUND_OPTS,
-  tip: 'In Rocket League, 1.45+ in-game sens already hits full diagonal pitch and yaw on Circle.'
+  tip: 'Circle keeps diagonal reach even; pick Circle-to-Square or Square only if a game feels short on diagonal inputs.'
 };
 
 const DIRECTION_TIP = {
@@ -441,12 +441,12 @@ const RESPONSE_FIELD_TIPS = {
   '5': {
     title: 'Squareness Blend',
     body: 'Only works when Boundary Shape is set to Circle-to-Square. Higher pulls diagonal corners further out toward a square (0–100%).',
-    tip: 'Useful in Rocket League under 1.35 sens. Above 1.45, stick with Circle.'
+    tip: 'Useful if a game needs stronger diagonal reach at lower sensitivity. Keep Circle if diagonals already hit full speed.'
   },
   '6': {
     title: 'Axial Snap',
     body: 'Pulls nearly straight horizontal or vertical pushes onto exact 0°/90° lines (0–40%). Can make diagonal aim feel sticky.',
-    tip: 'Leave at 0% for FPS, Racing, and Rocket League so diagonals stay smooth.'
+    tip: 'Leave at 0% for most games so diagonal movement and aim stay smooth.'
   }
 };
 
