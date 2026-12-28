@@ -1,9 +1,9 @@
-import {mountU2Tune} from './legend-tune.js?v=17';
+import {mountU2Tune} from './legend-tune.js?v=19';
 import {mountKeys, testLayout} from './legend-keys.js';
 import {mountLights} from './legend-light.js';
-import {mountTriggers} from './legend-triggers.js?v=17';
+import {mountTriggers} from './legend-triggers.js?v=19';
 
-export {checkedLink} from './legend-link.js?v=17';
+export {checkedLink} from './legend-link.js?v=19';
 
 // The two editors share DOM IDs. Only the selected editor is attached to the page.
 export function mountLegend(root, options, currentPage) {

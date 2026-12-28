@@ -1,13 +1,13 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=17';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js?v=17';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=19';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=19';
 import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=17';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=17';
-import { mountLab07 } from './u2-lab-ui.js?v=17';
-import { writeTune } from './u2-auto.js?v=17';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=19';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=19';
+import { mountLab07 } from './u2-lab-ui.js?v=19';
+import { writeTune } from './u2-auto.js?v=19';
 import { readTriggers } from './u2-triggers.js';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=17';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=19';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];
@@ -350,7 +350,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     el('tuneRateActive').textContent=active ? 'Current '+active.config.rate+' kHz' : '';
     el('tuneRateTitle').textContent=active && !extended ? 'Stick Sampling Rate' : 'Sampling & Polling Rates';
     el('tuneRateSummary').textContent=active ? draft.rate+' kHz'+(extended?' · '+draft.usbHz+' Hz':'') : '';
-    const version=active ? session.shape?.labVersion??6 : 16;
+    const version=active ? session?.shape?.labVersion??6 : 16;
     const fastSampling=!!session?.fastSampling;
     el('sampleNote').textContent=draft.rate===128
       ? 'At 128 kHz, the same Smoothing Window finishes faster — quicker response, but potentially more jitter.'
@@ -484,14 +484,13 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     refresh(true);
     edited();
   }
-  undo.onclick=()=>replaceTune((session.edits || session.previous)?.config || active.config);
+  undo.onclick=()=>replaceTune((session?.edits || session?.previous)?.config || active.config);
   const showStats=mountLiveMetrics(el);
 
   const offline='Connect the controller via USB, then click "Connect Controller" in the top right.';
   async function stop(reason) {
     const old=session;
     if (!old) return;
-    legacyFeel.reset();
     session=null;
     clearTimeout(old.timer);
     clearTimeout(old.saveTimer);
@@ -500,20 +499,24 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     old.job?.reject(new DOMException('Disconnected','AbortError'));
     active=null;
     draft={...DEFAULTS};
-    measure.reset();
-    showStats(null);
-    el('tuneDetails').open=false;
-    el('tuneRates').open=true;
-    for (const side of sides) el(side+'Fine').open=false;
-    refresh(true);
-    if (old.job?.auto) reason='Auto-test interrupted. Reconnect and verify settings.';
-    if (old.edits || old.action) reason='Changes were not confirmed saved. Reconnect and verify.';
-    if (old.write || old.job?.writes) reason='Settings were not confirmed. Reconnect and verify.';
-    message(reason || offline,!!reason);
-    if (old.reject) old.reject(new Error(reason || 'Connection canceled.'));
-    else if (reason) onDisconnect(reason);
-    if (old.device.opened) {
-      try { await old.device.close(); } catch { /* already detached */ }
+    feelLayer='base';
+    try {
+      measure.reset();
+      showStats(null);
+      el('tuneDetails').open=false;
+      el('tuneRates').open=true;
+      for (const side of editSides) el(side+'Fine').open=false;
+      refresh(true);
+    } finally {
+      if (old.job?.auto) reason='Auto-test interrupted. Reconnect and verify settings.';
+      if (old.edits || old.action) reason='Changes were not confirmed saved. Reconnect and verify.';
+      if (old.write || old.job?.writes) reason='Settings were not confirmed. Reconnect and verify.';
+      message(reason || offline,!!reason);
+      if (old.reject) old.reject(new Error(reason || 'Connection canceled.'));
+      else if (reason) onDisconnect(reason);
+      if (old.device.opened) {
+        try { await old.device.close(); } catch { /* already detached */ }
+      }
     }
   }
   // Calibration and burst downloads share EP0 with diagnostics. Wait for the
@@ -685,7 +688,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
           shapeChanged=true;
           measure.reset();
         }
-        if ((next.labVersion>=9?next.labVersion:6)!==tuningVersion(v)) throw new Error('Failed to read calibration. Please reconnect.');
+        if ((next.labVersion>=9?next.labVersion:6)!==(v.labVersion??6)) throw new Error('Failed to read calibration. Please reconnect.');
         s.shape=next;
         s.checked=now;
       }
@@ -737,14 +740,13 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
         draft={...v.config};
       }
       s.afterAuto=false;
-      const rate=ratesBetween(active,v);
       const stateChanged=active?.status!==v.status;
       active=v;
-      showStats(v,rate);
       if (updated || w || shapeChanged || stateChanged || factoryChanged) refresh(updated || !!w,updated);
       if (s.write || s.job) return;
       const t=await readTrace(s,v.mode);
       if (!t || session!==s) return;
+      const rate=showStats(v,t);
       s.settingsAt=performance.now();
       if (s.resolve) {
         s.resolve(s.shape?.labVersion ?? 6);

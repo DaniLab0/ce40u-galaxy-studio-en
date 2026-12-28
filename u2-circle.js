@@ -1,7 +1,7 @@
-import {batchesPerMs, decodeSettings, sameSettings, tuningVersion} from './u2-codec.js?v=17';
-import {capture07, readShape, sameShape, transfer, validShape} from './u2-lab07.js?v=17';
-import {FULL, SIDES, checkCapture, stationary, shifted, rimSamples, rimEstimate} from './u2-analysis.js?v=17';
-import {sweepEndpoint} from './u2-analysis08.js?v=17';
+import {batchesPerMs, decodeSettings, sameSettings, tuningVersion} from './u2-codec.js?v=19';
+import {capture07, readShape, sameShape, transfer, validShape} from './u2-lab07.js?v=19';
+import {FULL, SIDES, checkCapture, stationary, shifted, rimSamples, rimEstimate} from './u2-analysis.js?v=19';
+import {sweepEndpoint} from './u2-analysis08.js?v=19';
 
 const SWEEP_MS=16;
 const SETTLE_MS=640;

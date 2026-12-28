@@ -1,6 +1,6 @@
 // Feature offsets include the report ID. Calibration values use signed Q15
 // coordinates; rim radii are unsigned because they can exceed one full axis.
-import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=17';
+import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=19';
 import {assertWritable} from './safety.js';
 
 export function defaultShape() {
@@ -78,12 +78,14 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
   const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   // Zero in this previously reserved word denotes the 0.7 radial format.
   const format=d.getUint16(60,true),labVersion=format===0?7:[8,9,10,11,12,13,14,15,16].includes(format)?format:0;
+  const moduleCalibration=labVersion===16 && d.getUint8(7)===(compact?0xd1:0xc1);
+  const factoryOnly=labVersion===16 && !compact && d.getUint8(7)===0xc2;
   const marker=labVersion===16 && !compact ? d.getUint8(7) : 0;
   const buildVersion=marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
   if(marker===0xc3 || buildVersion)shape.center50=true;
   if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly && !shape.center50))
     throw new Error('Controller returned an invalid calibration configuration.');
-  return {shape,labVersion,moduleCalibration,buildVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,factoryOnly,buildVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 export async function writeShape(device,shape,revision,signal,labVersion=7,readBack=readShape) {
   assertWritable();

@@ -1,6 +1,6 @@
-import {readExtension} from './legend-extension.js?v=17';
-import {changeProfile,readProfiles} from './legend-profiles.js?v=17';
-import {readShape} from './legend-shape.js?v=17';
+import {readExtension} from './legend-extension.js?v=19';
+import {changeProfile,readProfiles} from './legend-profiles.js?v=19';
+import {readShape} from './legend-shape.js?v=19';
 import {assertWritable} from './safety.js';
 
 export const DEFAULT_TRIGGER_DEADZONE=7;

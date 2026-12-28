@@ -1,5 +1,5 @@
-import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=17';
-import {transfer} from './u2-lab07.js?v=17';
+import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=19';
+import {transfer} from './u2-lab07.js?v=19';
 import {assertWritable} from './safety.js';
 
 // Original implementation based on the public CE40U WebHID wire format.

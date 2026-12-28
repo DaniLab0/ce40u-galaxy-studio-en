@@ -1,8 +1,8 @@
 import {decodeTrace06} from './lab-trace.js';
-import {numberedReport} from './u2-codec.js?v=17';
-import {transfer} from './u2-lab07.js?v=17';
-import {decodeExtension,triggerRequest} from './legend-extension.js?v=17';
-import {readProfiles} from './legend-profiles.js?v=17';
+import {numberedReport} from './u2-codec.js?v=19';
+import {transfer} from './u2-lab07.js?v=19';
+import {decodeExtension,triggerRequest} from './legend-extension.js?v=19';
+import {readProfiles} from './legend-profiles.js?v=19';
 import {assertWritable} from './safety.js';
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
