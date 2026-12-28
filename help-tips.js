@@ -670,6 +670,7 @@ function hostForControl(el) {
     const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
     if (explicit) return explicit;
   }
+  if (el.id === 'cmReadFactory') return el;
   const wrapping = el.closest('label');
   if (wrapping) return wrapping;
   return el.parentElement;
@@ -679,6 +680,11 @@ function decorate() {
   for (const [id, tip] of Object.entries(TIP_BY_ID)) {
     const el = document.getElementById(id);
     if (!el) continue;
+    if (id === 'cmReadFactory') {
+      const existing = el.parentElement?.querySelector('.ht-btn[data-ht-key="cmReadFactory"]');
+      if (existing) existing.hidden = el.hidden;
+      if (el.hidden) continue;
+    }
     if (el.tagName === 'SELECT') applyOptionTitles(el, tip.options);
     const host = hostForControl(el);
     if (host) attachToHost(host, tip, el.tagName === 'SELECT' ? el : null, id);
