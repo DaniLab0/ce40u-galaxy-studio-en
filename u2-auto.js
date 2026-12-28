@@ -1,7 +1,7 @@
 // Automated comparisons for Lab 0.9 through 0.16. Only F6 RAM tuning and F8 recordings.
-import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=19';
-import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=19';
-import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=19';
+import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=20';
+import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=20';
+import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=20';
 import {assertWritable} from './safety.js';
 
 const modes=['Off','Light','Adaptive','Strong'];
@@ -224,7 +224,7 @@ export async function writeTune(d,base,config,pending,fastSampling=base.config.r
   const random=crypto.getRandomValues(new Uint32Array(1))[0]||1;
   const token=random===base.token?((random+1)>>>0)||1:random;
   Object.assign(pending,{token,config,revision:(base.revision+1)>>>0});
-  await transfer(()=>d.sendFeatureReport(6,encodeSettings(config,token,base.revision,tuningVersion(base),fastSampling,!!d.legend && base.supportsAxisFlip,base.supportsLowLatency,base.supportsShift)),signal);
+  await transfer(()=>d.sendFeatureReport(6,encodeSettings(config,token,base.revision,tuningVersion(base),fastSampling,!!base.supportsAxisFlip,base.supportsLowLatency,base.supportsShift)),signal);
   for(let i=0;i<35;i++){
     const v=await getTune(d,signal);
     if(v.token===token){

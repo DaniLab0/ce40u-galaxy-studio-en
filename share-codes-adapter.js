@@ -1,15 +1,15 @@
 // Device adapter connecting Share Codes to CE40U (U2 & classic) and Ultimate Legend (Galaxy & stock ZDU01).
 // Never exports or writes calibration data (center offsets, 8-dir rim, rest noise, trigger travel).
 
-import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=19';
-import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=19';
-import { readShape as readLegendShape } from './legend-shape.js?v=19';
-import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=19';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=19';
-import { readExtension, applyTriggers } from './legend-extension.js?v=19';
-import { isTen, decodeTen, resample } from './u2-curves.js?v=19';
+import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=20';
+import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=20';
+import { readShape as readLegendShape } from './legend-shape.js?v=20';
+import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=20';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=20';
+import { readExtension, applyTriggers } from './legend-extension.js?v=20';
+import { isTen, decodeTen, resample } from './u2-curves.js?v=20';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=19';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=20';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -53,7 +53,7 @@ async function writeTuneCompat(device, base, config, signal) {
   const random = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const token = random === base.token ? ((random + 1) >>> 0) || 1 : random;
   const fastSampling = isLegend || config.rate === 128 || base.config.rate === 128;
-  const supportsAxisFlip = isLegend && !!base.supportsAxisFlip;
+  const supportsAxisFlip = !!base.supportsAxisFlip;
   const payload = encodeSettings(config, token, base.revision, tuningVersion(base), fastSampling, supportsAxisFlip);
   await transfer(() => device.sendFeatureReport(6, payload), signal);
   const expectedRev = (base.revision + 1) >>> 0;
@@ -214,7 +214,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         profileFormat: inferProfileFormat(fw),
         labVersion: state.tuning,
         fastSampling: compareVersions(fw, '0.29') >= 0,
-        supportsAxisFlip: false,
+        supportsAxisFlip: !!tune?.supportsAxisFlip,
         highSpeed: true,
         supportsStickFeel: true,
         supportsResponse: state.tuning >= 15,

@@ -1,4 +1,4 @@
-import {isTen, decodeTen} from './u2-curves.js?v=19';
+import {isTen, decodeTen} from './u2-curves.js?v=20';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];
@@ -39,7 +39,7 @@ export function centerModel(rest, base, side, legend, values, config = {}) {
   const spanShift = c => base.center50 ? Math.max(-2048, Math.min(2047, c)) : c;
   const row = values?.length === 46 ? values.slice(side * 23, side * 23 + 23) : [0, 0, 0, 100, 100, 0, 0];
   const [inner, outer, anti, gx, gy, bound, snap] = row, record = row.slice(7), points = isTen(record) ? decodeTen(record) : record;
-  const axis = ['X', 'Y'].map(a => legend && config[(side ? 'right' : 'left') + 'Flip' + a] ? -1 : 1);
+  const axis = ['X', 'Y'].map(a => config[(side ? 'right' : 'left') + 'Flip' + a] ? -1 : 1);
   const gain = [gx, gy].map((n, i) => n * axis[i] / 100);
   const native = !bound && outer > 0, stretch = native ? 1 + .02 * outer : 1;
   const rim = !(base.flags & 4) ? 1 : native && !legend ? 1000 / 900 : FULL / 29439;

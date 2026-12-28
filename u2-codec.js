@@ -29,7 +29,8 @@ export const SHIFT_DEFAULTS=Object.freeze({shiftEnabled:false,shiftTrigger:'NONE
   shiftRightThreshold:32,shiftRightRadial:0,shiftRightTurn:0,shiftRightStep:1,shiftRightSnap:0,
   shiftRightSample:true,shiftRightFlipX:false,shiftRightFlipY:false});
 export const tuningVersion = v => v.tuneFormat ?? v.labVersion ?? (v.clockHz===LAB10_HZ ? 10 : v.config.usbHz ? 9 : 6);
-const flipFields=['leftFlipX','leftFlipY','rightFlipX','rightFlipY'];
+export const FLIP_DEFAULTS=Object.freeze({leftFlipX:false,leftFlipY:false,rightFlipX:false,rightFlipY:false});
+const flipFields=Object.keys(FLIP_DEFAULTS);
 const shiftFields=Object.keys(SHIFT_DEFAULTS);
 const motorFields=['motorLeft','motorRight'];
 const settingFields=[...motorFields,...Object.keys(DEFAULTS18),...flipFields,'lowLatency','batchFilter',...shiftFields];
@@ -252,14 +253,15 @@ export function decodeSettings(view, legend=false) {
   // markers as the original algorithm and never expose them to the UI.
   delete config.leftSample;
   const supportsLowLatency=filterTest || u8(4)===(legend?12:13);
-  const supportsAxisFlip=legend && (u8(4)===11 || supportsLowLatency);
+  // Classic reused F6 v18. Only the slot-backed build sets bit 3.
+  const supportsAxisFlip=legend ? u8(4)===11 || supportsLowLatency : customShift && !!(u8(7)&8);
   const persistentAxisFlip=supportsAxisFlip && !!(u8(7)&8);
   const polar=u8(4)===10 || supportsAxisFlip || supportsLowLatency;
   const version=polar?(supportsShift?u8(4):16):u8(4)+7;
   if (polar) {
     POLAR_FIELDS.forEach((key,i)=>{config[key]=(u8(19) >> (2*i)) & 3;});
     // GET bytes 32..35 remain the complete scan counter in both protocols.
-    if (legend) {
+    if (legend || supportsAxisFlip) {
       const flips=supportsAxisFlip ? u8(7)>>4 : 0;
       flipFields.forEach((key,i)=>{config[key]=!!(flips & (1<<i));});
     }
@@ -310,7 +312,8 @@ export function decodeSettings(view, legend=false) {
   } : {
     batches:u32(36),completed:u32(40),drops:u32(44),last:u32(48),peak:u32(52)
   };
-  return {config,clockHz,ageMHz,...(motorR2?{motorStatus}:{}),...(legend?{supportsAxisFlip,persistentAxisFlip,persistentShift,supportsMotors}:{}),...(supportsLowLatency?{supportsLowLatency}:{}),...(supportsShift?{supportsShift:true,customShift,tuneFormat:version}:{}),...(filterTest?{filterTest}:{}),...(u8(4)>=4?{labVersion:supportsShift?16:version}:{}),...(extended?{highSpeed:!!(flags&128)}:{}),result:u8(5),mode:u8(6),status:u8(7)&7,token:u32(8),revision:u32(12),
+  return {config,clockHz,ageMHz,...(motorR2?{motorStatus}:{}),...(legend || supportsAxisFlip?{supportsAxisFlip,persistentAxisFlip}:{}),
+    ...(legend?{persistentShift,supportsMotors}:{}),...(supportsLowLatency?{supportsLowLatency}:{}),...(supportsShift?{supportsShift:true,customShift,tuneFormat:version}:{}),...(filterTest?{filterTest}:{}),...(u8(4)>=4?{labVersion:supportsShift?16:version}:{}),...(extended?{highSpeed:!!(flags&128)}:{}),result:u8(5),mode:u8(6),status:u8(7)&7,token:u32(8),revision:u32(12),
     cycles:u32(28),scans,...telemetry,batch:u8(56),age:u16(60)};
 }
 

@@ -1,8 +1,8 @@
-import {batchesPerMs} from './u2-codec.js?v=19';
-import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=19';
-import {writeShape as writeLegend} from './legend-shape.js?v=19';
-import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=19';
-import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=19';
+import {batchesPerMs} from './u2-codec.js?v=20';
+import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=20';
+import {writeShape as writeLegend} from './legend-shape.js?v=20';
+import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=20';
+import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=20';
 
 const steps=[
   {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},

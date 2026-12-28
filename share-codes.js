@@ -1,9 +1,9 @@
 // Compact, future-proof, version-gated profile Share Code codec (GS1- tagged binary).
 // Zero DOM, zero HID side effects, physically cannot carry calibration fields.
 
-import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=19';
-import { validateCurve } from './protocol.js?v=19';
-import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=19';
+import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=20';
+import { validateCurve } from './protocol.js?v=20';
+import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=20';
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS } from './legend-native-protocol.js';
 import { DEFAULT_TRIGGER_DEADZONE } from './legend-trigger-settings.js';
 
@@ -929,9 +929,9 @@ export function planShareImport(decoded, target, selected, { clampLegendTriggers
         if (POLAR_FIELDS.some(k => sf[k] !== undefined)) warnings.push('Radial & Angular Stability skipped (firmware below 0.16).');
         for (const k of POLAR_FIELDS) delete sf[k];
       }
-      if (target.model !== 'ZDU01' || !target.supportsAxisFlip) {
+      if (!target.supportsAxisFlip) {
         if (FLIP_FIELDS.some(k => sf[k] !== undefined)) {
-          warnings.push(`Axis Flip (X/Y) skipped (${target.model === 'CE40U' ? 'not supported on CE40U' : 'not supported on this firmware'}).`);
+          warnings.push('Axis Flip (X/Y) skipped (not supported on this controller/firmware).');
         }
         for (const k of FLIP_FIELDS) delete sf[k];
       }

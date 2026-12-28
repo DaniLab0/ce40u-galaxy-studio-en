@@ -1,10 +1,10 @@
-import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=19';
+import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=20';
 import {jointReport,readTriggers} from './u2-triggers.js';
-import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=19';
-import {validateCurve} from './protocol.js?v=19';
+import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=20';
+import {validateCurve} from './protocol.js?v=20';
 import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
   curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse, unpackCurve,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=19';
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=20';
 import {assertWritable, guardWrite, confirmDestructive} from './safety.js';
 
 const REJECTED=2, WRITE_FAILED=5, REFERENCE_CHANGED=6;

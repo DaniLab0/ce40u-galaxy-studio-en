@@ -1,6 +1,6 @@
 // Feature offsets include the report ID. Calibration values use signed Q15
 // coordinates; rim radii are unsigned because they can exceed one full axis.
-import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=19';
+import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=20';
 import {assertWritable} from './safety.js';
 
 export function defaultShape() {

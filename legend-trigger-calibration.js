@@ -1,6 +1,6 @@
-import {applyTriggers,readExtension} from './legend-extension.js?v=19';
+import {applyTriggers,readExtension} from './legend-extension.js?v=20';
 import {DEFAULT_TRIGGER_DEADZONE,saveLegendTriggerProfile} from './legend-trigger-settings.js';
-import {mountTriggerCalibration as mountClassic,readLegendTriggers} from './trigger-calibration.js?v=19';
+import {mountTriggerCalibration as mountClassic,readLegendTriggers} from './trigger-calibration.js?v=20';
 import {captureRest,capturePresses} from './u2-triggers.js';
 import {guardWrite} from './safety.js';
 

@@ -11,8 +11,8 @@
       "size": 36975
     },
     "app.js": {
-      "sha256": "af0ec201246d01d1506224f28c943a4c3cff19d9ee713732f4274199a3a185b1",
-      "size": 80643
+      "sha256": "2a1c6c049621254f326f122b440776409a396b4ca89489ab61c93f1c43e5602f",
+      "size": 80809
     },
     "bindings.css": {
       "sha256": "0979bb7d89501142a7f37ba46ac879a626a8a6efc93e8988c10f69ec001d1bf2",
@@ -43,8 +43,8 @@
       "size": 17772
     },
     "center-editor.js": {
-      "sha256": "899497bfbae66b681e0b31f9aad5adfc4edd8ed863b632aa4d6ae969561e7b8e",
-      "size": 39849
+      "sha256": "3c32ca0c165fa1bb6360f26a0f3c3a62cb186552a34c9ff51fd13413afc83925",
+      "size": 39841
     },
     "connection-repair.css": {
       "sha256": "80f14f5dc177c887140e59c21b3f2d0a894d4f19162cd1c8203aad2c49253e0e",
@@ -62,21 +62,25 @@
       "sha256": "7bf4fd3a70a5dc82ff0e128684f02e19e720c098e9c703e15e5c214da1a3eeb3",
       "size": 3829
     },
+    "legend-actions.js": {
+      "sha256": "68ed77974c292032c331469299fc07c5a35c015b9c24e46ada8b0f4ac64628ef",
+      "size": 12796
+    },
     "legend-codec.js": {
-      "sha256": "63de2b4438e649f2c62c42749cea73c516f416e8b55f0a73d8a8d4c8b43cabd7",
-      "size": 611
+      "sha256": "2663039d94550e4f1bab39761dca1a2651b92aefd229d6cf4ce0af26aa385bbe",
+      "size": 570
     },
     "legend-extension.js": {
       "sha256": "b376df0ea20e7c762cc231eb9ea77c8aef1b819db314a12ebcab286b059a1f67",
       "size": 10217
     },
     "legend-keys.js": {
-      "sha256": "44ce8e5faada32a684ac3e9534430d26cb1b10b096f8b0b164311fbcda5d5f2c",
-      "size": 1809
+      "sha256": "4a3d031c0baed2c2ffd0cad6fd47bcfc085cfa3c04e099c40ba408ee81118b6b",
+      "size": 37717
     },
     "legend-light.js": {
-      "sha256": "dce67db6667cb971f75ab1b34e418ff6a9f255aa49332f7ddba29d3209744997",
-      "size": 15062
+      "sha256": "2937170c9c9bc392e7b934ebc56b45ff558e2f8f92b74c43e638c42db1f0719b",
+      "size": 29421
     },
     "legend-link.js": {
       "sha256": "e2b48a5aa0458db38215fc3fc94ed8825a58377806ea5c11cc5aacc84eb21f64",
@@ -89,18 +93,6 @@
     "legend-motors.js": {
       "sha256": "7370afa55624cbd2967c7b2df12037d12c7383da97cdf5aa7e26e9064a710f29",
       "size": 7449
-    },
-    "legend-native-protocol.js": {
-      "sha256": "56a5f655f92b3c0b2485d093a250d6f4cfa57d818d3cc5ac6eab8b88b8aaca83",
-      "size": 18724
-    },
-    "legend-native-ui.js": {
-      "sha256": "bcdbdc17a3ae28b070a010e256d664d86159a36e01bb4b73e2033a4548d39a55",
-      "size": 56990
-    },
-    "legend-native.css": {
-      "sha256": "35f40e9d27ba64f4eab1a7c64245e93e63012b27ead6a363e04cf0c3d3aac4a6",
-      "size": 25346
     },
     "legend-profiles.js": {
       "sha256": "05326c44e14e7c14e26e00550d69b30c4f953378478886e2d6e8a456cc200ebb",
@@ -131,8 +123,8 @@
       "size": 1163
     },
     "legend.css": {
-      "sha256": "26707dbbb1de858f7beb37ebbe6ff696d7f8f547c4cd4448ef4042befc8919ef",
-      "size": 17024
+      "sha256": "1941b6b3e84533938970e8fdbccef1e26cb0f6b4a21f6f01856bac018937f1f4",
+      "size": 20787
     },
     "light.js": {
       "sha256": "66634106a030031af1c2d1c9bd73e932f4951afed7b83a804375600cbd7d0f7c",
@@ -183,12 +175,12 @@
       "size": 8855
     },
     "u2-auto.js": {
-      "sha256": "bfe82a29b562f741b7f6ca9dc6159996629b3285b12d200e2aaca82ae6e792f1",
-      "size": 30251
+      "sha256": "3054158e7cbb641411d8a63806e99a1caff02f51fdb0cad85e23546589a0aec8",
+      "size": 30237
     },
     "u2-codec.js": {
-      "sha256": "5bc95e0672c350d48fb4abee3874433e7dacfbc7c8e8470413a88dc9fc6b0136",
-      "size": 19089
+      "sha256": "e3a0b9ad2f445eb8da7351f7ba9f7d4a79abe34abf38b1476c41213f833d66af",
+      "size": 19330
     },
     "u2-curves.js": {
       "sha256": "9540fca772201fd8e9d65f9cd8364fbc8ae251564d17add95e5a5f63b724aeec",
@@ -239,16 +231,16 @@
       "size": 28952
     },
     "u2-tune.js": {
-      "sha256": "1b3feccd4445d065aa4fb6ddea8d2771b3d4bd8d66b40c9e03279fc6cda19c49",
-      "size": 44372
+      "sha256": "069f583bfdea3c3d0585aa8744dfbe1f1c83e92b677214f79f915119c850c3ec",
+      "size": 45556
     },
     "update.css": {
-      "sha256": "20208bdd91e3818d6d15763d8192182d60391d8606ce966f0b9f682eaac1e9ae",
-      "size": 5315
+      "sha256": "51c2b8c6de77c0e2a19d425fe061ef8043ab9e746125a485c03a2eefd1bfb861",
+      "size": 7450
     },
     "update.js": {
-      "sha256": "c00349f7747c0f046bf3df7d79e0ac7c8b301c7c3b3ab76729865e2b55c0e4cd",
-      "size": 32330
+      "sha256": "65bb5fc824e7310b30cbcadab2827ddc525dd9feebc3721d8054c00f470eb944",
+      "size": 38804
     }
   },
   "releases": {
@@ -399,9 +391,9 @@
     "CE40U:performance:0.4": {
       "family": "performance",
       "model": "CE40U",
-      "notes": "经典方程的 USB 名称更新为「经典方程 Galaxy」。支持自定义摇杆中心和板载十点曲线。",
-      "prevBuilds": 19,
-      "sha12": "a365ac81dacd",
+      "notes": "新增左右摇杆 X、Y 轴独立翻转，方向随当前配置保存。经典方程的 USB 名称更新为「经典方程 Galaxy」。支持自定义摇杆中心和板载十点曲线。",
+      "prevBuilds": 20,
+      "sha12": "87c15ec284be",
       "size": 40948,
       "version": "0.4"
     },

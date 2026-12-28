@@ -84,6 +84,11 @@ const DRAWER_HTML = `
               <td><strong>Removed</strong>; clears old <code>soft</code> values cleanly on write</td>
             </tr>
             <tr>
+              <td>Axis Flip (X / Y)</td>
+              <td>Ultimate Legend only</td>
+              <td>Now also on <strong>Classic CE40U <code>0.4</code></strong> (saved per profile; older build labeled <code>0.4 (Original)</code>)</td>
+            </tr>
+            <tr>
               <td>Classic USB Name &amp; Repair</td>
               <td>Older USB name; manual replug</td>
               <td>Updated USB name (<code>经典方程 Galaxy</code>), <strong>Connection Repair</strong>, &amp; <strong>Read Factory Center</strong></td>
@@ -95,6 +100,7 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>What Changed in 0.4</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
+          <li><b>Classic CE40U Independent X / Y Axis Flip (<code>0.4</code> Rebuild):</b> Adds independent Left/Right Stick X and Y inversion on Classic <code>0.4</code> builds advertising <code>F6</code> status bit 3 (<code>u8(7) &amp; 8</code>), saved with the current profile. Earlier Classic <code>0.4</code> builds without axis flip display as <strong><code>0.4 (Original)</code></strong>. Share Codes now allow Axis Flip on supported Classic <code>0.4</code> controllers too.</li>
           <li><b>Custom Center (<code>Calibration &rarr; Custom Center</code>):</b> Interactive drag/stepper center adjustment without modifying factory calibration (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>). Includes 512-frame Auto-Zero, live zoomed plot, integrated 32-direction Outer-Ring Test, AC04 frame loader, and Undo / Restore Previous. Guarded by Read-Only Lock.</li>
           <li><b>Onboard 10-Point Response Curves:</b> Adds compact 10-point curve storage on <code>0.4</code> controllers, with one-click switching between 8 and 10 points (live resampling) and <strong>Reset Even Inputs</strong>.</li>
           <li><b>Shift Layer (<code>Stick Feel &rarr; Shift Layer</code>):</b> Second Right Stick feel preset while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code>, including its own Sampling Algorithm toggle on supported firmware (4-slot persistent save on Ultimate Legend <code>0.4</code>).</li>
@@ -103,7 +109,8 @@ const DRAWER_HTML = `
           <li><b>Connection Repair &amp; Read Factory Center:</b> Adds a WebHID reconnect helper button (static mirror omits upstream <code>/api/tools/*</code> <code>.exe</code> download) and a read-only Classic <code>0x15</code> 4-axis calibration viewer.</li>
           <li><b>Interrupted Profile Switch Guard:</b> Tracks <code>protectedSlot</code> after incomplete/interrupted profile switches so original slots are not silently overwritten.</li>
           <li><b>Legacy Return Damping Removed:</b> Drops the old <code>flags &amp; 2</code> damping switch from Advanced Calibration and clears legacy <code>soft</code> values cleanly on save (warns if an old profile still has it set).</li>
-          <li><b>Share Codes Compatibility:</b> Updated for <code>0.4</code> (release code <code>40</code>) and <strong>G / H</strong> grades. Onboard 10-point curves automatically resample to 8 points on export (so older <code>0.3</code> controllers can still import them), and legacy Trigger import/export skips <code>Trigger T1</code> safely with a notice.</li>
+          <li><b>Share Codes Compatibility:</b> Updated for <code>0.4</code> (release code <code>40</code>), <strong>G / H</strong> grades, and Classic <code>0.4</code> <strong>Axis Flip</strong>. Onboard 10-point curves automatically resample to 8 points on export (so older <code>0.3</code> controllers can still import them), and legacy Trigger import/export skips <code>Trigger T1</code> safely with a notice.</li>
+          <li><b>Legend Native Mapping Note:</b> Upstream CN replaced its legacy extension mapper with an A34 ordinary-key migration flow; this mirror keeps its unified <code>legend-native-*</code> mapping UI (stock &amp; Galaxy) intact.</li>
         </ul>
       </div>
 
@@ -129,7 +136,7 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>Official Firmware Catalog Notes (<code>/api/releases</code>)</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>CE40U <code>0.4</code> (40,948 B · 19 prior builds · SHA <code>a365ac81dacd</code>):</b> Updates Classic USB device name to <code>经典方程 Galaxy</code> and adds Custom Center and onboard 10-point response curves.</li>
+          <li><b>CE40U <code>0.4</code> (40,948 B · 20 prior builds · SHA <code>87c15ec284be</code>):</b> Adds independent Left/Right Stick X and Y axis flip (saved with the active profile), updates Classic USB device name to <code>经典方程 Galaxy</code>, and includes Custom Center and onboard 10-point response curves.</li>
           <li><b>Ultimate Legend <code>0.4</code> (40,960 B · 22 prior builds · SHA <code>bd14bf30894a</code>):</b> Adds Custom Center, onboard 10-point response curves, Rumble <code>R2</code>, Trigger <code>T1</code>, and interrupted profile-switch overwrite protection.</li>
           <li><b>CE40U <code>0.3</code> (40,432 B · 3 prior builds):</b> Fixes an issue where some sticks could not reach the full outer rim after calibration. After updating, open <strong>Factory Calibration</strong>, release both sticks, start, spin 3 full circles along the rim, release, and finish.</li>
           <li><b>Ultimate Legend <code>0.3</code> (40,960 B · 5 prior builds · SHA <code>9004915e1426</code>):</b> Fixes an issue where older saved profiles failed to load when switching slots. Old profiles using <strong>G</strong> or <strong>H</strong> base grades now load as <strong>base F</strong> while keeping curves and axis flips. Users already on <code>0.3</code> can click <strong>Reinstall</strong>. Supports both <strong>Factory Calibration</strong> and <strong>Advanced Calibration</strong>.</li>
@@ -229,7 +236,7 @@ const DRAWER_HTML = `
         </div>
 
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Axis Flip (X / Y)</strong><span class="tg-pill">Legend</span></div>
+          <div class="tg-item-top"><strong>Axis Flip (X / Y)</strong><span class="tg-pill">Legend / CE40U 0.4</span></div>
           <p>Inverts left/right or up/down inside the controller itself. Useful for games that don't have an invert toggle.</p>
         </div>
 

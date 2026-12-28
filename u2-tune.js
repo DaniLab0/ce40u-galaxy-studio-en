@@ -1,17 +1,17 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=19';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=19';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=20';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=20';
 import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=19';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=19';
-import { mountLab07 } from './u2-lab-ui.js?v=19';
-import { writeTune } from './u2-auto.js?v=19';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=20';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=20';
+import { mountLab07 } from './u2-lab-ui.js?v=20';
+import { writeTune } from './u2-auto.js?v=20';
 import { readTriggers } from './u2-triggers.js';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=19';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=20';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];
-const stickFields = ['', ...filterFields, 'Step', 'Snap'];
+const stickFields = ['', ...filterFields, 'Step', 'Snap', 'FlipX', 'FlipY'];
 const stepChoices = new Map([
   [1,'Fine/Off'], [2,'Very Fine'], [4,'Smooth'], [8,'Balanced'], [16,'Stable'], [32,'Stepped'], [64,'Coarse']
 ]);
@@ -56,6 +56,10 @@ function editor(side, name=names[side], shift=false) {
         </select>
         <small id="${side}SnapHint">${snapHint} Too strong slows direction reversals.</small>
       </div>
+    </div>
+    <div class="axis-flips" role="group" aria-label="${name} orientation" hidden>
+      <label class="axis-flip"><input id="${side}FlipX" type="checkbox" disabled><span>X-Axis Flip (Left/Right)</span></label>
+      <label class="axis-flip"><input id="${side}FlipY" type="checkbox" disabled><span>Y-Axis Flip (Up/Down)</span></label>
     </div>`}
   </section>`;
 }
@@ -159,6 +163,9 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   }
   function acceptProfile(s,result) {
     if (active.mode!==result.tune.mode) throw new Error('Controller mode changed.');
+    if (!!active.supportsLowLatency!==!!result.tune.supportsLowLatency || !!active.filterTest!==!!result.tune.filterTest ||
+        !!active.supportsShift!==!!result.tune.supportsShift || !!active.supportsAxisFlip!==!!result.tune.supportsAxisFlip)
+      throw new Error('Controller firmware version changed. Please reconnect.');
     s.referenceChanged=false;
     s.profiles=result.state;
     s.shape=result.shape;
@@ -169,7 +176,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const edits=s.edits;
     const slot=edits.slot;
     const input=profiles.changes();
-    const valid=validSettings(draft,tuningVersion(active),s.fastSampling,false,!!active.supportsLowLatency,!!active.supportsShift);
+    const valid=validSettings(draft,tuningVersion(active),s.fastSampling,!!active.supportsAxisFlip,!!active.supportsLowLatency,!!active.supportsShift);
     if (valid && !sameSettings(draft,active.config)) return {op:'tune',payload:{...draft}};
     if (!input.error && input.curveChanged) return {op:1,payload:input.values};
     if (input.turbo!==s.profiles.turbo) return {op:4,payload:input.turbo};
@@ -316,7 +323,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const nextLock=busy||!!session?.saving||measuring||factoryBusy(factoryState);
     const input=edits && profiles.changes();
     const bank=session?.profiles;
-    const valid=validSettings(draft,active?tuningVersion(active):6,!!session?.fastSampling,false,!!active?.supportsLowLatency,!!active?.supportsShift);
+    const valid=validSettings(draft,active?tuningVersion(active):6,!!session?.fastSampling,!!active?.supportsAxisFlip,!!active?.supportsLowLatency,!!active?.supportsShift);
     const invalid=!valid || !!input?.error || !!input?.nameError;
     const nextSaving=!!edits && !session.failure && !invalid;
     if (nextLock!==locked || nextSaving!==saving) {
@@ -412,6 +419,13 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       syncSliders[side]();
     }
     for(const node of all('#u2Base select,#u2Base input,[data-khz]')) node.disabled=!active||busy||measuring;
+    for (const group of all('.axis-flips')) {
+      group.hidden=!active?.supportsAxisFlip;
+      for (const flip of group.querySelectorAll('input')) {
+        flip.disabled=group.hidden || busy || measuring;
+        flip.checked=!!draft[flip.id];
+      }
+    }
     if(active?.customShift && draft.shiftTrigger==='NONE') el('shiftEnabled').disabled=true;
     const changed=!sameSettings(draft,active?.config||DEFAULTS);
     const previous=edits || session?.previous;
@@ -449,6 +463,9 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     if (draft.shiftTrigger==='NONE') draft.shiftEnabled=false;
     edited();
   };
+  for (const flip of all('.axis-flips input')) {
+    flip.onchange=()=>{ draft[flip.id]=flip.checked; edited(); };
+  }
   for (const b of all('[data-batch-filter]')) b.onclick=()=>{
     if (active?.filterTest && !b.disabled) { draft.batchFilter=b.dataset.batchFilter==='1'; edited(); }
   };
@@ -640,7 +657,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
           return;
         }
         w.sent=true;
-        await s.device.sendFeatureReport(6,encodeSettings(w.config,w.token,w.revision,tuningVersion(active),s.fastSampling,false,!!active?.supportsLowLatency,!!active?.supportsShift));
+        await s.device.sendFeatureReport(6,encodeSettings(w.config,w.token,w.revision,tuningVersion(active),s.fastSampling,!!active?.supportsAxisFlip,!!active?.supportsLowLatency,!!active?.supportsShift));
         if (session!==s) return;
       }
       const v=decodeSettings(await s.device.receiveFeatureReport(6));
@@ -648,7 +665,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       if ((active && tuningVersion(active)!==tuningVersion(v)) || (!s.lab07 && v.config.usbHz))
         throw new Error('Controller settings changed. Please reconnect.');
       if (active && active.mode!==v.mode) throw new Error('Controller mode switched. Please reconnect.');
-      if (active && (!!active.supportsLowLatency!==!!v.supportsLowLatency || !!active.filterTest!==!!v.filterTest || !!active.supportsShift!==!!v.supportsShift)) throw new Error('Controller firmware version changed. Please reconnect.');
+      if (active && (!!active.supportsLowLatency!==!!v.supportsLowLatency || !!active.filterTest!==!!v.filterTest || !!active.supportsShift!==!!v.supportsShift || !!active.supportsAxisFlip!==!!v.supportsAxisFlip)) throw new Error('Controller firmware version changed. Please reconnect.');
       if (v.config.leftRadial!==undefined && s.latency===undefined) {
         // Windows can cache an older product string across firmware updates.
         s.latency=await supportsLatency(s.device).catch(()=>false);
@@ -793,10 +810,11 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const s=session, version=s?.shape?.labVersion??6;
     const baseDef=active?.config.leftRadial!==undefined?DEFAULTS18:version>=11?DEFAULTS11:version>=9?DEFAULTS09:DEFAULTS;
     const defaults=defaultFeel(baseDef,hasSample033());
+    if (active?.supportsAxisFlip) Object.assign(defaults,FLIP_DEFAULTS);
     if (active?.supportsShift) Object.assign(defaults,SHIFT_DEFAULTS);
     if (s?.profiles) return replaceTune(restore?defaults:draft);
     const config={...(restore?defaults:draft)};
-    if (!s || !active || s.write || s.job || measuring || !validSettings(config,tuningVersion(active),s.fastSampling,false,!!active.supportsLowLatency,!!active.supportsShift)) return;
+    if (!s || !active || s.write || s.job || measuring || !validSettings(config,tuningVersion(active),s.fastSampling,!!active.supportsAxisFlip,!!active.supportsLowLatency,!!active.supportsShift)) return;
     const token=(crypto.getRandomValues(new Uint32Array(1))[0] || 1);
     s.write={config,reset:restore,token:token===active.token ? (token+1)>>>0 || 1 : token,
       revision:active.revision,start:performance.now()};
@@ -841,6 +859,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   return {
     open, stop, firmwareLabel,
     setFeelLayer(layer) { feelLayer=layer==='shift'?'shift':'base'; refresh(); },
+    get supportsAxisFlip() { return !!active?.supportsAxisFlip; },
     get supportsShift() { return !!active?.supportsShift; },
     get centerT2() { return session?.shape?.shape?.center50 === true; },
     get displayVersion() {
