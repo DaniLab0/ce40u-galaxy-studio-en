@@ -32,8 +32,10 @@ function color(radius) {
   return 'rgba(' + rgb.map(Math.floor).join(',') + ',0.45)';
 }
 
-function draw(view) {
-  const { ctx, sweep, x, y } = view;
+// Both the calibration monitor and the full test use a 720 × 720 backing canvas.
+export function drawSweep(ctx,sweep,x,y,range=1) {
+  // Only the plot is magnified. Colour and scoring use the measured radii.
+  const scale = 140 / range;
   ctx.setTransform(2,0,0,2,360,360);
   ctx.clearRect(-180,-180,360,360);
   const circle = (radius, stroke) => {
@@ -53,7 +55,8 @@ function draw(view) {
     const start = (i - 0.5) * sectorAngle;
     ctx.beginPath();
     ctx.moveTo(0,0);
-    ctx.arc(0,0,140*r,start+.0075,start+sectorAngle-.0075);
+    const radius = range < 1 ? Math.min(140,scale*r) : scale*r;
+    ctx.arc(0,0,radius,start+.0075,start+sectorAngle-.0075);
     ctx.closePath();
     ctx.fillStyle = color(r);
     ctx.fill();
@@ -62,14 +65,19 @@ function draw(view) {
   circle(140,'#ffffffad');
   if (x || y) {
     ctx.beginPath();
-    ctx.moveTo(0,0); ctx.lineTo(140*x,140*y);
+    ctx.moveTo(0,0); ctx.lineTo(scale*x,scale*y);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(140*x,140*y,6,0,tau);
+    ctx.arc(scale*x,scale*y,6,0,tau);
     ctx.fillStyle = '#ef5350';
     ctx.fill();
   }
-  const { error, count, minimum } = sweepResult(sweep);
+  return sweepResult(sweep);
+}
+
+function draw(view) {
+  const { ctx, sweep, x, y } = view;
+  const { error, count, minimum } = drawSweep(ctx,sweep,x,y);
   view.score.textContent = error === null ? '—' : error.toFixed(1) + '%';
   view.count.textContent = count + ' / ' + directions + ' directions';
   view.minimum.textContent = 'Min reach ' + (minimum === null ? '—' : minimum.toFixed(1) + '%');

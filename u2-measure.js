@@ -1,4 +1,57 @@
-import {LAB10_HZ} from './u2-codec.js';
+import {LAB10_HZ, ratesBetween, sameSettings} from './u2-codec.js?v=17';
+
+// Shift occupies the old F6 USB counter. F5 has its own timestamp, so pair
+// completions with that clock even when the two reads are far apart.
+function traceRate(before, after, clockHz) {
+  if (!before || !after || before.mode!==after.mode || before.fault || after.fault) return null;
+  if (![before.completed,after.completed,before.snapshotCycles,after.snapshotCycles].every(Number.isInteger)) return null;
+  const elapsed=(after.snapshotCycles-before.snapshotCycles)>>>0;
+  if (!elapsed || elapsed>clockHz*3) return null;
+  const completed=(after.completed-before.completed)>>>0;
+  const hz=Math.round(completed*clockHz/elapsed);
+  return hz<=9000 ? hz : null;
+}
+
+export function mountLiveMetrics(el) {
+  const fields=Array.from({length:6},(_,i)=>el('tuneM'+i));
+  const peakLabel=fields[4].previousElementSibling;
+  let previous, previousTrace, sampledPeak=0;
+
+  return function showStats(v,trace) {
+    if (!v) {
+      previous=previousTrace=null;
+      sampledPeak=0;
+      peakLabel.textContent='Peak Time';
+      for (const field of fields) field.textContent='—';
+      return null;
+    }
+    const changed=!previous || previous.revision!==v.revision || previous.mode!==v.mode ||
+      previous.clockHz!==v.clockHz || previous.tuneFormat!==v.tuneFormat || !sameSettings(previous.config,v.config);
+    if (changed) sampledPeak=0;
+    let rate=ratesBetween(previous,v);
+    if (v.supportsShift && !changed) {
+      const usb=traceRate(previousTrace,trace,v.clockHz);
+      rate={...rate,usb};
+    }
+    // ZDU01 0.35 publishes the last processing time only. Never present a
+    // maximum over browser samples as the firmware's all-batch maximum.
+    sampledPeak=Math.max(sampledPeak,v.last || 0);
+    const hasPeak=v.peak>0;
+    peakLabel.textContent=hasPeak || !sampledPeak ? 'Peak Time' : 'Peak Time (Sampled)';
+    const us=(cycles,mhz=v.clockHz/1e6)=>cycles>0 ? (cycles/mhz).toFixed(1)+' µs' : '—';
+    const hz=value=>value==null ? '—' : value+' Hz';
+    fields[0].textContent=hz(rate?.adc);
+    fields[1].textContent=rate?.batches ?? '—';
+    fields[2].textContent=hz(rate?.usb);
+    fields[3].textContent=us(v.last);
+    fields[4].textContent=us(hasPeak ? v.peak : sampledPeak);
+    fields[5].textContent=!(v.status&2) ? '—' : v.age===65535 ?
+      '≥ '+Math.floor(65535/v.ageMHz)+' µs' : us(v.age,v.ageMHz);
+    previous=v;
+    previousTrace=trace;
+    return rate;
+  };
+}
 
 // Keep local axis statistics independent of the game's candidate report.
 // Each WebHID poll returns one snapshot, including the selected axis sources.

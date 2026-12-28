@@ -230,6 +230,40 @@ const TIP_BY_ID = {
   stickStep: {
     title: 'Step (Output Hysteresis)',
     body: 'Shared shake filter for both sticks. 1 turns it off; higher numbers ignore bigger wobbles before sending a change (raw counts out of 32,767).'
+  },
+  shiftEnabled: {
+    title: 'Shift Layer',
+    body: 'Turns on a second Right Stick feel preset that activates while you hold your chosen trigger or bumper, then switches back when you let go. Useful if you want steadier aiming while holding aim-down-sights or another action button.'
+  },
+  shiftTrigger: {
+    title: 'Shift Hold Trigger',
+    body: 'Picks which button activates the Shift Layer Right Stick feel while held. Choose Unset to disable trigger switching.',
+    options: {
+      'NONE': 'No button assigned (disables Shift Layer switching).',
+      'LB': 'Hold Left Bumper (LB) to activate Shift Right Stick feel.',
+      'LT': 'Hold Left Trigger (LT) to activate Shift Right Stick feel.',
+      'RB': 'Hold Right Bumper (RB) to activate Shift Right Stick feel.',
+      'RT': 'Hold Right Trigger (RT) to activate Shift Right Stick feel.'
+    }
+  },
+  shiftRightWindow: {
+    title: 'Shift Smoothing Window',
+    body: 'Averages consecutive reads on the Right Stick while Shift Layer is held. Bigger = steadier; smaller = quicker.',
+    options: WINDOW_OPTS
+  },
+  shiftRightThreshold: {
+    title: 'Shift Flick Bypass Threshold',
+    body: 'Pauses smoothing during fast Right Stick flicks while Shift Layer is held. Technical: 2 consecutive fast jumps above this per-scan delta bypass averaging (0 = always smooth).',
+    tip: 'Enter 0 or 4–1024.'
+  },
+  lowLatency: {
+    title: 'Low-Latency Mode (Experimental)',
+    body: 'Cuts internal stick-processing wait time on compatible beta firmware so changes reach USB sooner. Turn it off if you notice extra micro-jitter or want standard 0.3 timing.',
+    tip: 'Requires USB Polling Rate at 8000 Hz to take full effect.'
+  },
+  cmReadFactory: {
+    title: 'Read Factory Center',
+    body: 'Read-only check that displays the 4-axis low, center, and high 16-bit counts stored by factory firmware (protocol 0x15). Does not change any values.'
   }
 };
 

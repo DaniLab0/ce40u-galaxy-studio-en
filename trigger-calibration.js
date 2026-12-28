@@ -1,79 +1,84 @@
-import {decodeTrace06} from './lab-trace.js';
-import {decodeSettings} from './u2-codec.js';
-import {readShape,sameShape,transfer} from './u2-lab07.js';
-import {changeProfile,readProfiles} from './u2-profiles.js';
-import {applyTriggers,readExtension} from './legend-extension.js';
-import {captureRest,capturePresses,limitsWithDeadzone,readTriggers} from './u2-triggers.js';
+import {decodeSettings} from './u2-codec.js?v=17';
+import {readShape, sameShape, transfer} from './u2-lab07.js?v=17';
+import {changeProfile, readProfiles, REFERENCE_CHANGED} from './u2-profiles.js?v=17';
+import {captureRest, capturePresses, limitsWithDeadzone, readTriggers} from './u2-triggers.js';
+import {CLEAR_T1, describeT1, captureT1, prepareT1, readT1} from './legend-trigger-t1.js?v=17';
 import {assertWritable} from './safety.js';
 
-const same=(a,b)=>a.length===b.length && a.every((n,i)=>n===b[i]);
-const TRAVEL_MAX=255;
+const same = (a, b) => a.length === b.length && a.every((n, i) => n === b[i]);
 
-function legendLimitsFromMeasured(measured) {
-  // Legend stores the two unused ends of each stroke as percentages.
-  return [0,2].flatMap(index=>{
-    const start=Math.max(4,Math.round(measured[index]*100/TRAVEL_MAX));
-    const end=Math.round((TRAVEL_MAX-measured[index+1])*100/TRAVEL_MAX);
-    if (start+end>=100) throw new Error('Trigger travel is too short. Fully release both triggers and recalibrate.');
-    return [start,end];
-  });
+// F12 sends the stick shape together with both trigger limits. It requires
+// center and rim enabled. A disabled, all-zero center is already an identity
+// transform. Never activate stored nonzero offsets or a disabled rim.
+function jointShape(shape) {
+  if ((shape.flags & 5) === 5) return shape;
+  if ((shape.flags & 4) && shape.center.every(n => n === 0)) return {...shape, flags: shape.flags | 1};
+  throw new Error('Current stick calibration cannot be preserved as-is. Trigger calibration stopped — check stick calibration first.');
 }
 
-export async function readLegendTriggers(device,signal) {
-  const trace=decodeTrace06(await transfer(()=>device.receiveFeatureReport(5),signal));
-  return {mode:trace.mode,ready:!trace.fault && (trace.status&3)===3,
-    sequence:trace.generation,values:[trace.lt,trace.rt]};
-}
-
-async function classicSnapshot(device,signal) {
-  const tune=decodeSettings(await transfer(()=>device.receiveFeatureReport(6),signal));
-  const shape=await readShape(device,signal);
-  const bank=await readProfiles(device,signal);
-  const input=await readTriggers(device,signal);
-  if (bank.revision!==tune.revision || input.mode!==tune.mode || !input.ready || tune.status!==7 ||
-      [1,2,3,4,10,11,12,14].includes(input.factoryState))
-    throw new Error('Controller is not ready or stick calibration is in progress. Please try again shortly.');
-  return {tune,shape,bank,limits:input.limits};
-}
-
-export async function measureTriggerTravel(device,kind,signal,phase,update) {
-  const legend=kind==='legend';
-  const previous=legend ? await readExtension(device) : await classicSnapshot(device,signal);
-  if (legend && !previous.arc128) throw new Error('Current firmware does not support trigger calibration.');
-  const mode=legend?10:previous.tune.mode;
-  const read=legend?readLegendTriggers:readTriggers;
-  const options=legend?{restMax:TRAVEL_MAX}:undefined;
-  const rest=await captureRest(device,mode,signal,read,options);
-  phase('Press both triggers fully 3 times. Pause briefly at the bottom, then release completely.');
-  const measured=await capturePresses(device,mode,rest,signal,update,read,options);
-  return {kind,previous,limits:legend?legendLimitsFromMeasured(measured):limitsWithDeadzone(measured)};
-}
-
-export async function saveTriggerTravel(device,{kind,previous,limits},signal) {
-  assertWritable();
-  if (kind==='legend') {
-    signal.throwIfAborted();
-    return applyTriggers(device,previous.triggers,limits);
+async function classicSnapshot(device, signal) {
+  const tune = decodeSettings(await transfer(() => device.receiveFeatureReport(6), signal));
+  const shape = await readShape(device, signal);
+  const bank = await readProfiles(device, signal);
+  const input = await readTriggers(device, signal);
+  if (bank.revision !== tune.revision || input.mode !== tune.mode || !input.ready || tune.status !== 7 ||
+      [1, 2, 3, 4, 10, 11, 12, 14].includes(input.factoryState)) {
+    throw new Error('Controller is not ready or stick calibration is active. Try again later.');
   }
-  const {tune,shape,bank,limits:active}=await classicSnapshot(device,signal);
-  if (tune.mode!==previous.tune.mode || bank.revision!==previous.bank.revision ||
-      shape.revision!==previous.shape.revision || !sameShape(shape.shape,previous.shape.shape) ||
-      !same(active,previous.limits)) {
-    const error=new Error('Controller settings changed. Please recapture.');
-    error.rejected=true;
+  if (bank.result === REFERENCE_CHANGED || [6, 7, 9].includes(input.factoryState)) {
+    throw new Error('Verify stick calibration status before calibrating triggers.');
+  }
+  if (bank.profileVersion < 25 || tune.labVersion !== shape.labVersion || bank.labVersion !== tune.labVersion) {
+    throw new Error('This firmware does not support this trigger calibration mode.');
+  }
+  return {tune, shape, bank, limits: input.limits, joint: jointShape(shape.shape)};
+}
+
+export async function measureTriggerTravel(device, kind, signal, phase, update, finish) {
+  if (kind === 'legend') {
+    assertWritable();
+    return captureT1(device, signal, phase, update, finish);
+  }
+  if (kind !== 'classic') throw Error('Update Ultimate Legend to Trigger T1 firmware first.');
+  const previous = await classicSnapshot(device, signal);
+  const mode = previous.tune.mode;
+  const rest = await captureRest(device, mode, signal, readTriggers);
+  phase('Press LT and RT all the way down 3 times each. Pause briefly at the bottom, then fully release.');
+  const measured = await capturePresses(device, mode, rest, signal, update, readTriggers);
+  return {kind, previous, limits: limitsWithDeadzone(measured)};
+}
+
+export async function saveTriggerTravel(device, {kind, previous, limits}, signal) {
+  assertWritable();
+  if (kind === 'legend') {
+    signal.throwIfAborted();
+    return prepareT1(device, previous, limits, signal);
+  }
+  let snapshot;
+  try {
+    snapshot = await classicSnapshot(device, signal);
+  } catch (error) {
+    // No write has been attempted. Let the player retry without disconnecting.
+    error.rejected = true;
     throw error;
   }
-  // The existing F12 transaction accepts complete calibration records only.
-  // Pass the freshly verified stick values unchanged and check both readbacks.
-  return changeProfile(device,bank,shape.revision,5,0,{mode:tune.mode,shape:shape.shape,limits},signal);
+  const {tune, shape, bank, limits: active, joint} = snapshot;
+  if (tune.mode !== previous.tune.mode || bank.revision !== previous.bank.revision ||
+      shape.revision !== previous.shape.revision || !sameShape(shape.shape, previous.shape.shape) ||
+      !same(active, previous.limits)) {
+    const error = new Error('Controller settings changed. Please capture again.');
+    error.rejected = true;
+    throw error;
+  }
+  return changeProfile(device, bank, shape.revision, 5, 0, {mode: tune.mode, shape: joint, limits}, signal);
 }
 
-export function mountTriggerCalibration(root,run) {
-  root.innerHTML=`
-    <p>Measures the rest position and full-press travel of both triggers, keeping roughly a 4% initial deadzone. Stick calibration is not affected.</p>
-    <p data-trigger-note></p>
+export function mountTriggerCalibration(root, run) {
+  root.innerHTML = `
+    <p data-trigger-intro></p>
+    <p data-trigger-note></p><p data-trigger-record hidden></p>
     <div class="trigger-travel-meters">
-      ${['Left Trigger LT','Right Trigger RT'].map(name=>`<label>${name}
+      ${['Left Trigger LT', 'Right Trigger RT'].map(name => `<label>${name}
         <progress aria-label="${name} travel" max="255" value="0"></progress><strong>0 / 3</strong>
       </label>`).join('')}
     </div>
@@ -81,92 +86,152 @@ export function mountTriggerCalibration(root,run) {
     <p data-trigger-preview hidden></p>
     <div class="tune-actions">
       <button type="button" data-trigger-start class="button button-accent">Start Capture</button>
+      <button type="button" data-trigger-finish class="button button-accent" hidden>Finish Calibration</button>
       <button type="button" data-trigger-cancel class="button button-outline" hidden>Cancel Capture</button>
       <button type="button" data-trigger-save class="button button-accent" hidden>Save Calibration</button>
+      <button type="button" data-trigger-clear class="button button-outline" hidden>Restore Auto-Detect</button>
     </div>`;
-  const q=key=>root.querySelector('[data-trigger-'+key+']');
-  const meters=[...root.querySelectorAll('progress')];
-  let visible=false,kind,epoch,locked=false,job,draft;
-  function progress(values=[0,0],counts=[0,0]) {
-    meters.forEach((meter,i)=>{
-      meter.value=values[i];
-      meter.nextElementSibling.textContent=counts[i]+' / 3';
+  const q = key => root.querySelector('[data-trigger-' + key + ']');
+  const meters = [...root.querySelectorAll('progress')];
+  let visible = false, kind, epoch, locked = false, job, draft;
+  function progress(values = [0, 0], counts = [0, 0]) {
+    meters.forEach((meter, i) => {
+      meter.value = values[i];
+      meter.nextElementSibling.textContent = kind === 'legend' ? (counts[i] ? 'Detected' : 'Waiting') : counts[i] + ' / 3';
     });
   }
-  function status(message,error=false) {
-    q('progress').textContent=message;
-    q('progress').classList.toggle('tune-invalid',error);
+  function status(message, error = false) {
+    q('progress').textContent = message;
+    q('progress').classList.toggle('tune-invalid', error);
   }
   function render() {
-    q('note').textContent=kind==='legend'?'Verify in Button Test after applying. To persist across power cycles, manually save in Stick Feel → Controller Profiles.':
-      kind==='classic'?'Calibration is saved to the controller and shared by all onboard profiles.':
-      'The current firmware does not expose a standalone trigger calibration interface. Older CE40U firmware can still use "Calibrate triggers together" in Galaxy Calibration.';
-    q('start').disabled=!visible||!kind||locked||!!job;
-    q('cancel').hidden=!job||job.saving;
-    q('save').hidden=!draft;
-    q('save').disabled=locked||!!job;
-    q('preview').hidden=!draft;
-    q('preview').textContent=!draft?'':draft.kind==='legend'?
-      'Suggested outer deadzone  LT '+draft.limits[1]+'%  RT '+draft.limits[3]+'%':
-      'Rest position and full-press travel measured for both triggers.';
+    const t1 = kind === 'legend', old = kind === 'legacyLegend';
+    q('intro').textContent = t1
+      ? 'Switch both triggers to Long Travel, release LT and RT completely, then start calibration.'
+      : old
+        ? 'This Ultimate Legend firmware does not support standalone trigger calibration.'
+        : 'Measures release and full-press travel for both triggers with ~4% start deadzone. Keeps current stick calibration.';
+    q('start').textContent = t1 ? 'Start Calibration' : 'Start Capture';
+    q('cancel').textContent = t1 ? 'Cancel Calibration' : 'Cancel Capture';
+    q('start').hidden = t1 && !!job;
+    q('finish').hidden = !t1 || !job || job.saving;
+    q('finish').disabled = !job?.ready || !!job?.finish;
+    q('record').hidden = !t1;
+    q('clear').hidden = !t1 || !!draft || !!job;
+    q('clear').disabled = locked || !visible;
+    q('note').textContent = t1
+      ? 'Saves to the active profile automatically when finished. Travel limits are shared across all profiles while deadzones stay per profile.'
+      : old
+        ? 'Update Ultimate Legend to 0.4 (Rumble R2 · Trigger T1) and reconnect.'
+        : kind === 'classic'
+          ? 'Trigger calibration applies to all profiles. On a blank board, first save creates Profile 1 from current settings.'
+          : 'Update to Galaxy Firmware with trigger calibration support first.';
+    q('start').disabled = !visible || !kind || locked || !!job || old;
+    q('cancel').hidden = !job || job.saving;
+    q('save').hidden = !draft || t1;
+    q('save').disabled = locked || !!job;
+    q('preview').hidden = !draft || t1;
+    q('preview').textContent = !draft ? '' : draft.kind === 'legend'
+      ? 'Travel to save  ' + describeT1(draft.limits)
+      : 'Measured release and full-press travel for both triggers.';
   }
-  q('start').onclick=async()=>{
-    if (!kind||!visible||locked||job) return;
-    try { assertWritable(); } catch (error) { status(error.message, true); return; }
-    draft=null;
-    const current=job={control:new AbortController()};
-    const signal=current.control.signal;
-    const model=kind;
+  q('start').onclick = async () => {
+    if (!kind || !visible || locked || job) return;
+    if (kind === 'legend') {
+      try { assertWritable(); } catch (error) { status(error.message, true); return; }
+    }
+    draft = null;
+    const current = job = {control: new AbortController()};
+    const signal = current.control.signal;
+    const model = kind;
     progress();
-    status('Release both triggers completely and hold still.');
+    status('Release both triggers completely and keep them still.');
     render();
     try {
-      const result=await run(device=>measureTriggerTravel(device,model,signal,text=>{
-        if (job===current&&!signal.aborted) status(text);
-      },(values,counts)=>{
-        if (job!==current||signal.aborted) return;
-        progress(values,counts);
-        if (counts.every(n=>n===3)) status('Release both triggers while verifying the rest position.');
-      }),current.control,false);
-      if (job!==current||signal.aborted) return;
-      draft=result;
-      status('Capture complete. Click "Save Calibration" to apply.');
+      const result = await run(device => measureTriggerTravel(device, model, signal, text => {
+        if (job === current && !signal.aborted) status(text);
+      }, (values, counts) => {
+        if (job !== current || signal.aborted) return;
+        progress(values, counts);
+        if (model === 'legend') { current.ready = counts.every(Boolean); render(); return; }
+        if (counts.every(n => n === 3)) status('Release both triggers — verifying resting position.');
+      }, () => current.finish), current.control, false);
+      if (job !== current || signal.aborted) return;
+      draft = result;
+      if (model === 'legend') {
+        job = null;
+        render();
+        await q('save').onclick();
+      } else status('Capture complete. Click "Save Calibration" to apply.');
     } catch (error) {
-      if (job===current) {
+      if (job === current) {
         progress();
-        status(signal.aborted?'Canceled. Original settings were kept.':error.message,!signal.aborted);
+        status(signal.aborted ? 'Cancelled — existing settings unchanged.' : error.message, !signal.aborted);
       }
     } finally {
-      if (job===current) {job=null;render();}
+      if (job === current) { job = null; render(); }
     }
   };
-  q('cancel').onclick=()=>{if (job&&!job.saving) job.control.abort();};
-  q('save').onclick=async()=>{
-    if (!draft||!visible||locked||job) return;
+  q('finish').onclick = () => { if (job?.ready) { job.finish = true; render(); } };
+  q('cancel').onclick = () => { if (job && !job.saving) job.control.abort(); };
+  q('save').onclick = async () => {
+    if (!draft || !visible || locked || job) return;
     try { assertWritable(); } catch (error) { status(error.message, true); return; }
-    const current=job={control:new AbortController(),saving:true};
-    const requested=draft;
-    status('Writing and verifying both triggers.');
+    const current = job = {control: new AbortController(), saving: true};
+    const requested = draft;
+    status('Writing and verifying both triggers…');
     render();
     try {
-      await run(device=>saveTriggerTravel(device,requested,current.control.signal),
-        current.control,requested.kind==='classic');
-      if (job===current) status(requested.kind==='classic'?'Trigger calibration saved to the controller.':
-        'Trigger calibration applied. Save in Stick Feel → Controller Profiles before powering off.');
+      const saved = await run(device => saveTriggerTravel(device, requested, current.control.signal),
+        current.control, true);
+      if (job === current) {
+        if (requested.kind === 'legend') q('record').textContent = 'Current travel  ' + describeT1(requested.limits);
+        status(requested.kind === 'classic'
+          ? 'Trigger calibration saved to controller.'
+          : 'Saved and verified travel limits on Profile ' + saved.savedSlot + '. Deadzones unchanged.');
+      }
     } catch (error) {
-      if (job===current) status(error.message||'Save result could not be confirmed. Please reconnect and verify.',true);
+      if (job === current) status(error.message || 'Save unconfirmed — reconnect and verify.', true);
     } finally {
-      if (job===current) {job=draft=null;render();}
+      if (job === current) { job = draft = null; render(); }
     }
   };
-  return { sync(shown,model,session,busy) {
-    if (visible!==shown||epoch!==session||kind!==model) {
-      job?.control.abort();
-      job=draft=null;
-      progress();
-      status('');
-    }
-    visible=shown;kind=model;epoch=session;locked=busy;
+  q('clear').onclick = async () => {
+    if (kind !== 'legend' || locked || job || !visible) return;
+    try { assertWritable(); } catch (error) { status(error.message, true); return; }
+    if (!confirm('Clear fixed calibration on both triggers and save the active profile? Afterwards, release both triggers, replug the controller, and press each trigger fully once.')) return;
+    const current = job = {control: new AbortController(), saving: true};
     render();
-  }};
+    status('Clearing and verifying calibration…');
+    try {
+      await run(d => prepareT1(d, null, CLEAR_T1, current.control.signal), current.control, true);
+      if (job === current) {
+        q('record').textContent = 'Current travel  Auto-detect travel';
+        status('Cleared. Release both triggers, replug the controller, and press each fully once.');
+      }
+    } catch (e) { if (job === current) status(e.message, true); }
+    finally { if (job === current) { job = null; render(); } }
+  };
+  return {
+    sync(shown, model, session, busy) {
+      if (visible !== shown || epoch !== session || kind !== model) {
+        job?.control.abort();
+        job = draft = null;
+        kind = model;
+        progress();
+        status('');
+        q('record').textContent = '';
+        if (shown && model === 'legend') queueMicrotask(async () => {
+          if (job || epoch !== session || !visible) return;
+          try {
+            const current = await run(d => readT1(d), new AbortController(), false);
+            if (current.learning) throw Error('Previous calibration did not finish. Release triggers and replug controller.');
+            if (!job && epoch === session && visible) q('record').textContent = 'Current travel  ' + describeT1(current.bounds);
+          } catch (e) { if (epoch === session && visible && !job) status(e.message, true); }
+        });
+      }
+      visible = shown; kind = model; epoch = session; locked = busy;
+      render();
+    }
+  };
 }

@@ -1,7 +1,7 @@
-import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js';
-import {transfer,LEGEND_LAYOUT} from './u2-lab07.js';
+import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=17';
+import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=17';
 import {decodeTrace06} from './lab-trace.js';
-import {KEYBOARD_OUTPUTS} from './protocol.js';
+import {KEYBOARD_OUTPUTS} from './protocol.js?v=17';
 import {assertWritable} from './safety.js';
 
 export function decodeExtension(report){
@@ -21,8 +21,12 @@ export function decodeExtension(report){
   if(keys.some(k=>!choices[k]&&!(keyboard&&keyboardLabels[k]))||(bytes[60]&48)||((bytes[61]&16)&&(bytes[61]&96)!==96))throw Error('Invalid button mapping data.');
   const arc128=!!(bytes[60]&128), directMarkers=!!(bytes[60]&64), triggers=Array.from(bytes.slice(24,28));
   if(nativeKeys&&!arc128)throw Error('Unexpected 0.29 firmware capabilities.');
-  if(arc128 && ((bytes[61]&112)!==112 || !validTriggers(triggers)))throw Error('Invalid trigger settings or firmware identifier.');
-  return {version,galaxyVersion,tag,keys,...(nativeKeys?{nativeKeys:true}:{}),...(macroBridge?{macroBridge:true}:{}),...(macroBridge&&bytes[61]&8?{persistent:true}:{}),...(arc128?{arc128,triggers}:{}),...(bytes[61]&16?{cal72:true}:{}),token:d.getUint32(32,true),...(bytes[61]&64?{lights:true}:{}),...(keyboard?{keyboard:true}:{}),...(directMarkers?{directMarkers:true}:{} )};
+  if(arc128 && ((bytes[61]&112)!==112 || !validTriggers(triggers,tag==='L30'&&bytes[28]===84)))throw Error('Invalid trigger settings or firmware identifier.');
+  return {version,galaxyVersion,tag,keys,...(tag==='L30' && bytes[28]===87 ? {presets032:true}:{}),...(tag==='L30' && bytes[28]===88 ? {sample033:true}:{}),
+    ...(tag==='L30' && bytes[28]===89 ? {sample033:true,sample034:true}:{}),
+    ...(tag==='L30' && bytes[28]===90 ? {sample033:true,precision:true}:{}),
+    ...(tag==='L30' && [80,84].includes(bytes[28]) ? {sample033:true,precision:true,defaultPrecision:true,...(bytes[28]===84?{triggerT1:true}:{})}:{}),
+    ...(nativeKeys?{nativeKeys:true}:{}),...(macroBridge?{macroBridge:true}:{}),...(macroBridge&&bytes[61]&8?{persistent:true}:{}),...(arc128?{arc128,triggers}:{}),...(bytes[61]&16?{cal72:true}:{}),token:d.getUint32(32,true),...(bytes[61]&64?{lights:true}:{}),...(keyboard?{keyboard:true}:{}),...(directMarkers?{directMarkers:true}:{} )};
 }
 export async function readExtension(raw){
   return decodeExtension(await transfer(()=>raw.receiveFeatureReport(11)));
@@ -150,21 +154,24 @@ export function identify(samples,rest,step){
   return source;
 }
 
-export function validTriggers(t){
+export function validTriggers(t,t1=false){
+  if(t1)return Array.isArray(t)&&t.length===4&&Array.from(t).every(x=>Number.isInteger(x)&&x>=0&&x<=255)
+    && [0,2].every(i=>(t[i]&127)+t[i+1]<=100);
   return Array.isArray(t)&&t.length===4&&Array.from(t).every(x=>Number.isInteger(x)&&x>=0&&x<=99)&&t[0]+t[1]<100&&t[2]+t[3]<100;
 }
-export function triggerRequest(prev,next){
-  if(!validTriggers(prev)||!validTriggers(next))throw Error('Start and end deadzones on each side must sum to less than 100%.');
+export function triggerRequest(prev,next,t1=false,action=0){
+  if(action && (!t1 || ![1,2].includes(action) || String(prev)!==String(next)))throw Error('Unsupported calibration command.');
+  if(!validTriggers(prev,t1)||!validTriggers(next,t1))throw Error('Start and end deadzones on each side must sum to less than 100%.');
   const bytes=new Uint8Array(64);
-  bytes.set([11,76,84,49,...prev,...next]);
+  bytes.set([11,76,84,49,...prev,...next,action]);
   new DataView(bytes.buffer).setUint16(62,crc16(bytes.subarray(0,62)),true);
   return bytes;
 }
 export async function applyTriggers(device,prev,next){
+  assertWritable();
   const old=await readExtension(device);
   if(!old.arc128 || String(old.triggers)!==String(prev))throw Error('Trigger settings have changed. Please read again.');
-  const packet=triggerRequest(prev,next);
-  assertWritable();
+  const packet=triggerRequest(prev,next,!!old.triggerT1);
   await transfer(()=>device.sendFeatureReport(11,packet.slice(1)));
   let ok=0;
   for(let i=0;i<16;i++){

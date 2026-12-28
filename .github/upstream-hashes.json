@@ -3,16 +3,16 @@
   "commit": "dc5bcf9",
   "files": {
     "advanced-calibration.js": {
-      "sha256": "3a8d1e1247fd2731e63523eb07195d0035b785eb3fe86db4aadec8133a44855a",
-      "size": 17370
+      "sha256": "c8b4ad88b74f165a77d2182fb05f381da17ed37cd4bc4fb4c103ffc92dfcb66f",
+      "size": 18031
     },
     "advanced-ui.js": {
       "sha256": "5cec3f8b1bb793892a19976a454d3481e8fe7806c34839e0d0ee1d29b5abdd63",
       "size": 36975
     },
     "app.js": {
-      "sha256": "cb75232859ed96cebff0d281cbc22fb50626562b6f7ea4c7f559f5d917c94d15",
-      "size": 81975
+      "sha256": "af0ec201246d01d1506224f28c943a4c3cff19d9ee713732f4274199a3a185b1",
+      "size": 80643
     },
     "bindings.css": {
       "sha256": "0979bb7d89501142a7f37ba46ac879a626a8a6efc93e8988c10f69ec001d1bf2",
@@ -34,21 +34,41 @@
       "sha256": "c62828eed7154473a2237f7be7d2422d1724415b74476fe0a25273e9cb3cb26b",
       "size": 4652
     },
+    "center-calibration.js": {
+      "sha256": "cc91d9f58f515451e06205593c23cbf625d356ca1bd570a6b133c6255e3022a0",
+      "size": 12155
+    },
+    "center-editor.css": {
+      "sha256": "1963ab6be9738211c9430df6a26ac2d6109c16de3013e166b9b874c05afabbf2",
+      "size": 17772
+    },
+    "center-editor.js": {
+      "sha256": "899497bfbae66b681e0b31f9aad5adfc4edd8ed863b632aa4d6ae969561e7b8e",
+      "size": 39849
+    },
+    "connection-repair.css": {
+      "sha256": "80f14f5dc177c887140e59c21b3f2d0a894d4f19162cd1c8203aad2c49253e0e",
+      "size": 1472
+    },
+    "connection-repair.js": {
+      "sha256": "c5bbfbd89ea6fba15f2309409b5024c6283785f04cbcfd7816504b0b8d6c6695",
+      "size": 7211
+    },
     "index.html": {
-      "sha256": "34656ca1de620533e683b982d4b9f3b90e4e2ef2ca530406c1b95c8cf3539792",
-      "size": 27841
+      "sha256": "178bcc2de2d458b6d2ccb5190fecdc1a4dd422c9938b64ffdc6be96969ec0d12",
+      "size": 28110
     },
     "lab-trace.js": {
       "sha256": "7bf4fd3a70a5dc82ff0e128684f02e19e720c098e9c703e15e5c214da1a3eeb3",
       "size": 3829
     },
     "legend-codec.js": {
-      "sha256": "6fd66dd6fc0956bc47ee13c250737f0bfde11e97f235d980c923ae6924b48842",
-      "size": 289
+      "sha256": "63de2b4438e649f2c62c42749cea73c516f416e8b55f0a73d8a8d4c8b43cabd7",
+      "size": 611
     },
     "legend-extension.js": {
-      "sha256": "3b47bfbb5c4b8f4b0fb03aef4ff0526189a0a36acf91e33bb4643e81f735472e",
-      "size": 9248
+      "sha256": "b376df0ea20e7c762cc231eb9ea77c8aef1b819db314a12ebcab286b059a1f67",
+      "size": 10217
     },
     "legend-keys.js": {
       "sha256": "44ce8e5faada32a684ac3e9534430d26cb1b10b096f8b0b164311fbcda5d5f2c",
@@ -59,8 +79,16 @@
       "size": 15062
     },
     "legend-link.js": {
-      "sha256": "b57d89370446c14331fee624368a0f6f8747cdddf802d2adbd8536555f24acca",
-      "size": 5854
+      "sha256": "e2b48a5aa0458db38215fc3fc94ed8825a58377806ea5c11cc5aacc84eb21f64",
+      "size": 8733
+    },
+    "legend-motors.css": {
+      "sha256": "9894027186c345760844d119518a7262a1c9ece1c043b7adf0af3a03903f9d18",
+      "size": 3136
+    },
+    "legend-motors.js": {
+      "sha256": "7370afa55624cbd2967c7b2df12037d12c7383da97cdf5aa7e26e9064a710f29",
+      "size": 7449
     },
     "legend-native-protocol.js": {
       "sha256": "56a5f655f92b3c0b2485d093a250d6f4cfa57d818d3cc5ac6eab8b88b8aaca83",
@@ -75,28 +103,32 @@
       "size": 25346
     },
     "legend-profiles.js": {
-      "sha256": "4d1719d7ec744f3abfa98166ed717055d793815f384e1b6899ab061441d2d175",
-      "size": 52144
+      "sha256": "05326c44e14e7c14e26e00550d69b30c4f953378478886e2d6e8a456cc200ebb",
+      "size": 60861
     },
     "legend-rear.js": {
       "sha256": "20ac16fa97797afdb5c90bd16ef6f8538fb0a3a3b15f93226fd8d821f83ffe72",
       "size": 1597
     },
     "legend-shape.js": {
-      "sha256": "c5d597ba8a9c93115c2b45586b61504e5ea19057525195961c6ccc79ff5f2c89",
-      "size": 4502
+      "sha256": "afa1f85ed1907b97952ef39b2b8672a29bc5d6155487d319ee9326c9cf12c2ed",
+      "size": 4753
+    },
+    "legend-trigger-t1.js": {
+      "sha256": "b573fd6e73432ce9333f604b8571853eedbddae9d2862b135b08b94842d2c6c6",
+      "size": 4500
     },
     "legend-triggers.js": {
-      "sha256": "92e50e44f3f6cfd6858a7d564377dfdce2cb2fb398929fac622c12db53b7c461",
-      "size": 4970
+      "sha256": "2893606aeaefdba836ca0b7cf9a137d08580b2e2fde6a7cfab432ac4786914e0",
+      "size": 8224
     },
     "legend-tune.js": {
-      "sha256": "176d88c34e5c40a8af05b9227a17c2e2eb54fd46818647358964dd4eb8c80197",
-      "size": 37869
+      "sha256": "fd0bc89ce38f2a9d8c770ae5cba21a18d047bb6f1433c51ec7e1d39be018c5ed",
+      "size": 62300
     },
     "legend-workspace.js": {
-      "sha256": "b28d8ec572f9ce3f970055161766c578c45b20e2fa63f2ef3d47f23d11abd7cc",
-      "size": 1153
+      "sha256": "e7809d203b126fd7360b802158d1b998f74535cb6839357ef7854539cc488ada",
+      "size": 1163
     },
     "legend.css": {
       "sha256": "26707dbbb1de858f7beb37ebbe6ff696d7f8f547c4cd4448ef4042befc8919ef",
@@ -111,16 +143,16 @@
       "size": 1774
     },
     "outer-test.js": {
-      "sha256": "c9f26955d36493013a473a81fb3cca53ca6ae9f5d09af9b268f39c9680922a33",
-      "size": 6168
+      "sha256": "eee03a7c5a09fffffe29e6aecc7cc8913dc5ac9090311cb4cd55b3f69fb9e815",
+      "size": 6518
     },
     "personal-ui.js": {
       "sha256": "7badf3ededf487f2c0c171295827e4b1b1ae34eaf45b2f86e30e19be2878e386",
       "size": 38781
     },
     "protocol.js": {
-      "sha256": "03c01d1596022842531576a3b8fbba0ed77f016c25e6ebba3d1dec20edf828a9",
-      "size": 59490
+      "sha256": "75b3f98cb8156e6d3419bb69779c6147f60fccc082539120e68594c0d92823be",
+      "size": 58230
     },
     "shortcut.js": {
       "sha256": "3e3c93a0b8aaf52be5e06979669d57f026b078819c674fdf6649d8f5e9d3dc0d",
@@ -131,52 +163,52 @@
       "size": 5622
     },
     "stick-controls.js": {
-      "sha256": "a184deb50d67fd3b5c681cbe039b48da37010f41be5a8761d00de98879295eb4",
-      "size": 6531
+      "sha256": "73a416347c198c803b0c9536a18ba67d9aa2b739977fd82f605b6d66975fd5ba",
+      "size": 13778
     },
     "styles.css": {
-      "sha256": "c7ee22fe47a078e90995ea0a3cb020b993624b444198c30c21e0e2dd95839c5a",
-      "size": 48407
+      "sha256": "9a818ab7d2ff020572c736eac4cf94b5952b84d36ec5fce95831272b7ba88f9c",
+      "size": 48758
     },
     "trigger-calibration.js": {
-      "sha256": "4ea65f9af9ead66a54f9efb4dfbf35d1945dd245869107aedb38a7d13f5e1a87",
-      "size": 7607
+      "sha256": "7c44d702fbc614a4d7ba50027a4bd9a44a36e7eedfa36c25748b1eb9342f97dc",
+      "size": 10566
     },
     "u2-analysis.js": {
-      "sha256": "6b76bc7d31a07c30e65091cd9a5cb58b88c0e88beb08834b9aaa6dd8bc695ab7",
-      "size": 10891
+      "sha256": "df25cb5b8860f6aa3144ad5fe42841e243652d9234215d6764c300d67116a26a",
+      "size": 10641
     },
     "u2-analysis08.js": {
-      "sha256": "d8964454d78f3c677199a347766c42142ad45b5f1981c0ef9979d4a6ebda133f",
-      "size": 9123
+      "sha256": "8005ef2f881fbf7b6a9ffe5d4703417e53875f8c915f7cfd71173c25b3c30efc",
+      "size": 8855
     },
     "u2-auto.js": {
-      "sha256": "f849d95c01c2f7c08b3601140a6978609258c69ee45853d08ed9ef12a30cbdef",
-      "size": 30186
+      "sha256": "bfe82a29b562f741b7f6ca9dc6159996629b3285b12d200e2aaca82ae6e792f1",
+      "size": 30251
     },
     "u2-codec.js": {
-      "sha256": "416815e24c2ef281ce6461870769365bbf2655ac528275ae52a6d4980bdff283",
-      "size": 10832
+      "sha256": "5bc95e0672c350d48fb4abee3874433e7dacfbc7c8e8470413a88dc9fc6b0136",
+      "size": 19089
     },
     "u2-curves.js": {
-      "sha256": "e29c27ccd9407c8302a85c46339960285c0a33884744bddd856fd103c5048035",
-      "size": 7772
+      "sha256": "9540fca772201fd8e9d65f9cd8364fbc8ae251564d17add95e5a5f63b724aeec",
+      "size": 13321
     },
     "u2-iap-update.js": {
-      "sha256": "8ef2fc89920ab28e9836736add8fa7d3813e15a445cd277ca957209df2a80eb6",
-      "size": 15918
+      "sha256": "724de41d782974254db427f416adbe5b277dc2dee62d426cf8390dfd3bf08704",
+      "size": 15947
     },
     "u2-lab-ui.css": {
-      "sha256": "ac2be6cc1582415f59393f832d500ff77b55166ae9944b636c7984dc7f41a646",
-      "size": 12590
+      "sha256": "c5b22a43fbb8170a521c8d0fb922a06b41571a5466771bd3112256535f01d3ed",
+      "size": 12689
     },
     "u2-lab-ui.js": {
-      "sha256": "8942cfcaffaeb756b27ddfc4972f0161c878610d952b33f00bb044f2214fe6f5",
-      "size": 13651
+      "sha256": "5040955126285e4c0c1dcd4f3bd3f5454e30687028b1f6c334bb4eb0d1d15b32",
+      "size": 15879
     },
     "u2-lab07.js": {
-      "sha256": "bd326ee2be499d58ac44a70a045c9e973afeac1e4cd8587695823ebdc25acab4",
-      "size": 15387
+      "sha256": "7d6d00d6b67768b8aa414aa94c2eb71cd149c1836255ebe8bdc5182279e8d834",
+      "size": 16056
     },
     "u2-latency.js": {
       "sha256": "e2fd672190a340494455053a7c620f3f71a8404378989c24d0cbe062439622a8",
@@ -187,28 +219,28 @@
       "size": 2404
     },
     "u2-measure.js": {
-      "sha256": "d905eec2f0ee73341305850a14340ea8d537bc216650b3ca621483864ce8e30b",
-      "size": 8889
+      "sha256": "01feee9c20b999d71d60ca35d4d6e63b3189a9a76d3589cdc40ffb6a103912b0",
+      "size": 11333
     },
     "u2-profile-data.js": {
       "sha256": "4f7fbb7472bb2273863155c0b4a3461b693b0450c1af060580fc4da03edaf3ff",
       "size": 3492
     },
     "u2-profiles.js": {
-      "sha256": "5d224a17202109e92026050bb435fd9a1c32321c723fd04f6c99a635fbedfbd3",
-      "size": 36290
+      "sha256": "029d2a647259e06defbe5e52e10026914d964a49bd8acffce2efb2cbb944a65b",
+      "size": 39222
     },
     "u2-triggers.js": {
       "sha256": "657a73b3f5bd57ba4764341cdde8041e1d2cd53970a46062fe5df8849bd56f7a",
       "size": 5632
     },
     "u2-tune.css": {
-      "sha256": "62c858868bca57e76ea6ba6cd7593e8e35bfa65ee4cc1c2ea95cc7edefde2c9d",
-      "size": 24710
+      "sha256": "21b2c0bd5b220af8cb55f507359bf3fc02b7042dbd48ec03ab25b23ad3211fce",
+      "size": 28952
     },
     "u2-tune.js": {
-      "sha256": "edb0d075e3f4e5500d62260fcb50498d432d0c38be67a4b2d6b97fc457589da5",
-      "size": 35956
+      "sha256": "1b3feccd4445d065aa4fb6ddea8d2771b3d4bd8d66b40c9e03279fc6cda19c49",
+      "size": 44372
     },
     "update.css": {
       "sha256": "20208bdd91e3818d6d15763d8192182d60391d8606ce966f0b9f682eaac1e9ae",
@@ -364,6 +396,15 @@
       "size": 40432,
       "version": "0.3"
     },
+    "CE40U:performance:0.4": {
+      "family": "performance",
+      "model": "CE40U",
+      "notes": "经典方程的 USB 名称更新为「经典方程 Galaxy」。支持自定义摇杆中心和板载十点曲线。",
+      "prevBuilds": 19,
+      "sha12": "a365ac81dacd",
+      "size": 40948,
+      "version": "0.4"
+    },
     "ZDU01:factory:1.24": {
       "family": "factory",
       "model": "ZDU01",
@@ -426,6 +467,15 @@
       "sha12": "9004915e1426",
       "size": 40960,
       "version": "0.3"
+    },
+    "ZDU01:performance:0.4": {
+      "family": "performance",
+      "model": "ZDU01",
+      "notes": "终极传奇支持自定义摇杆中心、板载十点曲线、震动 R2 和扳机 T1。切换配置中断后会暂停覆盖原槽。",
+      "prevBuilds": 22,
+      "sha12": "bd14bf30894a",
+      "size": 40960,
+      "version": "0.4"
     }
   }
 }

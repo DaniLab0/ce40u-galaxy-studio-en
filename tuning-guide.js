@@ -1,17 +1,17 @@
 // Side drawer hosting three standalone read-only views:
-// What's New (0.3 vs 0.29.4), All Settings (reference wall), and Tuning Guide.
+// What's New (0.4 vs 0.3), All Settings (reference wall), and Tuning Guide.
 
 const VIEW_META = {
   'whats-new': {
     title: "What's New",
-    badge: '0.3 vs 0.29.4',
+    badge: '0.4 vs 0.3',
     badgeClass: 'tg-badge tg-badge-new',
     wide: false,
     toggleId: 'whatsNewToggle'
   },
   'all-settings': {
     title: 'All Settings',
-    badge: 'Reference · 0.3',
+    badge: 'Reference · 0.4',
     badgeClass: 'tg-badge tg-badge-ref',
     wide: true,
     toggleId: 'allSettingsToggle'
@@ -37,60 +37,80 @@ const DRAWER_HTML = `
 
     <section id="tgViewWhatsNew" class="tg-panel" aria-labelledby="tgDrawerTitle" hidden>
       <p class="tg-whatsnew-lead">
-        Compares this English mirror (synced with CN web driver <strong>0.3</strong>) against <strong>0.29.4</strong>.
-        Both <strong>Classic CE40U</strong> and <strong>Ultimate Legend (ZDU01)</strong> move to <code>0.3</code> (tags <code>L9M</code>, <code>L9R</code>, <code>L95</code>, and <code>L30</code> on Legend; release code <code>30</code>, ordered after <code>0.29.x</code>).
+        Compares this English mirror (synced with CN web driver <strong>0.4</strong>, bundling internal <code>0.31 &rarr; 0.37 &rarr; 0.4</code> updates) against <strong>0.3</strong>.
+        Both <strong>Classic CE40U</strong> and <strong>Ultimate Legend (ZDU01)</strong> move to <code>0.4</code> (release code <code>40</code>, ordered after <code>0.3</code>).
       </p>
 
       <div class="tg-card">
-        <h3>Quick Diff: 0.29.4 to 0.3</h3>
+        <h3>Quick Diff: 0.3 to 0.4</h3>
         <table class="tg-diff-table">
           <thead>
-            <tr><th>Area</th><th>0.29.4</th><th>0.3</th></tr>
+            <tr><th>Area</th><th>0.3</th><th>0.4</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Stick Outer Rim</td>
-              <td>No dedicated rim graph</td>
-              <td>New <strong>Outer Rim Test</strong> under Calibration (32 directions, avg error %, min reach %)</td>
+              <td>Custom Center</td>
+              <td>Static resting center only</td>
+              <td>New <strong>Custom Center</strong> tab (&plusmn;5% / &plusmn;10%, up to <strong>&plusmn;50% T2</strong>), zoomed scope, Auto-Zero</td>
             </tr>
             <tr>
-              <td>Factory reset</td>
-              <td>None in top bar</td>
-              <td>New <strong>Restore Defaults</strong> button with confirm dialog and 16-button readback</td>
+              <td>Response Curves</td>
+              <td>8-point &amp; Cubic Bezier</td>
+              <td>Onboard <strong>10-point curves</strong> with 8/10-point resampling &amp; Reset Even Inputs</td>
             </tr>
             <tr>
-              <td>Legend extra buttons</td>
-              <td>6 slots (<code>M1/M2/LM/RM/LK/RK</code>)</td>
-              <td>8 slots: adds <strong>M3 (Left Triangle)</strong> &amp; <strong>M4 (Right Triangle)</strong></td>
+              <td>Shift Layer</td>
+              <td>Single Right Stick feel</td>
+              <td>New <strong>Shift Layer</strong> tab (hold LB/LT/RB/RT for secondary Right Stick feel)</td>
             </tr>
             <tr>
-              <td>Legend Mapping UI</td>
-              <td>Diagram only</td>
-              <td><strong>Diagram / List</strong> toggle, SVG icons, live readout bar, mobile QWERTY rows</td>
+              <td>Rumble (Legend)</td>
+              <td>No strength UI</td>
+              <td>New <strong>Rumble R2</strong> page (Left/Right strength, Mute Both, test pulse)</td>
             </tr>
             <tr>
-              <td>Saving edits</td>
-              <td>Auto-save (live-sync)</td>
-              <td>Explicit <strong>Apply Settings</strong>, <strong>Apply &amp; Verify</strong>, <strong>Apply Turbo</strong>, and <strong>Save Name</strong></td>
+              <td>Triggers (Legend)</td>
+              <td>Start / End deadzone only</td>
+              <td><strong>Trigger T1</strong> Long/Short travel, 0&ndash;100% start/full output, guided calibration</td>
             </tr>
             <tr>
-              <td>Calibration flow</td>
-              <td>Separate Galaxy &amp; Factory wizards</td>
-              <td>Streamlined <strong>Factory Calibration</strong> (3 full circles) + Trigger Calibration + Outer Rim Test</td>
+              <td>Stick Processing</td>
+              <td>Grades A&ndash;F only</td>
+              <td>Adds <strong>G / H</strong> beta grades, <strong>Sampling Algorithm</strong>, &amp; <strong>Low-Latency Mode 2.0</strong></td>
             </tr>
             <tr>
-              <td>Keyboard picker</td>
-              <td>Closed immediately on click</td>
-              <td>Explicit <strong>Save</strong> button; keeps 1st key when turning combo off</td>
+              <td>Legacy Return Damping</td>
+              <td><code>flags &amp; 2</code> switch present</td>
+              <td><strong>Removed</strong>; clears old <code>soft</code> values cleanly on write</td>
+            </tr>
+            <tr>
+              <td>Classic USB Name &amp; Repair</td>
+              <td>Older USB name; manual replug</td>
+              <td>Updated USB name (<code>经典方程 Galaxy</code>), <strong>Connection Repair</strong>, &amp; <strong>Read Factory Center</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="tg-card">
-        <h3>What Changed in 0.3</h3>
+        <h3>What Changed in 0.4</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>Firmware 0.3 &amp; Legend Tags:</b> Adds Classic <code>0.3</code> detection (separating F11 bit 6 from bit 7) plus Legend <code>L9M</code> (M4 restore), <code>L9R</code> (reset), <code>L95</code> (<code>0.29.5</code>), and <code>L30</code> (<code>0.3</code>). Note that <code>0.3</code> is release 30, newer than <code>0.29.4</code>.</li>
+          <li><b>Custom Center (<code>Calibration &rarr; Custom Center</code>):</b> Interactive drag/stepper center adjustment without modifying factory calibration (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>). Includes 512-frame Auto-Zero, live zoomed plot, integrated 32-direction Outer-Ring Test, AC04 frame loader, and Undo / Restore Previous. Guarded by Read-Only Lock.</li>
+          <li><b>Onboard 10-Point Response Curves:</b> Adds compact 10-point curve storage on <code>0.4</code> controllers, with one-click switching between 8 and 10 points (live resampling) and <strong>Reset Even Inputs</strong>.</li>
+          <li><b>Shift Layer (<code>Stick Feel &rarr; Shift Layer</code>):</b> Second Right Stick feel preset while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code>, including its own Sampling Algorithm toggle on supported firmware (4-slot persistent save on Ultimate Legend <code>0.4</code>).</li>
+          <li><b>Rumble <code>R2</code> &amp; Trigger <code>T1</code> (Ultimate Legend):</b> Independent Left/Right motor intensity with self-test pulse (<code>pulsePacket</code>, guarded by Read-Only Lock), plus Trigger <code>T1</code> Long/Short travel toggle, 0&ndash;100% start/full-output endpoints, and Restore Auto-Detect.</li>
+          <li><b>Experimental Grades, Sampling &amp; Low-Latency Mode 2.0:</b> Exposes <strong>G / H</strong> feel presets, <strong>Standard / Precision</strong> Right Stick Sampling Algorithm, and <strong>Low-Latency Mode / Low-Latency Mode 2.0</strong> switches on compatible firmware builds.</li>
+          <li><b>Connection Repair &amp; Read Factory Center:</b> Adds a WebHID reconnect helper button (static mirror omits upstream <code>/api/tools/*</code> <code>.exe</code> download) and a read-only Classic <code>0x15</code> 4-axis calibration viewer.</li>
+          <li><b>Interrupted Profile Switch Guard:</b> Tracks <code>protectedSlot</code> after incomplete/interrupted profile switches so original slots are not silently overwritten.</li>
+          <li><b>Legacy Return Damping Removed:</b> Drops the old <code>flags &amp; 2</code> damping switch from Advanced Calibration and clears legacy <code>soft</code> values cleanly on save (warns if an old profile still has it set).</li>
+          <li><b>Share Codes Compatibility:</b> Updated for <code>0.4</code> (release code <code>40</code>) and <strong>G / H</strong> grades. Onboard 10-point curves automatically resample to 8 points on export (so older <code>0.3</code> controllers can still import them), and legacy Trigger import/export skips <code>Trigger T1</code> safely with a notice.</li>
+        </ul>
+      </div>
+
+      <div class="tg-card">
+        <h3>Earlier Highlights Kept from 0.3</h3>
+        <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
+          <li><b>Firmware 0.3 &amp; Legend Tags:</b> Classic <code>0.3</code> detection plus Legend <code>L9M</code> (M4 restore), <code>L9R</code> (reset), <code>L95</code> (<code>0.29.5</code>), and <code>L30</code> (<code>0.3</code>).</li>
           <li><b>Outer Rim Test:</b> Live circularity sweep under <strong>Calibration &rarr; Outer Rim Test</strong>. Spin both sticks along the shell rim to plot the 32 directional peaks used for scoring, showing average error and <strong>Min reach %</strong> once all 32 directions fill in (<code>0%</code> blue to <code>15%+</code> red), with cached-frame and disconnect guards. Works via USB trace or standard Gamepad API.</li>
           <li><b>Restore Defaults:</b> New highlighted top-bar button resets the active factory profile slot (requires Classic <code>RS1</code> firmware or Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>) and verifies all 16 standard buttons after rebooting state. Blocked while Read-Only Lock is ON.</li>
           <li><b>M3 &amp; M4 Triangle Keys:</b> Legend Mapping now includes <strong>M3 (Left Triangle, default Toggle Lights)</strong> and <strong>M4 (Right Triangle, default NS Screenshot)</strong>, with safety prompts before overwriting M4 on firmware that cannot restore NS Screenshot alone.</li>
@@ -109,6 +129,8 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>Official Firmware Catalog Notes (<code>/api/releases</code>)</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
+          <li><b>CE40U <code>0.4</code> (40,948 B · 19 prior builds · SHA <code>a365ac81dacd</code>):</b> Updates Classic USB device name to <code>经典方程 Galaxy</code> and adds Custom Center and onboard 10-point response curves.</li>
+          <li><b>Ultimate Legend <code>0.4</code> (40,960 B · 22 prior builds · SHA <code>bd14bf30894a</code>):</b> Adds Custom Center, onboard 10-point response curves, Rumble <code>R2</code>, Trigger <code>T1</code>, and interrupted profile-switch overwrite protection.</li>
           <li><b>CE40U <code>0.3</code> (40,432 B · 3 prior builds):</b> Fixes an issue where some sticks could not reach the full outer rim after calibration. After updating, open <strong>Factory Calibration</strong>, release both sticks, start, spin 3 full circles along the rim, release, and finish.</li>
           <li><b>Ultimate Legend <code>0.3</code> (40,960 B · 5 prior builds · SHA <code>9004915e1426</code>):</b> Fixes an issue where older saved profiles failed to load when switching slots. Old profiles using <strong>G</strong> or <strong>H</strong> base grades now load as <strong>base F</strong> while keeping curves and axis flips. Users already on <code>0.3</code> can click <strong>Reinstall</strong>. Supports both <strong>Factory Calibration</strong> and <strong>Advanced Calibration</strong>.</li>
           <li><b>Ultimate Legend <code>0.29.5</code> (<code>L95</code>, 40,928 B):</b> Restores current profile defaults, refines M3/M4 mapping and key readout, and adds Outer Rim Test.</li>
@@ -157,7 +179,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>What&apos;s New / All Settings / Tuning Guide<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Read-Only</span></div>
-          <p>Three separate top-bar panels: changelog (<code>0.3 vs 0.29.4</code>), this full reference list, and game starting points.</p>
+          <p>Three separate top-bar panels: changelog (<code>0.4 vs 0.3</code>), this full reference list, and game starting points.</p>
         </div>
       </section>
 
@@ -292,6 +314,18 @@ const DRAWER_HTML = `
           <div class="tg-item-top"><strong>Controller Profiles (Slots 1&ndash;4)</strong><span class="tg-pill">Onboard</span></div>
           <p>Four saved slots on the controller. Switching, saving, renaming, or deleting writes to the device (blocked while locked). In 0.3, Legend profile names use the explicit <strong>Save Name</strong> button again.</p>
         </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Shift Layer<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Stick Feel</span></div>
+          <p>Secondary Right Stick feel preset active only while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code>. Stores independently across Slots 1&ndash;4 on Ultimate Legend <code>0.4</code>.</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Grades G / H, Sampling Algorithm &amp; Low-Latency Mode 2.0<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Beta</span></div>
+          <p>Exposes <strong>G: Glide</strong> / <strong>H: Ultra Glide</strong> presets, <strong>Standard / Precision</strong> Right Stick sampling algorithms, and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Rumble R2<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Legend</span></div>
+          <p>Independent Left / Right motor strength sliders, <strong>Mute Both</strong>, <strong>Restore Defaults</strong>, and short test pulses (blocked while Read-Only Lock is on).</p>
+        </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Undo / Load Connect-Time Feel / Restore Default</strong><span class="tg-pill">Footer</span></div>
           <p><b>Undo Changes</b> reverts unapplied edits. <b>Load Connect-Time Feel</b> (Legend) restores what was on the controller when you plugged it in. <b>Restore Default Feel</b> resets stick feel settings back to defaults (asks to confirm).</p>
@@ -344,8 +378,12 @@ const DRAWER_HTML = `
           <p><b>Start DZ</b> ignores light touches at the top of the pull. <b>End DZ</b> hits full 100% sooner (60&ndash;80% feels like a hair-trigger).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Legend Trigger Deadzone<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">4% / 0% Reset</span></div>
-          <p>Dedicated LT/RT panel for Ultimate Legend (<code>0&ndash;99%</code>; Start + End must add up below 100%). <b>Start</b> ignores light touches; <b>End</b> hits 100% earlier for a hair-trigger feel. Edits stay local until you click <strong>Apply &amp; Verify</strong>. Resetting a side uses <code>4% / 0%</code> (down from 7%), though some micro-switch triggers still self-fire below 7% — bump Start DZ to <code>7%+</code> manually if needed.</p>
+          <div class="tg-item-top"><strong>Onboard 10-Point Response Curves<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Curve</span></div>
+          <p>Switch between 8-point and 10-point curves on <code>0.4</code> firmware. Includes live resampling, preset scaling, and <strong>Reset Even Inputs</strong> (10% steps).</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Legend Trigger Deadzone &amp; Trigger T1<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">LT / RT</span></div>
+          <p>On <code>Trigger T1</code> firmware, adds <strong>Long / Short Travel</strong> toggles and <code>0&ndash;100%</code> Start / Full-Output endpoints (auto-saved on release when unlocked; older firmware resets to <code>4% / 0%</code> with explicit <strong>Apply &amp; Verify</strong>).</p>
         </div>
       </section>
 
@@ -361,14 +399,22 @@ const DRAWER_HTML = `
           <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3</code> (<code>0xf0..0xff</code> marker). Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle all 4 calibration switches, inspect raw values, and verify the saved shape on readback. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Older factory-only UL builds show a prompt to reinstall the latest <code>0.3</code> build.</p>
         </div>
         <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Custom Center<span class="tg-new-tag">0.4 New</span></strong><span class="tg-pill">T2 &plusmn;50%</span></div>
+          <p>Interactive resting-center editor (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>) with 512-frame Auto-Zero, zoomed plot, integrated 32-direction Outer-Ring Test, and read-only AC04 binary frame inspection. Leaves factory calibration untouched.</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">32 Directions</span></div>
           <p>Checks how evenly both sticks reach the outer edge under <strong>Calibration &rarr; Outer Rim Test</strong>. Plots all 32 scoring directions once filled (<code>0%</code> blue = round circle to <code>15%+</code> red = uneven/short). <strong>Outer Rim Error</strong> is the average roundness error; <strong>Min reach %</strong> shows the shortest direction so one clipped angle can't hide behind a good average.</p>
+        </div>
+        <div class="tg-item tg-item-row-new">
+          <div class="tg-item-top"><strong>Read Factory Center &amp; Connection Repair<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Diagnostics</span></div>
+          <p>Read-only viewer for legacy Classic <code>0x15</code> 4-axis calibration counts, plus a WebHID reconnect helper button (no executable download on this static mirror).</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Calibration Switches</strong><span class="tg-pill">Faceplate On</span></div>
           <ul class="tg-opts">
             <li><b>Center Offset Calibration:</b> Zeroes out resting stick drift.</li>
-            <li><b>Center Return Damping:</b> Helps sticks settle cleanly after release.</li>
+            <li><b>Center Return Damping (Removed in 0.4):</b> Legacy <code>flags &amp; 2</code> switch was retired in 0.4 and clears cleanly on save.</li>
             <li><b>8-Direction Rim Calibration:</b> Maps full outer travel in 8 directions.</li>
             <li><b>Circular Magnitude Cap:</b> Keeps diagonal travel inside a round circle.</li>
           </ul>

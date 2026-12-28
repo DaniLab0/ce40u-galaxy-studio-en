@@ -1,7 +1,7 @@
 // Automated comparisons for Lab 0.9 through 0.16. Only F6 RAM tuning and F8 recordings.
-import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js';
-import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js';
-import {checkCapture,FULL,median,stationary} from './u2-analysis.js';
+import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=17';
+import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=17';
+import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=17';
 import {assertWritable} from './safety.js';
 
 const modes=['Off','Light','Adaptive','Strong'];
@@ -224,7 +224,7 @@ export async function writeTune(d,base,config,pending,fastSampling=base.config.r
   const random=crypto.getRandomValues(new Uint32Array(1))[0]||1;
   const token=random===base.token?((random+1)>>>0)||1:random;
   Object.assign(pending,{token,config,revision:(base.revision+1)>>>0});
-  await transfer(()=>d.sendFeatureReport(6,encodeSettings(config,token,base.revision,tuningVersion(base),fastSampling,!!d.legend && base.supportsAxisFlip)),signal);
+  await transfer(()=>d.sendFeatureReport(6,encodeSettings(config,token,base.revision,tuningVersion(base),fastSampling,!!d.legend && base.supportsAxisFlip,base.supportsLowLatency,base.supportsShift)),signal);
   for(let i=0;i<35;i++){
     const v=await getTune(d,signal);
     if(v.token===token){
@@ -242,7 +242,7 @@ export async function writeTune(d,base,config,pending,fastSampling=base.config.r
 // Only undo a revision we still own. Preserve a newer external edit.
 export async function runTrials(d,{tune,profile,tasks,signal,onEvent=()=>{},pause=wait}){
   let current=await getTune(d), pending={},modified=false,restored=false;
-  need(matches(tune,current) && current.status===7 && profile.labVersion===tuningVersion(current),'Device or settings changed — refresh and retry');
+  need(matches(tune,current) && current.status===7 && profile.labVersion===(current.labVersion??tuningVersion(current)),'Device or settings changed — refresh and retry');
   const original=current;
   async function verify(){
     const v=await getTune(d),p=await readShape(d);

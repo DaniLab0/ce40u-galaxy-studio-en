@@ -1,9 +1,9 @@
 // ZDU01 local. All four axes are measured in oriented, uncorrected Q15.
 // A travel burst never uses the last applied offset or the post-curve samples.
-import {FULL,SIDES,checkCapture,stable,median,round} from './u2-analysis.js';
-import {capture07,validShape,transfer,wideCenter,CENTER_LIMIT} from './legend-shape.js';
-import {batchesPerMs,decodeSettings,sameSettings} from './legend-codec.js';
-import {calibrationReady} from './legend-extension.js';
+import {FULL,SIDES,checkCapture,stable,median,round} from './u2-analysis.js?v=17';
+import {capture07,validShape,transfer,wideCenter,CENTER_LIMIT} from './legend-shape.js?v=17';
+import {batchesPerMs,decodeSettings,sameSettings} from './legend-codec.js?v=17';
+import {calibrationReady} from './legend-extension.js?v=17';
 
 const MIN=13108;
 const axes=[0,1,2,3];

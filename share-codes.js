@@ -1,9 +1,9 @@
 // Compact, future-proof, version-gated profile Share Code codec (GS1- tagged binary).
 // Zero DOM, zero HID side effects, physically cannot carry calibration fields.
 
-import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js';
-import { validateCurve } from './protocol.js';
-import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js';
+import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=17';
+import { validateCurve } from './protocol.js?v=17';
+import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=17';
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS } from './legend-native-protocol.js';
 import { DEFAULT_TRIGGER_DEADZONE } from './legend-trigger-settings.js';
 
@@ -11,8 +11,8 @@ export const SHARE_SCHEMA = 1;
 export const SHARE_PREFIX = `GS${SHARE_SCHEMA}-`;
 
 export const SUPPORTED_MAX_FW = Object.freeze({
-  CE40U: '0.3',
-  ZDU01: '0.3'
+  CE40U: '0.4',
+  ZDU01: '0.4'
 });
 export const SUPPORTED_MAX_PROFILE_FORMAT = 27;
 
@@ -23,7 +23,7 @@ export const MODEL_LABELS = Object.freeze({
 
 const MODEL_IDS = { CE40U: 0, ZDU01: 1 };
 const MODEL_BY_ID = ['CE40U', 'ZDU01'];
-const GRADE_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const GRADE_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const ALL_RATES = ratesFor(16, true); // [1,2,4,8,16,32,64,128]
 const FLIP_FIELDS = ['leftFlipX', 'leftFlipY', 'rightFlipX', 'rightFlipY'];
 const DEFAULT_LEGEND_SLOTS = { 0: 9, 1: 10, 2: 40, 3: 41, 4: 23, 5: 24, 6: 19, 7: 20 };
@@ -190,7 +190,7 @@ function validateStickFeel(raw) {
   if (!isPlain(raw)) throw Error('Invalid Stick Feel section.');
   if (!ALL_RATES.includes(raw.rate)) throw Error('Invalid stick sampling rate in share code.');
   for (const side of ['left', 'right']) {
-    if (!Object.hasOwn(BANDS, raw[side])) throw Error(`Invalid ADC grade for ${side} stick.`);
+    if (!GRADE_KEYS.includes(raw[side])) throw Error(`Invalid ADC grade for ${side} stick.`);
     if (!RATES.includes(raw[side + 'Window'])) throw Error(`Invalid smoothing window for ${side} stick.`);
     const thr = raw[side + 'Threshold'];
     if (!(thr === 0 || isInt(thr, 4, 1024))) throw Error(`Invalid flick bypass threshold for ${side} stick.`);
@@ -908,6 +908,12 @@ export function planShareImport(decoded, target, selected, { clampLegendTriggers
     if (selected.stickFeel) {
       const sf = clone(decoded.sections.stickFeel);
       const targetRates = target.supportedRates || ratesFor(target.labVersion || 16, !!target.fastSampling);
+      for (const side of ['left', 'right']) {
+        if (['G', 'H'].includes(sf[side]) && compareVersions(target.fw, '0.4') < 0) {
+          warnings.push(`${side === 'left' ? 'Left' : 'Right'} Stick grade ${sf[side]} requires firmware 0.4+ — adjusted to F.`);
+          sf[side] = 'F';
+        }
+      }
       if (!targetRates.includes(sf.rate)) {
         const lower = targetRates.filter(r => r <= sf.rate).pop() ?? targetRates[targetRates.length - 1];
         warnings.push(`Stick Sampling Rate ${sf.rate} kHz is not supported on this controller — adjusted to ${lower} kHz.`);

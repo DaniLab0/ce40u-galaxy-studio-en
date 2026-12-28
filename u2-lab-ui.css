@@ -54,6 +54,7 @@
 #labFeedback:empty {display:none}
 #u2Tune #labFeedback {margin:0;line-height:1.6;font-size:13px;color:var(--green-dark)}
 #u2Tune #labFeedback.tune-invalid {color:var(--amber)}
+@media(min-width:820px){#labAdvanced .cal-options {grid-template-columns:repeat(3,minmax(0,1fr))}}
 #labAdvanced .cal-options label {display:flex;align-items:baseline;gap:8px;cursor:pointer;font-weight:600}
 #labAdvanced .cal-options input {accent-color:var(--green);margin:0}
 #labAdvanced .cal-options small {margin-top:5px}

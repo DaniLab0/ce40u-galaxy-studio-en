@@ -1,50 +1,25 @@
-import { bindStickSliders, expertControls, rateControls, stickModesPanel } from './stick-controls.js';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, BANDS, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, USB_RATES, sameSettings, validSettings, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=17';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings, ratesBetween } from './u2-codec.js?v=17';
 import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure } from './u2-measure.js';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js';
-import { mountLab07 } from './u2-lab-ui.js?v=14';
-import { writeTune } from './u2-auto.js';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=17';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=17';
+import { mountLab07 } from './u2-lab-ui.js?v=17';
+import { writeTune } from './u2-auto.js?v=17';
 import { readTriggers } from './u2-triggers.js';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=17';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
-// The board stores these five values per stick. Style letters are UI shortcuts.
-// Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.
-const stickModes = [
-  {name:'A Steady', left:'Straight pushes · Polar Strong', right:'Damp jitter · Polar Strong', grade:'D', Window:32, Threshold:64, Radial:3, Turn:3},
-  {name:'B Precision', left:'Small steps · R Strong / T Med', right:'Fine aim · R Strong / T Med', grade:'E', Window:32, Threshold:48, Radial:3, Turn:2},
-  {name:'C Balanced', left:'Daily move · Polar Light', right:'Daily aim · Polar Light', grade:'E', Window:32, Threshold:40, Radial:1, Turn:1},
-  {name:'D Tracking', left:'Fluid strafing · Polar Off', right:'Smooth tracking · Polar Off', grade:'F', Window:32, Threshold:32, Radial:0, Turn:0},
-  {name:'E Agile', left:'Quick reversals · R Med / T Light', right:'Target swaps · R Med / T Light', grade:'D', Window:16, Threshold:32, Radial:2, Turn:1},
-  {name:'F Rapid Snap', left:'Snap stops · Polar Med (250 µs)', right:'Fast flicks · Polar Med (250 µs)', grade:'F', Window:16, Threshold:24, Radial:2, Turn:2}
-];
 const filterFields = ['Window','Threshold','Radial','Turn'];
 const stickFields = ['', ...filterFields, 'Step', 'Snap'];
 const stepChoices = new Map([
   [1,'Fine/Off'], [2,'Very Fine'], [4,'Smooth'], [8,'Balanced'], [16,'Stable'], [32,'Stepped'], [64,'Coarse']
 ]);
 
-function stickSettings(config, side, mode) {
-  const settings = {[side]:mode.grade};
-  for (const field of filterFields) {
-    const key = side + field;
-    if (Object.hasOwn(config, key)) settings[key] = mode[field];
-  }
-  return settings;
-}
-
-function matchingMode(config, side) {
-  return stickModes.find(mode => {
-    const settings = stickSettings(config, side, mode);
-    return Object.keys(settings).every(key => config[key] === settings[key]);
-  });
-}
-
 const saveDelay=900;
 const sides=['left','right'];
-const names={left:'Left Stick',right:'Right Stick'};
+const editSides=[...sides,'shiftRight'];
+const names={left:'Left Stick',right:'Right Stick',shiftRight:'Shift Right Stick'};
 const filters=[0x2104,0xce05].map(productId=>({vendorId:0x413d,productId,usagePage:0xff40,usage:4}));
 export const isBoard=d=>filters.some(f=>d.vendorId===f.vendorId && d.productId===f.productId &&
   d.collections?.some(c=>c.usagePage===f.usagePage && c.usage===f.usage &&
@@ -53,41 +28,54 @@ const supports07=d=>d.collections.some(c=>c.usagePage===0xff40&&c.usage===4&&
   [5,6,7,8,9].every(id=>c.featureReports?.some(r=>r.reportId===id)));
 const metrics=['Stick Sampling Rate','Updates per Second','Actual USB Polling Rate','Processing Time','Peak Time','Controller Internal Time'];
 
-function editor(side) {
+function editor(side, name=names[side], shift=false) {
   const snapHint = side === 'left'
     ? 'Reduces character bounce-back after release.'
     : 'Reduces reticle bounce-back after release.';
   return `<section class="tune-side">
-    ${stickModesPanel(side, names[side], stickModes)}
-    <small class="stick-mode-note">D Tracking is the only A–F button with zero polar filtering (Radial Off, Angular Off). F Rapid Snap uses Medium (250 µs) Radial &amp; Angular Stability.</small>
-    <div class="tune-inputs motion09" hidden>
+    ${stickModesPanel(side, name, stickModes)}
+    ${shift ? '' : '<small class="stick-mode-note">D Tracking is the only A–F button with zero polar filtering (Radial Off, Angular Off). F Snappy uses Medium (250 µs) Radial &amp; Angular Stability.</small>'}
+    ${expertControls(side, name, {sampleAlgorithm:shift})}
+    ${shift ? '' : `<div class="tune-inputs motion09" hidden>
       <div>
         <label for="${side}StepChoice">Step (Output Hysteresis)</label>
         <div class="stick-step">
-          <select id="${side}StepChoice" aria-label="${names[side]} Step (Output Hysteresis)" aria-describedby="${side}StepHint">
-            ${Array.from(stepChoices, ([value,name]) => `<option value="${value}">${name} · ${value}</option>`).join('')}
+          <select id="${side}StepChoice" aria-label="${name} Step (Output Hysteresis)" aria-describedby="${side}StepHint">
+            ${Array.from(stepChoices, ([value,label]) => `<option value="${value}">${label} · ${value}</option>`).join('')}
             <option value="custom">Custom</option>
           </select>
-          <input id="${side}Step" aria-label="${names[side]} Custom Step" aria-describedby="${side}StepHint"
+          <input id="${side}Step" aria-label="${name} Custom Step" aria-describedby="${side}StepHint"
             type="number" min="1" max="255" step="1" inputmode="numeric" placeholder="1–255" hidden>
         </div>
         <small id="${side}StepHint"></small>
       </div>
       <div>
         <label for="${side}Snap">Anti-Snapback</label>
-        <select id="${side}Snap" aria-label="${names[side]} Anti-Snapback" aria-describedby="${side}SnapHint">
+        <select id="${side}Snap" aria-label="${name} Anti-Snapback" aria-describedby="${side}SnapHint">
           <option value="0">Off</option><option value="1">Light</option><option value="2">Adaptive</option><option value="3">Strong</option>
         </select>
         <small id="${side}SnapHint">${snapHint} Too strong slows direction reversals.</small>
       </div>
+    </div>`}
+  </section>`;
+}
+function shiftLayerEditor() {
+  return `<section class="shift-layer" id="shiftLayerPanel" hidden>
+    <p class="shift-layer-unavailable" id="shiftUnavailable" role="status" hidden></p>
+    <div class="shift-layer-options">
+      <label class="shift-layer-enable"><input id="shiftEnabled" type="checkbox"><span>Enable Shift Layer</span></label>
+      <label class="shift-trigger-label" for="shiftTrigger">Hold Trigger
+        <select id="shiftTrigger">${SHIFT_TRIGGER_OPTIONS}</select>
+      </label>
     </div>
-    ${expertControls(side, names[side])}
+    <p class="shift-layer-hint">Hold the selected button to switch the Right Stick to the Shift settings below; release to return to Base Feel.</p>
+    ${editor('shiftRight', 'Shift Right Stick', true)}
   </section>`;
 }
 const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
   '<div id="u2Lab07" hidden></div><div id="u2Base">'+
-  '<div class="tune-pair" id="stickFeel">'+sides.map(editor).join('')+'</div>'+
-  rateControls()+
+  rateControls({latency:true})+
+  '<div class="tune-pair" id="stickFeel">'+sides.map(side=>editor(side)).join('')+'</div>'+shiftLayerEditor()+
   '<div class="tune-row tune-footer"><strong id="tuneDraft"></strong><div class="tune-actions">'+
   '<button class="button button-ghost" id="tuneUndo">Undo Changes</button>'+
   '<button class="button button-outline" id="tuneReset">Restore Default Feel</button>'+
@@ -100,9 +88,10 @@ const layout='<div class="tune-status" id="tuneStatus" role="status"></div>'+
 export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibrateSticks, openFactoryCalibration}) {
   root.innerHTML=layout;
   const el=id=>root.querySelector('#'+id);
-  const syncSliders = Object.fromEntries(sides.map(side => [side, bindStickSliders(el, side)]));
+  const syncSliders = Object.fromEntries(editSides.map(side => [side, bindStickSliders(el, side)]));
   const apply=el('tuneApply'),reset=el('tuneReset'),undo=el('tuneUndo');
   let measuring=false;
+  let feelLayer='base';
   const measure=mountMeasure(el('u2Measure'), value=>{measuring=value;refresh();});
   const lab=mountLab07(el('u2Lab07'),el('u2Base'),el('u2Measure'),el('u2Profiles'),exclusive,runFactory);
   const all=q=>root.querySelectorAll(q);
@@ -180,7 +169,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const edits=s.edits;
     const slot=edits.slot;
     const input=profiles.changes();
-    const valid=validSettings(draft,s.shape.labVersion,s.fastSampling);
+    const valid=validSettings(draft,tuningVersion(active),s.fastSampling,false,!!active.supportsLowLatency,!!active.supportsShift);
     if (valid && !sameSettings(draft,active.config)) return {op:'tune',payload:{...draft}};
     if (!input.error && input.curveChanged) return {op:1,payload:input.values};
     if (input.turbo!==s.profiles.turbo) return {op:4,payload:input.turbo};
@@ -302,8 +291,11 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       if (Object.hasOwn(draft,key)) el(key).value = draft[key];
     }
   }
+  const hasSample034=()=>!!(active?.filterTest && session?.sample034);
+  const hasSample033=()=>!!(active?.filterTest && session?.sample033);
+  const hasPresets032=()=>!!(active?.filterTest && session?.presets032);
   function chooseMode(side,mode) {
-    Object.assign(draft, stickSettings(draft, side, mode));
+    Object.assign(draft, stickSettings(draft, side, mode, hasPresets032() || hasSample033()));
     fillFilters(side);
     edited();
   }
@@ -324,7 +316,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const nextLock=busy||!!session?.saving||measuring||factoryBusy(factoryState);
     const input=edits && profiles.changes();
     const bank=session?.profiles;
-    const valid=validSettings(draft,session?.shape?.labVersion??6,!!session?.fastSampling);
+    const valid=validSettings(draft,active?tuningVersion(active):6,!!session?.fastSampling,false,!!active?.supportsLowLatency,!!active?.supportsShift);
     const invalid=!valid || !!input?.error || !!input?.nameError;
     const nextSaving=!!edits && !session.failure && !invalid;
     if (nextLock!==locked || nextSaving!==saving) {
@@ -334,8 +326,17 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     }
     const extended=!!active?.config.usbHz;
     const polar=active?.config.leftRadial!==undefined;
-    for (const node of all('.polar18')) node.hidden=!polar;
-    for (const node of all('.motion09')) node.hidden=!extended;
+    const experimental=!!active?.supportsLowLatency;
+    const filterTest=!!active?.filterTest;
+    syncFilterMode(el,active,draft,busy||measuring);
+    el('latencyControls').hidden=!experimental || filterTest;
+    el('lowLatency').disabled=!experimental || filterTest || busy || measuring;
+    el('lowLatency').setAttribute('aria-checked',String(!!draft.lowLatency));
+    el('latencyHint').textContent=!draft.lowLatency
+      ? 'Keeps 0.3 stick processing with 64 and 128 kHz optimizations.'
+      : draft.usbHz===8000 ? 'Experimental low-latency mode enabled at 8000 Hz.' : 'Set USB Polling Rate to 8000 Hz to activate low-latency mode.';
+    for (const node of all('.polar18')) node.hidden=!polar||!!node.closest('#shiftLayerPanel');
+    for (const node of all('.motion09')) node.hidden=!extended||!!node.closest('#shiftLayerPanel');
     for (const b of all('[data-usb-hz]')) {
       b.disabled=busy || !extended || (!active.highSpeed && +b.dataset.usbHz>1000);
       b.setAttribute('aria-pressed',String(+b.dataset.usbHz===draft.usbHz));
@@ -358,19 +359,38 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       b.hidden=!ratesFor(version,fastSampling).includes(+b.dataset.khz);
       b.setAttribute('aria-pressed',String(!!active && +b.dataset.khz===draft.rate));
     }
-    for (const b of all('[data-u2side]')) b.setAttribute('aria-pressed',String(!!active && b.dataset.grade===draft[b.dataset.u2side]));
-    for (const side of sides) {
+    const shiftUnavailable=el('shiftUnavailable');
+    shiftUnavailable.hidden=feelLayer!=='shift'||!!active?.supportsShift;
+    shiftUnavailable.textContent=active?'This firmware does not support Shift Layer. Update to 0.4 to configure it.':'Connect a controller with Shift Layer support to configure it.';
+    const showShift=feelLayer==='shift';
+    el('stickFeel').hidden=showShift;
+    el('shiftLayerPanel').hidden=!showShift;
+    if (!active?.supportsShift) for (const control of all('#shiftLayerPanel input,#shiftLayerPanel select,#shiftLayerPanel button')) control.disabled=true;
+    if (active?.supportsShift) {
+      el('shiftEnabled').checked=!!draft.shiftEnabled;
+      const trigger=el('shiftTrigger');
+      for (const option of trigger.options) {
+        option.hidden=!active.customShift&&(option.value==='NONE'||option.hasAttribute('data-shift-extra'));
+        option.disabled=option.hidden;
+      }
+      trigger.value=draft.shiftTrigger;
+    }
+    for (const side of editSides) {
+      if (side !== 'left') syncSampleChoice(el,active,draft,hasSample033()&&(side!=='shiftRight'||!!active?.supportsShift),busy||measuring,side);
+      syncGrades(el,side,active && draft[side],experimental,!active || busy || measuring);
       const w=side+'Window',t=side+'Threshold';
-      const selected = active && matchingMode(draft,side);
-      const dirty = active && stickFields.some(field=>draft[side+field]!==active.config[side+field]);
+      const selected = active && matchingMode(draft,side,hasPresets032() || hasSample033());
+      const dirty = active && (stickFields.some(field=>draft[side+field]!==active.config[side+field]) ||
+        (side==='shiftRight' && draft.shiftRightSample!==active.config.shiftRightSample));
       const label = selected?.name ?? 'Custom';
       el(side+'Mode').textContent = active ? (dirty ? 'Selected · ' : 'Current · ') + label : '';
       for (const button of all('[data-stick-mode][data-side="'+side+'"]')) {
         const index = Number(button.dataset.stickMode);
-        button.disabled = !active || busy || measuring;
+        button.hidden = !!stickModes[index].experimental && !experimental;
+        button.disabled = button.hidden || !active || busy || measuring;
         button.setAttribute('aria-pressed',String(stickModes[index]===selected));
       }
-      if (extended) {
+      if (extended && side!=='shiftRight') {
         const step = el(side+'Step'), choice = el(side+'StepChoice');
         const value = draft[step.id];
         if (fill) {
@@ -388,10 +408,11 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       const tracking=version>=13 && draft.rate>=64 && draft[side]==='F' && draft[w]===32;
       const gradeChanged=v && (draft[side]!==v[side] || draft.rate!==v.rate || draft[w]!==v[w]);
       el(side+'Actual').textContent=v ? (gradeChanged?'Selected ':'Current ')+'Grade '+draft[side]+(tracking?' · Micro-tracking':'') : '';
-      el(t).setAttribute('aria-invalid',String(!validSettings({...DEFAULTS,[t]:draft[t]})));
+      el(t).setAttribute('aria-invalid',String(!validThreshold(draft[t])));
       syncSliders[side]();
     }
-    for(const node of all('#u2Base select,#u2Base input,[data-khz],[data-u2side]')) node.disabled=!active||busy||measuring;
+    for(const node of all('#u2Base select,#u2Base input,[data-khz]')) node.disabled=!active||busy||measuring;
+    if(active?.customShift && draft.shiftTrigger==='NONE') el('shiftEnabled').disabled=true;
     const changed=!sameSettings(draft,active?.config||DEFAULTS);
     const previous=edits || session?.previous;
     undo.disabled=busy || measuring || !active || sameSettings(draft,previous?.config || active.config);
@@ -408,32 +429,52 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       edits ? 'Saving…' : referenceChanged ? 'Stick calibration changed or is not ready. Recalibrate before switching.' :
       isReadOnlyLocked() ? 'Read-Only Lock is ON · Changes are blocked' :
       session?.notice || 'Changes save automatically';
-    profiles.sync(bank,busy||measuring,{replace,input,previous:previous?.base,slot:bank?.boot||1,
+    profiles.sync(bank,busy||measuring,{tenReady:session?.shape?.shape?.center50,replace,input,previous:previous?.base,slot:bank?.boot||1,
       text,invalid,pending:!!edits,failure:session?.failure,referenceChanged,
       canCalibrate:referenceChanged && !!session?.factory?.web});
-    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,session?.factory,bank?.boot || 1);
+    lab.sync(session?.shape,active,busy||measuring,changed||!!edits,session?.factory,bank?.boot || 1,bank?.values);
     if (!active) el('u2Measure').hidden=true;
   }
+  el('lowLatency').onclick=()=>{
+    if (active?.supportsLowLatency && !el('lowLatency').disabled) { draft.lowLatency=!draft.lowLatency; edited(); }
+  };
+  for (const button of all('[data-feel-tab]')) button.onclick=()=>{
+    if (button.disabled) return;
+    feelLayer=button.dataset.feelTab;
+    refresh();
+  };
+  el('shiftEnabled').onchange=()=>{ draft.shiftEnabled=el('shiftEnabled').checked; edited(); };
+  el('shiftTrigger').onchange=()=>{
+    draft.shiftTrigger=el('shiftTrigger').value;
+    if (draft.shiftTrigger==='NONE') draft.shiftEnabled=false;
+    edited();
+  };
+  for (const b of all('[data-batch-filter]')) b.onclick=()=>{
+    if (active?.filterTest && !b.disabled) { draft.batchFilter=b.dataset.batchFilter==='1'; edited(); }
+  };
+  for (const b of all('[data-sample-algorithm]')) b.onclick=()=>{
+    if (!b.disabled && selectSample(draft,b)) edited();
+  };
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;edited();};
-  for(const b of all('[data-khz]')) b.onclick=()=>{draft.rate=+b.dataset.khz;edited();};
-  for(const b of all('[data-u2side]')) b.onclick=()=>{draft[b.dataset.u2side]=b.dataset.grade;edited();};
-  for(const side of sides) {
+  for(const b of all('[data-khz]')) b.onclick=()=>{
+    if (changeRate(draft,+b.dataset.khz,hasPresets032()||hasSample033(),fillFilters)) edited();
+  };
+  for(const b of all('[data-u2side]')) b.onclick=()=>{
+    if (draft[b.dataset.u2side]!==b.dataset.grade) { draft[b.dataset.u2side]=b.dataset.grade; edited(); }
+  };
+  for(const side of editSides) {
     const w=el(side+'Window'),t=el(side+'Threshold');
     const step=el(side+'Step'),snap=el(side+'Snap');
     const choice=el(side+'StepChoice');
-    choice.onchange=()=>{
-      if (choice.value==='custom') {
-        step.hidden=false;
-        step.focus();
-        step.select();
-      } else {
-        step.value=choice.value;
-        draft[step.id]=step.valueAsNumber;
-      }
-      edited();
-    };
-    step.oninput=()=>{draft[step.id]=step.valueAsNumber;edited(true);};
-    for (const select of [snap,el(side+'Radial'),el(side+'Turn')])
+    if (choice) {
+      choice.onchange=()=>{
+        if (choice.value==='custom') { step.hidden=false; step.focus(); step.select(); }
+        else { step.value=choice.value; draft[step.id]=step.valueAsNumber; }
+        edited();
+      };
+      step.oninput=()=>{draft[step.id]=step.valueAsNumber;edited(true);};
+    }
+    for (const select of [snap,el(side+'Radial'),el(side+'Turn')].filter(Boolean))
       select.onchange=()=>{draft[select.id]=+select.value;edited();};
     w.onchange=()=>{draft[w.id]=+w.value;edited();};
     t.oninput=()=>{draft[t.id]=t.valueAsNumber;edited(true);};
@@ -444,12 +485,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     edited();
   }
   undo.onclick=()=>replaceTune((session.edits || session.previous)?.config || active.config);
-  function showStats(v,rate) {
-    const us=(cycles,mhz=v.clockHz/1e6)=>(cycles/mhz).toFixed(1)+' µs';
-    const data=v?[rate && rate.adc+' Hz',rate && rate.batches,rate && rate.usb+' Hz',us(v.last),us(v.peak),
-      !v.age || (v.status&2)===0?'—':v.age===65535?'≥ '+Math.floor(65535/v.ageMHz)+' µs':us(v.age,v.ageMHz)]:[];
-    metrics.forEach((_,i)=>{el('tuneM'+i).textContent=data[i]??'—';});
-  }
+  const showStats=mountLiveMetrics(el);
 
   const offline='Connect the controller via USB, then click "Connect Controller" in the top right.';
   async function stop(reason) {
@@ -574,7 +610,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     if (trace.snapshotCycles!==s.trace?.snapshotCycles || trace.generation!==s.trace?.generation)
       s.traceAt=performance.now();
     s.trace=trace;
-    if (lab.factoryOpen) lab.showInput(performance.now()-s.traceAt<500 ? trace : null);
+    if (lab.factoryOpen || lab.centerOpen) lab.showInput(performance.now()-s.traceAt<500 ? trace : null);
     return trace;
   }
   // Only one feature transaction in flight. A write is queued until the current
@@ -601,7 +637,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
           return;
         }
         w.sent=true;
-        await s.device.sendFeatureReport(6,encodeSettings(w.config,w.token,w.revision,s.shape?.labVersion??6,s.fastSampling));
+        await s.device.sendFeatureReport(6,encodeSettings(w.config,w.token,w.revision,tuningVersion(active),s.fastSampling,false,!!active?.supportsLowLatency,!!active?.supportsShift));
         if (session!==s) return;
       }
       const v=decodeSettings(await s.device.receiveFeatureReport(6));
@@ -609,6 +645,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       if ((active && tuningVersion(active)!==tuningVersion(v)) || (!s.lab07 && v.config.usbHz))
         throw new Error('Controller settings changed. Please reconnect.');
       if (active && active.mode!==v.mode) throw new Error('Controller mode switched. Please reconnect.');
+      if (active && (!!active.supportsLowLatency!==!!v.supportsLowLatency || !!active.filterTest!==!!v.filterTest || !!active.supportsShift!==!!v.supportsShift)) throw new Error('Controller firmware version changed. Please reconnect.');
       if (v.config.leftRadial!==undefined && s.latency===undefined) {
         // Windows can cache an older product string across firmware updates.
         s.latency=await supportsLatency(s.device).catch(()=>false);
@@ -616,7 +653,14 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
         const info=await readFirmwareInfo(s.device).catch(()=>null);
         s.keyboardVersion=info?.version;
         s.fastSampling=!!info?.fastSampling;
-        s.triggerCalibration=!!info?.triggerCalibration;
+        s.presets032=!!info?.presets032;
+        s.sample033=!!info?.sample033;
+        s.sample034=!!info?.sample034;
+        s.defaultPrecision=!!info?.defaultPrecision;
+        s.precision=!!info?.precision;
+        const jointTrigger=v.customShift && info?.defaultPrecision && info.fastSampling;
+        s.triggerCalibration=!!(info?.triggerCalibration || jointTrigger) &&
+          s.device.collections.some(c=>c.usagePage===0xff40 && c.usage===4 && c.featureReports?.some(r=>r.reportId===12));
         if (info?.factoryCalibration) s.factory={state:0,coverage:0,web:!!info.webCalibration};
         if (session!==s) return;
         if (s.keyboardVersion) s.latency=true;
@@ -715,7 +759,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       if (session===s) {
         if (s.job) processJob(s);
         else {
-          const delay=s.write || measure.tracingTravel() ? 40 : testingButtons() || lab.factoryOpen ? 12 : 200;
+          const delay=s.write || measure.tracingTravel() ? 40 : testingButtons() || lab.factoryOpen || lab.centerOpen ? 12 : 200;
           s.timer=setTimeout(()=>poll(s),delay);
         }
       }
@@ -745,10 +789,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   function commit(restore) {
     if (!guardWrite()) return;
     const s=session, version=s?.shape?.labVersion??6;
-    const defaults=active?.config.leftRadial!==undefined?DEFAULTS18:version>=11?DEFAULTS11:version>=9?DEFAULTS09:DEFAULTS;
+    const baseDef=active?.config.leftRadial!==undefined?DEFAULTS18:version>=11?DEFAULTS11:version>=9?DEFAULTS09:DEFAULTS;
+    const defaults=defaultFeel(baseDef,hasSample033());
+    if (active?.supportsShift) Object.assign(defaults,SHIFT_DEFAULTS);
     if (s?.profiles) return replaceTune(restore?defaults:draft);
     const config={...(restore?defaults:draft)};
-    if (!s || !active || s.write || s.job || measuring || !validSettings(config,version,s.fastSampling)) return;
+    if (!s || !active || s.write || s.job || measuring || !validSettings(config,tuningVersion(active),s.fastSampling,false,!!active.supportsLowLatency,!!active.supportsShift)) return;
     const token=(crypto.getRandomValues(new Uint32Array(1))[0] || 1);
     s.write={config,reset:restore,token:token===active.token ? (token+1)>>>0 || 1 : token,
       revision:active.revision,start:performance.now()};
@@ -792,6 +838,17 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   refresh(true);
   return {
     open, stop, firmwareLabel,
+    setFeelLayer(layer) { feelLayer=layer==='shift'?'shift':'base'; refresh(); },
+    get supportsShift() { return !!active?.supportsShift; },
+    get centerT2() { return session?.shape?.shape?.center50 === true; },
+    get displayVersion() {
+      if (session?.shape?.buildVersion) return session.shape.buildVersion;
+      return this.centerT2 ? '0.36 Center T2' : active?.customShift ? '0.35' : active?.supportsShift ? '0.34.3 Shift Beta' : session?.defaultPrecision ? '0.34.2' : session?.precision ? '0.34.1' : hasSample034() ? '0.34' : hasSample033() ? '0.33' : hasPresets032() ? '0.32' : firmwareLabel();
+    },
+    get firmwareSuffix() { return active?.filterTest?' · '+filterTitle:active?.supportsLowLatency?' Low-Latency Beta':''; },
+    get supportsCustomCenter() { return lab.supportsCustomCenter; },
+    leaveCenter: lab.leaveCenter,
+    get centerDirty() { return lab.centerDirty; },
     get buttonTrace() {
       if (!session?.trace || performance.now()-session.traceAt>500) return null;
       return session.trace;
@@ -803,6 +860,6 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     get locked() { return locked; },
     get saving() { return saving; },
     select: lab.select,
-    withDevice(task) { return exclusive(task,new AbortController()); }
+    withDevice(task,control=new AbortController(),writes=false) { return exclusive(task,control,writes); }
   };
 }

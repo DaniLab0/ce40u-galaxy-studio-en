@@ -1,18 +1,21 @@
 // Device adapter connecting Share Codes to CE40U (U2 & classic) and Ultimate Legend (Galaxy & stock ZDU01).
 // Never exports or writes calibration data (center offsets, 8-dir rim, rest noise, trigger travel).
 
-import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js';
-import { readShape as readU2Shape, transfer } from './u2-lab07.js';
-import { readShape as readLegendShape } from './legend-shape.js';
-import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=14';
-import { readExtension, applyTriggers } from './legend-extension.js';
+import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=17';
+import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=17';
+import { readShape as readLegendShape } from './legend-shape.js?v=17';
+import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=17';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=17';
+import { readExtension, applyTriggers } from './legend-extension.js?v=17';
+import { isTen, decodeTen, resample } from './u2-curves.js?v=17';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=9';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=17';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const sameArr = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+const toShareCurve = pts => isTen(pts) ? resample(decodeTen(pts), false) : pts;
+const cleanFw = v => { const m = /\d+\.\d+(?:\.\d+)?/.exec(String(v || '')); return m ? m[0] : '0.16'; };
 
 function inferProfileFormat(fw) {
   if (!fw) return 15;
@@ -202,8 +205,8 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
     if (state.kind !== 'connected') return { connected: false };
     if (state.tuning) {
       const tune = getTune();
-      const fw = tune?.firmwareLabel?.() || '0.16';
-      const triggerSupport = ['0.27', '0.28', '0.29', '0.29.2', '0.29.3', '0.29.4', '0.3'].includes(fw);
+      const fw = cleanFw(tune?.displayVersion || tune?.firmwareLabel?.() || '0.16');
+      const triggerSupport = compareVersions(fw, '0.27') >= 0;
       return {
         connected: true,
         model: 'CE40U',
@@ -264,12 +267,12 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         slots = { boot: bank.boot, mask: bank.mask, names: bank.names?.slice() || [] };
         sections.leftStick = rowToStickBase(bank.values.slice(0, 23));
         sections.rightStick = rowToStickBase(bank.values.slice(23, 46));
-        sections.curves = { left: bank.values.slice(7, 23), right: bank.values.slice(30, 46) };
+        sections.curves = { left: toShareCurve(bank.values.slice(7, 23)), right: toShareCurve(bank.values.slice(30, 46)) };
         if (bank.profileVersion >= 27) sections.name = bank.names?.[Math.max(0, (bank.boot || 1) - 1)] || '';
         if (bank.profileVersion >= 22) sections.turbo = bank.turbo || 0;
         if (selected.triggers && info.supportsTriggers) {
           const ext = await readExtension(device);
-          if (ext.arc128) {
+          if (ext.arc128 && !ext.triggerT1) {
             sections.triggers = {
               left: { inner: ext.triggers[0], outer: ext.triggers[1] },
               right: { inner: ext.triggers[2], outer: ext.triggers[3] }
@@ -293,7 +296,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
           slots = { boot: bank.boot, mask: bank.mask, names: bank.names?.slice() || [] };
           sections.leftStick = rowToStickBase(bank.values.slice(0, 23));
           sections.rightStick = rowToStickBase(bank.values.slice(23, 46));
-          sections.curves = { left: bank.values.slice(7, 23), right: bank.values.slice(30, 46) };
+          sections.curves = { left: toShareCurve(bank.values.slice(7, 23)), right: toShareCurve(bank.values.slice(30, 46)) };
           if (bank.profileVersion >= 27) sections.name = bank.names?.[Math.max(0, (bank.boot || 1) - 1)] || '';
           if (bank.profileVersion >= 22) sections.turbo = bank.turbo || 0;
         }
@@ -424,13 +427,17 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
 
           if (isLegend && normalized.triggers) {
             const ext = await readExtension(device);
-            const nextTrig = [
-              normalized.triggers.left.inner, normalized.triggers.left.outer,
-              normalized.triggers.right.inner, normalized.triggers.right.outer
-            ];
-            if (!sameArr(ext.triggers, nextTrig)) {
-              await applyTriggers(device, ext.triggers, nextTrig);
-              notes.push('Updated Legend triggers.');
+            if (ext.triggerT1) {
+              notes.push('Skipped legacy Triggers (Trigger T1 uses Long/Short travel endpoints).');
+            } else {
+              const nextTrig = [
+                normalized.triggers.left.inner, normalized.triggers.left.outer,
+                normalized.triggers.right.inner, normalized.triggers.right.outer
+              ];
+              if (!sameArr(ext.triggers, nextTrig)) {
+                await applyTriggers(device, ext.triggers, nextTrig);
+                notes.push('Updated Legend triggers.');
+              }
             }
           }
 

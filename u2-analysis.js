@@ -1,7 +1,7 @@
 // Analyze only pre-correction coordinates. A second capture must not feed an
 // already corrected position back into the user's center or rim parameters.
-import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js';
-import { CENTER_LIMIT, validShape } from './u2-lab07.js';
+import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=17';
+import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=17';
 
 const FULL = 32767;
 const SIDES = ['Left Stick','Right Stick'];
@@ -145,10 +145,10 @@ export function returnEstimate(side,groups,linear=false) {
   const returns=groups.map(location);
   const center=[0,1].map(axis=>round(returns.reduce((n,p)=>n+p[axis],0)/4));
   checkCenter(side,center);
-  const soft=round(Math.max(...returns.map(p=>Math.hypot(shifted(p[0],center[0],linear),shifted(p[1],center[1],linear)))));
-  if (soft>983)
-    throw new Error(side+' recenter spread across directions exceeds the 3% Center Return Damping limit. Fully release and retest.');
-  return {center,soft};
+  const spread=round(Math.max(...returns.map(p=>Math.hypot(shifted(p[0],center[0],linear),shifted(p[1],center[1],linear)))));
+  if (spread>983)
+    throw new Error(side+' recenter spread across directions exceeds 3%. Fully release and retest.');
+  return {center};
 }
 
 export function rimSamples(points,center,compact=false) {
@@ -193,9 +193,9 @@ export function analyzeCalibration(kind,capture,shape) {
   const ms=checkCapture(capture);
   if (!validShape(shape)) throw new Error('Current calibration parameters are invalid. Please reload.');
   const minTime={center:500,release:4000,rim:1500};
-  if (!Object.hasOwn(minTime,kind)) throw new Error('Select Center Offset Calibration, Center Return Damping, or 8-Direction Rim Calibration.');
+  if (!Object.hasOwn(minTime,kind)) throw new Error('Select Center Offset, Recenter, or 8-Direction Rim Calibration.');
   if (ms*511<minTime[kind]) throw new Error('Capture duration is too short. Use the matching calibration capture mode.');
-  const next={flags:shape.flags,center:[...shape.center],soft:[...shape.soft],rim:shape.rim.map(r=>[...r])};
+  const next={flags:shape.flags&~2,center:[...shape.center],soft:[0,0],rim:shape.rim.map(r=>[...r])};
   const details=SIDES.map((side,i)=>{
     const offset=2*i;
     const points=capture.frames.map(f=>[f.before[offset],f.before[offset+1]]);
@@ -205,18 +205,12 @@ export function analyzeCalibration(kind,capture,shape) {
       next.rim[i]=radii;
       return side+' 8-direction radii: '+percent(Math.min(...radii))+' to '+percent(Math.max(...radii));
     }
-    const {center,soft}=kind==='center' ? {center:stationary(side,points)} : returnEstimate(side,scanReturns(points,ms).groups);
+    const {center}=kind==='center' ? {center:stationary(side,points)} : returnEstimate(side,scanReturns(points,ms).groups);
     next.center.splice(offset,2,...center);
-    let line=side+' center X '+signed(center[0])+', Y '+signed(center[1]);
-    if (kind==='release') {
-      next.soft[i]=soft;
-      line+=', damping radius '+percent(soft);
-    }
-    return line;
+    return side+' center X '+signed(center[0])+', Y '+signed(center[1]);
   });
-  next.flags|={center:1,release:3,rim:4}[kind];
-  let summary={center:'Estimated resting center for all four axes.',release:'Estimated center and Center Return Damping radius equally weighted across four directions.',rim:'Both sticks covered all 8 directions.'}[kind];
-  if (kind==='center' && shape.flags&2) summary+=' Recommend re-measuring 4-direction recenter.';
+  next.flags|={center:1,release:1,rim:4}[kind];
+  let summary={center:'Estimated resting center for all four axes.',release:'Estimated center equally weighted across four directions.',rim:'Both sticks covered all 8 directions.'}[kind];
   if (kind!=='rim' && shape.flags&4) summary+=' Recommend re-measuring 8-Direction Rim Calibration after updating center.';
   return {shape:next,summary,details};
 }

@@ -2,14 +2,14 @@ import {
   SHARE_SCHEMA, MODEL_LABELS, SUPPORTED_MAX_FW,
   encodeShareCode, decodeShareCode, planShareImport,
   summarizeStickFeel, summarizeStickResponse, summarizeCurves, summarizeTriggers, summarizeMappings
-} from './share-codes.js?v=9';
+} from './share-codes.js?v=17';
 import { guardWrite, confirmDestructive } from './safety.js';
 
 const SECTION_DEFS = [
   { key: 'stickFeel', label: 'Stick Feel', desc: 'Rates, grade, window, bypass, polar, step, snapback, flip', defaultOn: true },
   { key: 'leftStick', label: 'Left Stick', desc: 'Deadzones, sens, squareness, axial snap', defaultOn: true },
   { key: 'rightStick', label: 'Right Stick', desc: 'Deadzones, sens, squareness, axial snap', defaultOn: true },
-  { key: 'curves', label: 'Response Curves', desc: 'Left & Right 8-point / Bezier curves (off by default)', defaultOn: false },
+  { key: 'curves', label: 'Response Curves', desc: 'Left & Right 8-point / Bezier curves (10-point curves export resampled to 8 points; off by default)', defaultOn: false },
   { key: 'triggers', label: 'Triggers (LT / RT)', desc: 'Start and End deadzones (off by default)', defaultOn: false },
   { key: 'name', label: 'Profile Name', desc: 'Up to 24 characters', defaultOn: true },
   { key: 'turbo', label: 'Turbo (U2)', desc: 'Legacy U2 hold-to-repeat mask', defaultOn: false },

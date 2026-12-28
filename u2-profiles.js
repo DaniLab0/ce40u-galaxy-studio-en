@@ -1,9 +1,10 @@
-import {crc16, numberedReport, decodeSettings} from './u2-codec.js';
+import {crc16, numberedReport, decodeSettings} from './u2-codec.js?v=17';
 import {jointReport,readTriggers} from './u2-triggers.js';
-import {readShape,sameShape,transfer} from './u2-lab07.js';
-import {validateCurve} from './protocol.js';
-import {curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js';
+import {readShape,sameShape,transfer} from './u2-lab07.js?v=17';
+import {validateCurve} from './protocol.js?v=17';
+import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
+  curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse,
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=17';
 import {assertWritable, confirmDestructive, guardWrite} from './safety.js';
 
 const axes=['Left Stick','Right Stick'];
@@ -18,6 +19,8 @@ const same=(a,b)=>a.length===b.length && a.every((n,i)=>n===b[i]);
 
 function validatePoints(row,version) {
   const points=row.slice(7);
+  if (Number.isNaN(points[0]) && typeof points[1]==='string') throw Error(points[1]);
+  if (isTen(points)) return decodeTen(points);
   if (isBezier(points)) {
     if (version<23) throw new Error('Cubic Bezier curves require firmware 0.23 or newer.');
     return validateBezier(points);
@@ -177,6 +180,10 @@ function profileReport(current,shapeRevision,operation,slot,values,token) {
 
 export async function changeProfile(device,current,shapeRevision,operation,slot,values,signal) {
   assertWritable();
+  if (operation===1 && [7,30].some(i=>isTen(values.slice(i,i+16)))) {
+    const live=await readShape(device,signal);
+    if (!live.shape.center50) throw Error('Update firmware to 0.4 before using 10-point curves.');
+  }
   const token=crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const format=current.profileVersion??current.labVersion;
   const packet=profileReport(current,shapeRevision,operation,slot,values,token);
@@ -201,6 +208,7 @@ export async function changeProfile(device,current,shapeRevision,operation,slot,
       'Controller write failed.','Current calibration does not match the saved profile.','Use a High-Speed USB connection.'];
     if (state.result!==1) {
       const error=new Error(errors[state.result] || 'Operation did not complete.');
+      error.result=state.result;
       error.rejected=state.revision===current.revision;
       throw error;
     }
@@ -246,7 +254,7 @@ function editor(name,index) {
         min="0" max="${max}" step="1" required aria-label="${name} ${label} percent">%</span>
     </div>`;
   }
-  const curve=Array.from({length:8},(_,i)=>`
+  const curve=Array.from({length:10},(_,i)=>`
     <div class="response-node">
       <span>${i+1}</span>
       ${['Input','Output'].map((label,k)=>`<input type="number" inputmode="decimal" min="0" max="100" step="1" required
@@ -301,7 +309,7 @@ function editor(name,index) {
           <div class="axis-y" aria-hidden="true">${labels}</div>
           <div class="axis-x" aria-hidden="true">${labels}</div>
           <canvas aria-label="${name} response curve, X axis input, Y axis output"></canvas>
-          ${Array.from({length:8},(_,i)=>`<button type="button" class="response-dot" data-dot="${i}"
+          ${Array.from({length:10},(_,i)=>`<button type="button" class="response-dot" data-dot="${i}"
             aria-label="${name} point ${i+1}" aria-describedby="response-help-${index}"></button>`).join('')}
           <span class="response-end" hidden></span>
         </div>
@@ -311,7 +319,9 @@ function editor(name,index) {
         <div class="response-labels"><span>Point</span><span>Input %</span><span>Output %</span></div>
         ${curve}
       </div>
-      <p class="response-note" data-end-note></p>
+      <div class="knot-footer"><p class="response-note" data-end-note></p>
+        <button class="response-link" type="button" data-reset-inputs hidden>Reset Even Inputs</button>
+        <button class="response-link" type="button" data-convert-knots hidden></button></div>
       <div class="response-handles" hidden>${handles}</div>
     </div>
     <div class="response-controls">
@@ -383,7 +393,7 @@ function draw(canvas,points) {
     path.bezierCurveTo(x1,y1,x2,y2,width,0);
   } else {
     for (let i=0;i<points.length;i+=2) path.lineTo(width*points[i]/100,height*(100-points[i+1])/100);
-    path.lineTo(width,height*(100-points[15])/100);
+    path.lineTo(width,height*(100-points.at(-1))/100);
   }
   c.lineWidth=2.5;
   c.lineJoin='round';
@@ -414,11 +424,31 @@ function bindCurve(row,changed) {
   let drag,points,active,preset,scale,bezier;
   new ResizeObserver(()=>draw(canvas,points)).observe(canvas);
 
+  const mode=row.querySelector('[data-convert-knots]');
+  const useTen=()=>row.classList.contains('ten-knots');
+  const resetInputs=row.querySelector('[data-reset-inputs]');
+  resetInputs.onclick=()=>{
+    if(!useTen()||!points||resetInputs.hidden||resetInputs.disabled)return;
+    if(!confirm('Reset input stops to 10%, 20% … 100% while keeping output values?'))return;
+    setPointCount(row,true,points.map((n,i)=>i%2?n:tenLinear[i]));
+    changed();
+  };
+  mode.onclick=()=>{
+    if(!points||bezier||row.dataset.tenCapable!=='1')return;
+    const ten=!useTen();
+    if(!confirm('Switch to '+(ten?'10':'8')+' points by resampling the current curve? Fine feel may shift slightly.'))return;
+    row.dataset.legacyLine='0';
+    setPointCount(row,ten,resample(points,ten));
+    row.dataset.preferEight=ten?'0':'1';
+    changed();
+  };
   function select(type,adjustment) {
-    const next=type.levels.get(type.id==='linear'?0:adjustment);
+    const limit=type.limit??5;
+    const next=type.levels.get(type.id==='linear'?0:clamp(adjustment,-limit,limit));
     if (!next) return;
     setBezier(row,false);
-    next.forEach((value,i)=>param(7+i).value=value);
+    const ten=useTen() || (bezier && row.dataset.tenCapable==='1');
+    setPointCount(row,ten,ten?resample(next,true):next);
   }
   types.forEach(button=>{
     const type=curveTypes.find(t=>t.id===button.dataset.curve);
@@ -438,24 +468,32 @@ function bindCurve(row,changed) {
     const type=bezier ? {id:'bezier',name:'Cubic Bezier',hint:'Drag the two control points. Higher responds faster; lower is steadier.'} : preset?.type;
     const adjustable=type?.levels?.size>1;
     const value=preset?.level??0;
+    const limit=type?.limit??5;
     types.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.curve===type?.id)));
     const current=row.querySelector('[data-curve-name]');
-    const fine=scale===10;
+    const fine=scale>1;
     nudges.forEach(button=>{
       button.hidden=!adjustable || !fine;
-      button.disabled=locked || button.hidden || value*Number(button.dataset.adjust)>=5;
+      button.disabled=locked || button.hidden || value*Number(button.dataset.adjust)>=limit;
     });
     const name=adjustable ? type.name+' '+signedLevel(value,fine) : type?.name??'Custom';
     if (current.value!==name) current.value=name;
     row.querySelector('[data-curve-hint]').textContent=type?.hint??'Drag points or edit values below to shape the curve.';
     row.querySelector('.response-adjust').hidden=!adjustable;
     level.disabled=locked||!adjustable;
+    level.min=-limit;
+    level.max=limit;
     level.value=value;
-    level.style.setProperty('--progress',((value+5)*10)+'%');
+    level.style.setProperty('--progress',((value+limit)*50/limit)+'%');
     level.setAttribute('aria-valuetext',signedLevel(value,fine));
-    steps.forEach(button=>{
+    steps.forEach((button,i)=>{
+      const stop=curveTicks[i]*limit/5;
+      if (Number(button.dataset.level)!==stop) {
+        button.dataset.level=stop;
+        button.textContent=signedLevel(stop);
+      }
       button.disabled=level.disabled;
-      button.classList.toggle('is-current',adjustable && Number(button.dataset.level)===value);
+      button.classList.toggle('is-current',adjustable && stop===value);
     });
   }
 
@@ -486,7 +524,7 @@ function bindCurve(row,changed) {
       handles[i+1].value=y;
     } else {
       const min=i ? points[i-2]*scale+1 : 0;
-      const max=i===14 ? 100*scale : points[i+2]*scale-1;
+      const max=i===points.length-2 ? 100*scale : points[i+2]*scale-1;
       x=clamp(Math.round(x*scale),min,max)/scale;
       y=x===0 ? 0 : clamp(Math.round(y*scale)/scale,i ? points[i-1] : 0,points[i+3]??100);
       if (x===points[i] && y===points[i+1]) return;
@@ -528,28 +566,38 @@ function bindCurve(row,changed) {
   return (data,locked,version)=>{
     const fine=version>=21;
     bezierButton.hidden=version<23;
-    param(21).readOnly=param(22).readOnly=version<26;
     bezier=row.classList.contains('is-bezier');
-    if (scale!==(fine?10:1)) {
-      scale=fine?10:1;
-      level.step=String(1/scale);
-      row.querySelectorAll('.response-points input').forEach(input=>input.step=level.step);
-    }
-    try { validatePoints(data,version); points=data.slice(7); }
-    catch { points=null; }
+    const ten=!bezier && useTen();
+    const pinned=version<26;
+    param(21).readOnly=param(22).readOnly=!ten && pinned;
+    param(25).readOnly=param(26).readOnly=true;
+    scale=(ten||fine)?10:1;
+    level.step=fine?'0.1':'1';
+    row.querySelectorAll('.response-points input').forEach(input=>input.step=String(scale===10?0.1:1));
+    try { validatePoints(data,version); points=ten?readKnots(row):data.slice(7); }
+    catch { points=ten && data[9]===true ? readKnots(row) : null; }
+    const full=ten && data[9]===true;
+    resetInputs.hidden=!full;
+    resetInputs.disabled=locked||!full;
+    mode.hidden=bezier || row.dataset.tenCapable!=='1';
+    mode.disabled=locked || !points;
+    mode.textContent=ten?'Switch to 8 points':'Switch to 10 points';
     showPreset(locked);
     row.querySelector('.response-end').hidden=!bezier;
     const note=row.querySelector('[data-end-note]');
-    note.textContent=version<26 ? 'Upgrade to firmware 0.26 to edit point 8.' :
-      points && points[14]<100 ? 'Above '+points[14]+'% input, curve output stays at '+points[15]+'%.' : '';
+    note.textContent=full ? 'Custom X inputs locked — click Reset Even Inputs to re-enable presets.' :
+      !ten && pinned ? 'Upgrade to firmware 0.26 to edit point 8.' :
+      !ten && points && points[14]<100 ? 'Above '+points[14]+'% input, curve output stays at '+points[15]+'%.' :
+      ten && points && points[18]<100 ? 'Above '+points[18]+'% input, curve output stays at '+points[19]+'%.' : '';
+    note.classList.toggle('tune-invalid',full);
     note.hidden=bezier||!note.textContent;
     if (!points || locked || row.hidden || (bezier && active && +active.dataset.dot>=2)) {
       drag=null;
       highlight(null);
     }
     dots.forEach((dot,i)=>{
-      dot.hidden=!points || (bezier && i>=2);
-      dot.disabled=locked || dot.hidden || (i===7 && version<26);
+      dot.hidden=!points || (bezier?i>=2:i>=(ten?10:8));
+      dot.disabled=locked || dot.hidden || (ten?i===9:i===7 && pinned);
       if (dot.hidden) return;
       const x=points[2*i],y=points[2*i+1];
       dot.style.left=x+'%';
@@ -614,7 +662,7 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
   const keys=[...root.querySelectorAll('[data-turbo-key]')];
   const speeds=[...root.querySelectorAll('[data-turbo-speed]')];
   let turbo=0;
-  let state,previous,locked=false,composing=false,side=0;
+  let state,previous,locked=false,composing=false,side=0,tenReady=false;
   const nameInput=find('[data-slot-name]');
   const nameHint=find('#slotHint');
   const calibrate=find('[data-profile-calibrate]');
@@ -624,8 +672,9 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
   const slotLabel=n=>state.names[n-1] ? 'Profile '+n+' "'+state.names[n-1]+'"' : 'Profile '+n;
   const values=()=>rows.flatMap(row=>{
     const bezier=row.classList.contains('is-bezier');
-    const list=Array.from({length:bezier?7:23},(_,i)=>row.querySelector('[data-param="'+i+'"]').valueAsNumber);
-    if (bezier) list.push(...bezierPoints(...Array.from(row.querySelectorAll('[data-handle]'),el=>el.valueAsNumber)));
+    const list=Array.from({length:7},(_,i)=>row.querySelector('[data-param="'+i+'"]').valueAsNumber);
+    if (!bezier) list.push(...curveRecord(row));
+    else list.push(...bezierPoints(...Array.from(row.querySelectorAll('[data-handle]'),el=>el.valueAsNumber)));
     if (row.querySelector('[data-bound]').value==='0') list[5]=0;
     else list[5]=list[5]>=0 ? list[5]+1 : NaN;
     return list;
@@ -639,8 +688,9 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
     row.querySelector('[data-bound]').value=boundary===0?'0':boundary===1?'1':boundary===101?'3':'2';
     row.querySelectorAll('[data-param]').forEach(input=>{
       const i=+input.dataset.param;
-      input.value=i===5?Math.max(0,boundary-1):bezier && i>=7?defaults[i]:data[i];
+      if (i<7) input.value=i===5?Math.max(0,boundary-1):data[i];
     });
+    loadKnots(row,bezier?linear:points,tenReady);
   }
   function edit(data) {
     rows.forEach((row,i)=>fill(row,data.slice(i*23,i*23+23)));
@@ -787,7 +837,9 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
       return;
     }
     if (!state) side=0;
-    if (!state || status.replace) {
+    const changedMode=tenReady!==!!status.tenReady;
+    tenReady=!!status.tenReady;
+    if (!state || changedMode || status.replace) {
       edit(next.values);
       turbo=next.turbo;
       nameInput.placeholder='Profile '+status.slot;

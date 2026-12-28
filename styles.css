@@ -387,3 +387,6 @@ body[data-ui] .breadcrumb #connectedModel { color: #c7d6dd; font-size: 13px; pad
   body[data-ui] .topbar .connection { flex-wrap: wrap }
   body[data-ui] .breadcrumb { display: flex; flex-wrap: wrap; align-items: center }
 }
+
+.breadcrumb .local-build { display:inline-block; margin-left:6px; padding:2px 7px; border:1px solid #5ca68766; border-radius:6px; font-size:11px; line-height:1.45; font-weight:500; letter-spacing:0; color:#a0e3bf; background:#39765a30; vertical-align:middle; white-space:nowrap }
+@media(max-width:680px) { .breadcrumb .local-build { display:none } }

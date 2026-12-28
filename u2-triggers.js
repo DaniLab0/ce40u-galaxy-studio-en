@@ -1,5 +1,5 @@
-import {crc16, numberedReport} from './u2-codec.js';
-import {transfer, validShape} from './u2-lab07.js';
+import {crc16, numberedReport} from './u2-codec.js?v=17';
+import {transfer, validShape} from './u2-lab07.js?v=17';
 
 const ZERO_MAX=32;
 const FULL_MIN=192;

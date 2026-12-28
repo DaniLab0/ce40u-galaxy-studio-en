@@ -1,11 +1,11 @@
-import {batchesPerMs} from './u2-codec.js';
+import {batchesPerMs} from './u2-codec.js?v=17';
 // 0.8 keeps 0.7's coordinate system and full-record checks. Both the live
 // indicators and the final estimates use the same direction classifiers.
 import {
   FULL, SIDES, DIRECTIONS, percent, signed, median, round, shifted,
   checkCapture, stationary, scanReturns, returnEstimate, rimSamples, rimEstimate
-} from './u2-analysis.js';
-import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js';
+} from './u2-analysis.js?v=17';
+import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js?v=17';
 
 const intervals={center:4, release:32, endpoint:32, rim:16};
 const MIN_AXIS=27852;  // same 85% Q15 lower bound as stick_shape_valid
@@ -138,11 +138,7 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
   }
   // A new center invalidates both the old endpoint and the old sweep. A
   // single endpoint pass may be previewed but must not leave rim enabled.
-  const next={...defaultShape(),flags:shape.flags&~4,center:[...shape.center],soft:[...shape.soft]};
-  if (kind==='center') {
-    next.flags&=~2;
-    next.soft=[0,0];
-  }
+  const next={...defaultShape(),flags:shape.flags&~6,center:[...shape.center]};
   const measured=[];
   const details=SIDES.map((side,i)=>{
     const points=pair(capture.frames,i);
@@ -153,12 +149,7 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
       value.center=value.center.map((n,j)=>n+ref[j]);
       if(value.center.some(n=>Math.abs(n)>CENTER_LIMIT))throw Error(side+' center exceeds ±10% range.');
       next.center.splice(i*2,2,...value.center);
-      let line=side+' center X '+signed(value.center[0])+', Y '+signed(value.center[1]);
-      if (kind==='release') {
-        next.soft[i]=value.soft;
-        line+=', damping radius '+percent(value.soft);
-      }
-      return line;
+      return side+' center X '+signed(value.center[0])+', Y '+signed(value.center[1]);
     }
     const center=origin(shape,i);
     const direct=kind==='endpoint' ? points : pair(endpointCapture.frames,i);
@@ -181,10 +172,10 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
     next.rim=measured;
   }
   if(compact && (kind==='center'||kind==='release'))next.flags=0;
-  next.flags|={center:1,release:compact?1:3,endpoint:0,rim:4}[kind];
+  next.flags|={center:1,release:1,endpoint:0,rim:4}[kind];
   const summary={
-    center:'Estimated resting center. Center Return Damping and 8-Direction Rim Calibration must be recaptured.',
-    release:'Estimated center and damping radius equally weighted across four directions. Continue to endpoint measurement.',
+    center:'Estimated resting center. Custom outer rim must be recaptured.',
+    release:'Estimated center equally weighted across four directions. Continue to endpoint measurement.',
     endpoint:'Recorded 4-direction endpoints for both sticks. Complete rim capture to enable 8-Direction Rim Calibration.',
     rim:'Estimated stick travel by combining straight-push endpoints and 8-direction sweep data.'
   }[kind];

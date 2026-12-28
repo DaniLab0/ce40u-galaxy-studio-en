@@ -1,8 +1,8 @@
-import {batchesPerMs} from './u2-codec.js';
-import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js';
-import {writeShape as writeLegend} from './legend-shape.js';
-import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js';
-import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js';
+import {batchesPerMs} from './u2-codec.js?v=17';
+import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=17';
+import {writeShape as writeLegend} from './legend-shape.js?v=17';
+import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=17';
+import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=17';
 
 const steps=[
   {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},
@@ -11,9 +11,9 @@ const steps=[
   {kind:'rim',name:'8-Way Rim',ms:16,title:'Trace two slow circles',tip:'After starting, spin both sticks together along the rim (~4 seconds per circle). Release when prompted.'}
 ];
 const axes=DIRECTIONS.filter((_,i)=>i%2===0);
+const switchBits=[0,2,3];
 const switches=[
   ['Center Offset','Reduces resting stick drift'],
-  ['Return Damping','Helps sticks settle cleanly at center'],
   ['Rim Calibration','Scales outer edge reach by direction'],
   ['Circular Cap','Clamps diagonal push to a circle']
 ];
@@ -166,15 +166,26 @@ export function mountAdvanced(root,run,legend,showRecord) {
     }
     cue(step.title,step.tip);
   }
+  function hasChanges() {
+    return !sameShape(profile.shape,draft,legend);
+  }
+  function needsRim() {
+    return completed.has('endpoint') && !completed.has('rim');
+  }
+  function canApply() {
+    return !locked && !operation && !reason && !(legend && profile.factoryOnly) && !needsRim() &&
+      (!factoryGain || (draft.flags&5)) && (hasChanges() || (profile.shape.flags&2)) &&
+      validFormat(draft,profile.labVersion,legend);
+  }
   function render() {
     const unsupported=legend && profile.factoryOnly;
     el('AdvancedUpgrade').hidden=!unsupported;
     el('AdvancedGuide').hidden=!!unsupported;
     if (unsupported) return;
     const step=steps[stage];
-    const pending=completed.has('endpoint') && !completed.has('rim');
+    const pending=needsRim();
     const needsEndpoint=stage===3 && !completed.has('endpoint');
-    const changed=!sameShape(profile.shape,draft,legend);
+    const changed=hasChanges();
     const busy=locked || !!operation;
     const blocked=busy || !!reason;
     const hasRim=completed.has('rim') || draft.rim.some(row=>row.some(v=>v!==32767));
@@ -203,17 +214,19 @@ export function mountAdvanced(root,run,legend,showRecord) {
     el('Changes').textContent=pending?'Finish 8-Way Rim capture':changed?'Unapplied changes':'Synced';
     el('SaveTip').textContent=noReference?'Enable at least one of Center Offset or Rim Calibration.':
       profile.labVersion>=15?'Saves to Profile '+slot+' and loads automatically on boot.':'Resets after power off.';
-    el('Apply').disabled=blocked || pending || noReference || !changed || !validFormat(draft,profile.labVersion,legend);
+    const legacySoft=!!(profile.shape.flags&2);
+    if (legacySoft) el('SaveTip').textContent+=' Applying will remove legacy Return Damping on both sticks.';
+    el('Apply').disabled=!canApply();
     el('Undo').disabled=busy || (!changed && !completed.size);
     el('Reset').disabled=busy || (!completed.size && sameShape(draft,defaults(factoryGain),legend));
-    bits.forEach((bit,i)=>{
+    bits.forEach((bit,index)=>{
+      const i=switchBits[index];
       bit.checked=!!(draft.flags&(1<<i));
-      bit.disabled=busy || (i===2 && (pending || (!hasRim && !bit.checked))) ||
-        (i===1 && !draft.soft.some(Boolean) && !bit.checked && !completed.has('release'));
+      bit.disabled=busy || (i===2 && (pending || (!hasRim && !bit.checked)));
     });
     values.forEach((p,i)=>{
       const center=draft.center.slice(2*i,2*i+2);
-      p.textContent='Center X '+signed(center[0])+', Y '+signed(center[1])+' · Return '+percent(draft.soft[i])+
+      p.textContent='Center X '+signed(center[0])+', Y '+signed(center[1])+
         '\n'+draft.rim[i].map((value,j)=>DIRECTIONS[j]+' '+percent(value)).join('　');
     });
   }
@@ -226,7 +239,6 @@ export function mountAdvanced(root,run,legend,showRecord) {
       // A new center invalidates measured endpoints, but the factory gain
       // is a constant, independent of the old center.
       next.flags|=draft.flags&8;
-      if (step.kind==='release') next.flags|=2;
       if (factoryGain) {
         next.rim=defaults(true).rim;
         next.flags|=4;
@@ -248,10 +260,10 @@ export function mountAdvanced(root,run,legend,showRecord) {
   }
 
   async function operate(writes) {
-    if (operation || locked || reason || (writes?el('Apply'):el('Start')).disabled) return;
+    if (operation || locked || reason || (writes ? !canApply() : el('Start').disabled)) return;
     const job=operation={control:new AbortController(),writes};
     const {signal}=job.control;
-    const current=profile, settings=tune, requested=draft, step=steps[stage];
+    const current=profile, settings=tune, requested=writes?{...draft,flags:draft.flags&~2,soft:[0,0]}:draft, step=steps[stage];
     const rate=settings.config.rate, stride=step.ms*batchesPerMs(rate);
     const onFrames=frames=>{
       if (operation!==job || signal.aborted) return;
@@ -304,8 +316,10 @@ export function mountAdvanced(root,run,legend,showRecord) {
     } catch (error) {
       if (operation!==job) return;
       if (signal.aborted) note('Capture canceled.');
-      else if (writes) note(error.message,true);
-      else {
+      else if (writes) {
+        note(error.message,true);
+        return error.message;
+      } else {
         note(completed.has(step.kind)?'Kept the previous successful capture.':'');
         failed={message:error.message,coverage:job.coverage};
       }
@@ -321,7 +335,8 @@ export function mountAdvanced(root,run,legend,showRecord) {
     note();
     render();
   });
-  bits.forEach((bit,i)=>bit.onchange=()=>{
+  bits.forEach((bit,index)=>bit.onchange=()=>{
+    const i=switchBits[index];
     draft.flags=bit.checked ? draft.flags|(1<<i) : draft.flags&~(1<<i);
     if (i===0) {
       clearFrom(2);
@@ -333,13 +348,24 @@ export function mountAdvanced(root,run,legend,showRecord) {
     } else note();
     render();
   });
-  el('Undo').onclick=()=>{reset(profile.shape);render();};
+  function undo() {
+    if (!profile || locked || operation) return;
+    reset(profile.shape);
+    render();
+  }
+  el('Undo').onclick=undo;
   el('Reset').onclick=()=>{reset(defaults(factoryGain));render();};
   el('Start').onclick=()=>operate(false);
   el('Apply').onclick=()=>operate(true);
   el('Stop').onclick=()=>{operation?.control.abort();render();};
 
   return {
+    get hasDraft() {
+      return !!profile && (hasChanges() || needsRim());
+    },
+    get canApply() { return !!profile && canApply(); },
+    apply:()=>operate(true),
+    undo,
     sync(next,settings,busy,guard,targetSlot,calibrating) {
       const changed=!profile || profile.revision!==next.revision || tune.revision!==settings.revision ||
         tune.config.rate!==settings.config.rate || slot!==targetSlot || !sameShape(profile.shape,next.shape,legend);

@@ -1,6 +1,6 @@
 // Feature offsets include the report ID. Calibration values use signed Q15
 // coordinates; rim radii are unsigned because they can exceed one full axis.
-import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js';
+import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=17';
 import {assertWritable} from './safety.js';
 
 export function defaultShape() {
@@ -16,10 +16,10 @@ export const nativeShape=device=>!!device?.legend && shortTable(device.snapshot?
 // values within ten percent of the origin. Keep the old helper for callers
 // that still use it to choose the calibration origin.
 export const wideCenter=device=>nativeShape(device) &&
-  ['0.29.2-L1','0.29.3','0.29.4'].includes(device.snapshot?.extension?.galaxyVersion);
+  ['0.29.2-L1','0.29.3','0.29.4','0.29.5','0.3'].includes(device.snapshot?.extension?.galaxyVersion);
 export const CENTER_LIMIT=Math.floor(32767/10);
 export function validShape(s,compact=false,wide=false) {
-  const limit=compact ? CENTER_LIMIT : 1638;
+  const limit=s?.center50===true ? 16384 : compact ? CENTER_LIMIT : 1638;
   return !!s && range(s.flags,0,15) && array(s.center,4,-limit,limit) && array(s.soft,2,0,983) &&
     Array.isArray(s.rim) && s.rim.length===2 && [0,1].every(i=>array(s.rim[i],8,compact?13108:27852,39320));
 }
@@ -78,15 +78,22 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
   const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   // Zero in this previously reserved word denotes the 0.7 radial format.
   const format=d.getUint16(60,true),labVersion=format===0?7:[8,9,10,11,12,13,14,15,16].includes(format)?format:0;
-  const moduleCalibration=labVersion===16 && d.getUint8(7)===(compact?0xd1:0xc1);
-  const factoryOnly=labVersion===16 && !compact && d.getUint8(7)===0xc2;
-  if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly))
-    throw new Error('Device returned an invalid calibration configuration.');
-  return {shape,labVersion,moduleCalibration,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  const marker=labVersion===16 && !compact ? d.getUint8(7) : 0;
+  const buildVersion=marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
+  if(marker===0xc3 || buildVersion)shape.center50=true;
+  if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly && !shape.center50))
+    throw new Error('Controller returned an invalid calibration configuration.');
+  return {shape,labVersion,moduleCalibration,buildVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 export async function writeShape(device,shape,revision,signal,labVersion=7,readBack=readShape) {
   assertWritable();
   if(!validFormat(shape,labVersion,nativeShape(device),wideCenter(device)) || !u32(revision)) throw new Error('Calibration parameters or revision number are out of range.');
+  if(shape.center.some(v=>Math.abs(v)>(nativeShape(device)?CENTER_LIMIT:1638))){
+    // Never infer extended write support from a draft or a profile imported on another device.
+    const current=await readBack(device,signal);
+    if(labVersion!==16||current.labVersion!==16||!current.shape.center50||current.revision!==revision)
+      throw Error('Extended T2 center range not confirmed or configuration changed. Please reload.');
+  }
   const t=token(), d=make(7,0,t);
   if(labVersion>=8) d.setUint8(60,labVersion);
   d.setUint8(6,shape.flags);

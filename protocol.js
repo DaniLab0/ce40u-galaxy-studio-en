@@ -1,5 +1,5 @@
-import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js';
-import {transfer} from './u2-lab07.js';
+import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=17';
+import {transfer} from './u2-lab07.js?v=17';
 import {assertWritable} from './safety.js';
 
 // Original implementation based on the public CE40U WebHID wire format.
@@ -338,7 +338,7 @@ export function parseInfo(bytes, device) {
   const rightStart = 11 + name.length;
   return {
     name, mode, version: version(bytes, 7),
-    rightVersion: rightStart + 2 < bytes.length ? version(bytes, rightStart) : '未知',
+    rightVersion: rightStart + 2 < bytes.length ? version(bytes, rightStart) : 'Unknown',
     vendorId: device.vendorId, productId: device.productId,
     capabilities: { vibration: model === 'ce40u', rates: [1, 2, 3, 4, 5, 6], stickStep: device.vendorId !== 0x054c }
   };
