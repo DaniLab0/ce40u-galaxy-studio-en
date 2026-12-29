@@ -1,4 +1,4 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=20';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=23';
 import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=20';
 import { factoryBusy } from './calibration-ui.js';
 import { decodeTrace06 } from './lab-trace.js';

@@ -142,7 +142,7 @@ const TIP_BY_ID = {
     title: 'Radial Stability',
     body: 'Steadies push-depth wobble on the aim stick so slow drags feel even. Fast flicks bypass it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
     options: RADIAL_OPTS,
-    tip: 'F: Rapid Snap turns this on (Medium) too. D: Tracking is the only A–F preset with both Radial and Angular off.'
+    tip: 'F: Snappy turns this on (Medium) too. D: Tracking is the only A–F preset with both Radial and Angular off.'
   },
   leftTurn: {
     title: 'Angular Stability',
@@ -362,25 +362,43 @@ const SECTION_TIPS = [
   {
     selector: '.grade-title',
     tip: {
-      title: 'ADC Hysteresis Grade (A–F, plus G / H)',
-      body: 'Controls how much tiny shimmer the raw stick sensor ignores before changing direction. A holds back the most tiny movement (steadier, slightly sticky); F turns it off (most responsive). G (Glide) and H (Ultra Glide) are experimental smoothing/tracking modes shown on both sticks on compatible 0.4 / experimental firmware — H feels steadier than G. Technical: raw counts on 0.11+ firmware are A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (0.6–0.10 used D = 1.00, E = 0.50). Exact G/H firmware math is closed-source and not listed in the web driver; on release Ultimate Legend 0.3, saved G/H profiles fall back to base F.',
-      tip: 'Use E or F for the least resistance on small aim moves; try G or H if your firmware exposes them and you want extra glide/steadiness.'
+      title: 'ADC Hysteresis Grade (A–F, G–H)',
+      body: 'Ignores tiny sensor flicker when you stop or barely move the stick. Lower letters hold steadier; higher letters respond faster to small nudges.',
+      options: {
+        'A–C': 'Firm grip (4, 3, 2 counts). Hides tremor, feels slightly sticky on tiny moves.',
+        'D–E': 'Light grip (0.5, 0.25 counts). Balanced feel for most games.',
+        'F': 'Off (0 counts). Rawest response with zero dead resistance.',
+        'G (Fluid · Beta)': 'Experimental grade on compatible firmware. Low-friction, smooth micro-movement.',
+        'H (Calm · Beta)': 'Experimental grade like G, tuned slightly steadier and calmer.'
+      },
+      tip: 'Start on E or F for fine aiming. G and H appear on both sticks if your firmware supports them.',
+      tech: 'Technical: Counts shown are for 0.11+ firmware (0.6–0.10 used D = 1, E = 0.5). G/H internals are closed-source inside the firmware; on release Legend 0.3, saved G/H profiles load as F.'
     }
   },
   {
     selector: '.sample-algorithm .tune-row',
     tip: {
-      title: 'Sampling Algorithm (Standard / Precision)',
-      body: 'Switches the stick sensor sampler between Standard (the original algorithm) and Precision (the newer sampler introduced in 0.33 and made default on 0.34.2+ / 0.4). Right Stick and Shift Right Stick only — Left Stick is locked to Standard in firmware. Technical: sets grade-byte flag 0x20 for Precision vs 0x00 for Standard; old 0.34 incremental mode (0x10) converts to Precision on edit. Exact DSP internals are closed-source inside the firmware.',
-      tip: 'Keep Precision on your aim stick unless you specifically prefer the older Standard feel.'
+      title: 'Sampling Algorithm',
+      body: 'Chooses how the firmware reads raw stick sensor data. Right Stick and Shift Right Stick only.',
+      options: {
+        'Standard': 'The original stick sampling method.',
+        'Precision': 'Newer sampler (default on 0.34.2+ / 0.4) for cleaner small-movement tracking.'
+      },
+      tip: 'Leave on Precision unless you specifically like the older Standard feel.',
+      tech: 'Technical: Left Stick is locked to Standard in firmware. Grade-byte flag 0x20 = Precision, 0x00 = Standard (legacy 0x10 converts on edit); internal DSP math is closed-source.'
     }
   },
   {
     selector: '#filterControls .tune-row',
     tip: {
-      title: 'Low-Latency Mode 2.0 (Standard / Low-Latency)',
-      body: 'Replaces the old Low-Latency Mode toggle on newer 0.4 / filterTest firmware (F6 v15 Legend / v16 Classic / v17–v18 Shift). Standard keeps the original filter order; Low-Latency switches to grouped batch-filter order (batchFilter) so stick updates clear faster. Unlike 1.0, it uses its own flag and is not locked to 8000 Hz USB polling. Technical: sets SET byte 33 bit 6 (0x40) vs 0x10 for legacy Low-Latency Mode 1.0; exact DSP timing inside the firmware .bin is closed-source.',
-      tip: 'Toggle between Standard and Low-Latency to compare feel — leave on Standard if you want classic 0.3 behavior.'
+      title: 'Low-Latency Mode 2.0',
+      body: 'Changes the order in which stick filters run so updates reach USB sooner. Replaces the older Low-Latency Mode 1.0 toggle on compatible 0.4 builds.',
+      options: {
+        'Standard': 'Original 0.3 filter order.',
+        'Low-Latency': 'Grouped batch-filter order for lower processing delay.'
+      },
+      tip: 'Works at any USB polling rate — unlike 1.0, it isn’t locked to 8000 Hz.',
+      tech: 'Technical: SET byte 33 bit 6 (0x40) vs 0x10 for legacy 1.0. Exact DSP timing lives inside the closed-source firmware.'
     }
   },
   {
@@ -417,17 +435,39 @@ const SECTION_TIPS = [
   {
     selector: '#leftMode',
     tip: {
-      title: 'Quick Presets (A–F, plus G / H)',
-      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Snappy still sets both to Medium (0.25 ms / 250 µs). On supported firmware, experimental G (Glide) and H (Ultra Glide) presets also appear (Window 16, Bypass 24, Polar Off; or 32 / 80 at 128 kHz on 0.32+ builds).',
-      tip: 'Open Expert Mode to tweak each setting on its own.'
+      title: 'Quick Presets (A–H)',
+      body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and Radial/Angular Stability together.',
+      options: {
+        'A Steady': 'Heavy smoothing and strongest straight-line hold. Best for shaky hands.',
+        'B Precise': 'Smooth with firm push-depth control for careful small moves.',
+        'C Balanced': 'Light smoothing all around. Safe everyday starting point.',
+        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
+        'E Agile': 'Shorter smoothing window for fast direction changes.',
+        'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
+        'G Fluid (Beta)': 'Experimental G grade with Polar off — light, low-friction feel.',
+        'H Calm (Beta)': 'Experimental H grade with Polar off — like G, slightly steadier.'
+      },
+      tip: 'Open Expert Mode below to tweak any single value.',
+      tech: 'G/H only appear on supported firmware (Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds).'
     }
   },
   {
     selector: '#rightMode',
     tip: {
-      title: 'Quick Presets (A–F, plus G / H)',
-      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Snappy still sets both to Medium (0.25 ms / 250 µs). On supported firmware, experimental G (Glide) and H (Ultra Glide) presets also appear (Window 16, Bypass 24, Polar Off; or 32 / 80 at 128 kHz on 0.32+ builds).',
-      tip: 'For pure raw output: Grade F, Window 1, Radial Off, Angular Off.'
+      title: 'Quick Presets (A–H)',
+      body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and Radial/Angular Stability together.',
+      options: {
+        'A Steady': 'Heavy smoothing and strongest straight-line hold. Best for shaky hands.',
+        'B Precise': 'Smooth with firm push-depth control for careful micro-aim.',
+        'C Balanced': 'Light smoothing all around. Safe everyday starting point.',
+        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
+        'E Agile': 'Shorter smoothing window for fast target swaps.',
+        'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
+        'G Fluid (Beta)': 'Experimental G grade with Polar off — light, low-friction tracking.',
+        'H Calm (Beta)': 'Experimental H grade with Polar off — like G, slightly steadier.'
+      },
+      tip: 'For pure raw output: Grade F, Window 1, Radial Off, Angular Off.',
+      tech: 'G/H only appear on supported firmware (Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds).'
     }
   },
   {
@@ -501,7 +541,7 @@ const RESPONSE_FIELD_TIPS = {
 };
 
 // Shared floating popover state
-let pop, popTitle, popBody, popList, popTip, activeBtn = null, hideTimer = null;
+let pop, popTitle, popBody, popList, popTip, popTech, activeBtn = null, hideTimer = null;
 
 function ensurePopover() {
   if (pop) return;
@@ -514,12 +554,14 @@ function ensurePopover() {
     '<div class="ht-pop-head"><strong class="ht-pop-title"></strong><button type="button" class="ht-pop-close" aria-label="Close help">&times;</button></div>' +
     '<p class="ht-pop-body"></p>' +
     '<ul class="ht-pop-list" hidden></ul>' +
-    '<p class="ht-pop-tip" hidden></p>';
+    '<p class="ht-pop-tip" hidden></p>' +
+    '<p class="ht-pop-tech" hidden></p>';
   document.body.append(pop);
   popTitle = pop.querySelector('.ht-pop-title');
   popBody = pop.querySelector('.ht-pop-body');
   popList = pop.querySelector('.ht-pop-list');
   popTip = pop.querySelector('.ht-pop-tip');
+  popTech = pop.querySelector('.ht-pop-tech');
   pop.querySelector('.ht-pop-close').addEventListener('click', closeTip);
   pop.addEventListener('mouseenter', () => clearTimeout(hideTimer));
   pop.addEventListener('mouseleave', scheduleClose);
@@ -579,6 +621,13 @@ function openTip(btn, tip, targetSelect) {
     popTip.hidden = false;
   } else {
     popTip.hidden = true;
+  }
+
+  if (tip.tech) {
+    popTech.textContent = tip.tech;
+    popTech.hidden = false;
+  } else {
+    popTech.hidden = true;
   }
 
   pop.hidden = false;

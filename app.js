@@ -5,15 +5,15 @@ import { mountAdvanced } from './advanced-ui.js';
 import { mountPersonal } from './personal-ui.js';
 import { mountButtonTest } from './button-test-ui.js';
 import { mountOuterTest } from './outer-test.js?v=20';
-import { isBoard, mountU2Tune } from './u2-tune.js?v=20';
+import { isBoard, mountU2Tune } from './u2-tune.js?v=23';
 import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=20';
 import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=20';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
 import { mountTriggerCalibration } from './trigger-calibration.js?v=20';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=21';
-import { mountHelpTips } from './help-tips.js?v=22';
+import { mountTuningGuide } from './tuning-guide.js?v=23';
+import { mountHelpTips } from './help-tips.js?v=23';
 import { mountShareCodes } from './share-codes-ui.js?v=20';
 import { createShareAdapter } from './share-codes-adapter.js?v=20';
 
@@ -1148,7 +1148,7 @@ async function boardModel(device) {
 }
 
 async function openLegend(device, epoch) {
-  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=21');
+  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=23');
   if (epoch !== state.epoch) return;
   legend ??= mountLegend(classicRoot.cloneNode(false), tuneOptions, () => state.page);
   const link = await checkedLink(device);
@@ -1609,7 +1609,7 @@ $('legendStockKeys').addEventListener('click', async () => {
   let openedHere = false;
   try {
     const [{ mountLegend }, { createLegendMappingPort }] = await Promise.all([
-      import('./legend-workspace.js?v=21'), import('./legend-native-protocol.js')
+      import('./legend-workspace.js?v=23'), import('./legend-native-protocol.js')
     ]);
     if (state.epoch !== epoch) return;
     if (raw.opened) throw Error('Close other controller utilities first.');

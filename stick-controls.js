@@ -3,14 +3,14 @@ import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=20';
 // The board stores these five values per stick. Style letters are UI shortcuts.
 // Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.
 export const stickModes = [
-  {name:'A Steady', left:'Straight lines', right:'Damps jitter', grade:'D', Window:32, Threshold:64, Radial:3, Turn:3},
-  {name:'B Precise', left:'Small steps', right:'Fine aim', grade:'E', Window:32, Threshold:48, Radial:3, Turn:2},
-  {name:'C Balanced', left:'Daily move', right:'Daily aim', grade:'E', Window:32, Threshold:40, Radial:1, Turn:1},
+  {name:'A Steady', left:'Holds straight', right:'Cuts shake', grade:'D', Window:32, Threshold:64, Radial:3, Turn:3},
+  {name:'B Precise', left:'Fine control', right:'Micro-aim', grade:'E', Window:32, Threshold:48, Radial:3, Turn:2},
+  {name:'C Balanced', left:'All-around', right:'All-around', grade:'E', Window:32, Threshold:40, Radial:1, Turn:1},
   {name:'D Tracking', left:'Fluid strafe', right:'Smooth track', grade:'F', Window:32, Threshold:32, Radial:0, Turn:0},
-  {name:'E Agile', left:'Quick counter', right:'Target switch', grade:'D', Window:16, Threshold:32, Radial:2, Turn:1},
-  {name:'F Snappy', left:'Fast stop', right:'Fast flicks', grade:'F', Window:16, Threshold:24, Radial:2, Turn:2},
-  {name:'G Glide', left:'Smooth move', right:'Smooth track', grade:'G', Window:16, Threshold:24, Radial:0, Turn:0, experimental:true},
-  {name:'H Ultra Glide', left:'Steadier push', right:'Steadier turn', grade:'H', Window:16, Threshold:24, Radial:0, Turn:0, experimental:true}
+  {name:'E Agile', left:'Quick turns', right:'Target swaps', grade:'D', Window:16, Threshold:32, Radial:2, Turn:1},
+  {name:'F Snappy', left:'Crisp stops', right:'Fast flicks', grade:'F', Window:16, Threshold:24, Radial:2, Turn:2},
+  {name:'G Fluid', left:'Low friction', right:'Fluid track', grade:'G', Window:16, Threshold:24, Radial:0, Turn:0, experimental:true},
+  {name:'H Calm', left:'Steadier push', right:'Calmer track', grade:'H', Window:16, Threshold:24, Radial:0, Turn:0, experimental:true}
 ];
 const extraGrades = stickModes.filter(mode => mode.experimental).map(mode => mode.grade);
 

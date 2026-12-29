@@ -194,19 +194,22 @@ const DRAWER_HTML = `
         <div class="tg-sec-head"><span class="tg-dot"></span><h3>Stick Feel</h3><span class="tg-tag">u2-tune / legend-tune</span></div>
 
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Quick Presets (A&ndash;F)</strong><span class="tg-pill">Bundle</span></div>
-          <p>Each button sets five values at once: Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability. Only <strong>D: Tracking</strong> leaves both polar filters off. <strong>F: Rapid Snap</strong> still sets Medium (250 &micro;s) Radial and Angular.</p>
+          <div class="tg-item-top"><strong>Quick Presets (A&ndash;H)</strong><span class="tg-pill">Bundle</span></div>
+          <p>Each button sets five values at once: Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability. Only <strong>D: Tracking</strong> (and beta <strong>G / H</strong>) leave both polar filters off. <strong>F: Snappy</strong> still sets Medium (250 &micro;s) Radial and Angular.</p>
           <table class="tg-mini">
             <thead><tr><th>Preset</th><th>Grade</th><th>Win</th><th>Bypass</th><th>Radial / Angular</th></tr></thead>
             <tbody>
               <tr><td>A: Steady</td><td>D</td><td>32</td><td>64</td><td>Strong / Strong</td></tr>
-              <tr><td>B: Precision</td><td>E</td><td>32</td><td>48</td><td>Strong / Med</td></tr>
+              <tr><td>B: Precise</td><td>E</td><td>32</td><td>48</td><td>Strong / Med</td></tr>
               <tr><td>C: Balanced</td><td>E</td><td>32</td><td>40</td><td>Light / Light</td></tr>
               <tr><td>D: Tracking</td><td>F</td><td>32</td><td>32</td><td>Off / Off</td></tr>
               <tr><td>E: Agile</td><td>D</td><td>16</td><td>32</td><td>Med / Light</td></tr>
-              <tr><td>F: Rapid Snap</td><td>F</td><td>16</td><td>24</td><td>Med / Med</td></tr>
+              <tr><td>F: Snappy</td><td>F</td><td>16</td><td>24</td><td>Med / Med</td></tr>
+              <tr><td>G: Fluid (Beta)</td><td>G</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
+              <tr><td>H: Calm (Beta)</td><td>H</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
             </tbody>
           </table>
+          <p class="tg-note" style="margin-top:6px">*On 0.32+ builds at 128 kHz, G and H use Window <code>32</code> and Bypass <code>80</code>.</p>
         </div>
 
         <div class="tg-item">
@@ -244,7 +247,7 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F, plus G / H)</strong><span class="tg-pill">Buttons</span></div>
-          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). On compatible <code>0.4</code> / experimental builds, <strong>G (Glide)</strong> and <strong>H (Ultra Glide)</strong> appear on <strong>both sticks</strong> as experimental smoothing/tracking modes (H feels steadier than G). <em>Technical (raw counts on 0.11+):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>. Exact G/H firmware math is closed-source and not listed in the web driver; on release Ultimate Legend <code>0.3</code>, saved G/H profiles load as base <code>F</code>.</p>
+          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). On compatible <code>0.4</code> / experimental builds, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> appear on <strong>both sticks</strong> as experimental modes &mdash; G has a light, low-friction feel, and H is tuned slightly steadier and calmer than G. <em>Technical (raw counts on 0.11+):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>. Exact G/H firmware math is closed-source; on release Ultimate Legend <code>0.3</code>, saved G/H profiles load as base <code>F</code>.</p>
         </div>
 
         <div class="tg-item">
@@ -327,7 +330,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Grades G / H, Sampling Algorithm &amp; Low-Latency Mode 2.0<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Beta</span></div>
-          <p>Exposes <strong>G: Glide</strong> / <strong>H: Ultra Glide</strong> presets on both sticks, <strong>Standard / Precision</strong> sampling algorithm on <strong>Right Stick &amp; Shift Right Stick only</strong> (Left Stick is locked to Standard in firmware; flag <code>0x20</code> = Precision), and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
+          <p>Exposes <strong>G: Fluid</strong> / <strong>H: Calm</strong> presets on both sticks, <strong>Standard / Precision</strong> sampling algorithm on <strong>Right Stick &amp; Shift Right Stick only</strong> (Left Stick is locked to Standard in firmware; flag <code>0x20</code> = Precision), and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Rumble R2<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Legend</span></div>
@@ -550,7 +553,7 @@ const DRAWER_HTML = `
             <li><strong>Sampling &amp; Polling:</strong> Use at least <code>64 kHz</code> sampling (<code>13.5 MHz</code> ADC) and <code>2000 Hz</code> USB polling. At <code>8 kHz</code>, a 16&ndash;32 scan window takes <code>2&ndash;4 ms</code>. At <code>64&ndash;128 kHz</code> it's only <code>0.125&ndash;0.50 ms</code>. Only bump to <code>128 kHz</code> / <code>4000&ndash;8000 Hz</code> if resting noise stays low and your PC doesn't drop USB packets.</li>
           </ul>
           <div class="tg-callout">
-            <strong>Quick Preset Heads-Up:</strong> Main <code>A&ndash;F</code> buttons overwrite Grade, Smoothing Window, Flick Bypass, Radial, and Angular together. <strong>F: Rapid Snap</strong> still sets Medium (<code>250 &micro;s</code>) Radial &amp; Angular; <strong>D: Tracking</strong> is the only A&ndash;F button with both polar filters off. For raw unfiltered output, set Expert Mode to <code>Grade F</code>, <code>Window 1</code>, <code>Radial Off</code>, <code>Angular Off</code>.
+            <strong>Quick Preset Heads-Up:</strong> Main <code>A&ndash;F</code> buttons overwrite Grade, Smoothing Window, Flick Bypass, Radial, and Angular together. <strong>F: Snappy</strong> still sets Medium (<code>250 &micro;s</code>) Radial &amp; Angular; <strong>D: Tracking</strong> is the only A&ndash;F button with both polar filters off. For raw unfiltered output, set Expert Mode to <code>Grade F</code>, <code>Window 1</code>, <code>Radial Off</code>, <code>Angular Off</code>.
           </div>
           <div class="tg-mech">
             <h3>Filter Mechanics Reference</h3>
