@@ -428,8 +428,8 @@ const SECTION_TIPS = [
         'A–C': 'Firm grip (4, 3, 2 counts). Hides tremor, feels slightly sticky on tiny moves.',
         'D–E': 'Light grip (0.5, 0.25 counts). Balanced feel for most games.',
         'F': 'Off (0 counts). Rawest response with zero dead resistance.',
-        'G (Fluid · Beta)': 'Zero base hysteresis like F. With Precision sampling ON (Right / Shift only), feels slightly lighter and faster-responding than H.',
-        'H (Calm · Beta)': 'Zero base hysteresis like F. With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
+        'G (Fluid · Beta)': 'With Precision sampling ON (Right / Shift only), feels slightly lighter and faster-responding than H.',
+        'H (Calm · Beta)': 'With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
       },
       tip: 'Start on E or F for fine aiming. On Left Stick, G and H behave the same as F (only the preset’s Window/Bypass/Polar values apply).',
       tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+). With Precision sampling ON, G feels slightly lighter and faster than H; older 0.3 builds load saved G/H profiles as F.'

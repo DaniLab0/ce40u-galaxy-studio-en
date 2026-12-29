@@ -1,11 +1,11 @@
-import { defaultFeel, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=27';
+import { defaultFeel, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=28';
 import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=20';
 import { decodeTrace06 } from './lab-trace.js';
 import { sourceFrame } from './legend-extension.js?v=20';
 import { legendBridgeFamily } from './u2-codec.js?v=20';
 import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=20';
 import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=20';
-import { mountMotors } from './legend-motors.js?v=27';
+import { mountMotors } from './legend-motors.js?v=28';
 import { mountLab07 } from './u2-lab-ui.js?v=20';
 import { factoryBusy } from './calibration-ui.js';
 import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=20';

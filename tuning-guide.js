@@ -247,9 +247,9 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F, plus G / H)</strong><span class="tg-pill">Buttons</span></div>
-          <p>Controls how much raw sensor flicker the stick ignores before output moves. <strong>A</strong> holds steadiest; <strong>F</strong> turns hysteresis off (<code>0</code> counts). On <code>0.4</code>, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> both use zero base hysteresis like <code>F</code> and apply smoother <strong>Right / Shift-only Precision sampling</strong> modes &mdash; G feels slightly lighter and faster-responding than H. <strong>Left Stick always uses Standard sampling</strong>, so G and H behave identically to F on the left stick.</p>
+          <p>Controls how much raw sensor flicker the stick ignores before output moves. <strong>A</strong> holds steadiest; <strong>F</strong> turns hysteresis off (<code>0</code> counts). On <code>0.4</code>, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> apply smoother <strong>Right / Shift-only Precision sampling</strong> modes &mdash; G feels slightly lighter and faster-responding than H. <strong>Left Stick always uses Standard sampling</strong>, so G and H behave identically to F on the left stick.</p>
           <ul class="tg-opts">
-            <li><b>Base hysteresis (0.11+):</b> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F/G/H 0.00</code> counts (0.6&ndash;0.10 used <code>D 1.00, E 0.50</code>).</li>
+            <li><b>Base hysteresis (0.11+):</b> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00</code> counts (0.6&ndash;0.10 used <code>D 1.00, E 0.50</code>).</li>
             <li><b><code>G</code> (Fluid &middot; Beta):</b> Slightly lighter and faster-responding with Precision sampling ON.</li>
             <li><b><code>H</code> (Calm &middot; Beta):</b> Slightly steadier and calmer than G with Precision sampling ON. Older <code>0.3</code> builds load saved G/H profiles as <code>F</code>.</li>
           </ul>
