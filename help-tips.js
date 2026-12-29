@@ -362,9 +362,17 @@ const SECTION_TIPS = [
   {
     selector: '.grade-title',
     tip: {
-      title: 'ADC Hysteresis Grade',
-      body: 'Controls how much tiny shimmer the raw stick sensor ignores before changing direction. A holds back the most tiny movement (steadier, slightly sticky); F turns it off (most responsive). Technical: raw counts on 0.11+ firmware (through 0.3): A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (0.6–0.10 used D = 1.00, E = 0.50).',
-      tip: 'Use E or F for the least resistance on small aim adjustments.'
+      title: 'ADC Hysteresis Grade (A–F, plus G / H)',
+      body: 'Controls how much tiny shimmer the raw stick sensor ignores before changing direction. A holds back the most tiny movement (steadier, slightly sticky); F turns it off (most responsive). G (Glide) and H (Ultra Glide) are experimental smoothing/tracking modes shown on both sticks on compatible 0.4 / experimental firmware — H feels steadier than G. Technical: raw counts on 0.11+ firmware are A = 4.00, B = 3.00, C = 2.00, D = 0.50, E = 0.25, F = 0.00 (0.6–0.10 used D = 1.00, E = 0.50). Exact G/H firmware math is closed-source and not listed in the web driver; on release Ultimate Legend 0.3, saved G/H profiles fall back to base F.',
+      tip: 'Use E or F for the least resistance on small aim moves; try G or H if your firmware exposes them and you want extra glide/steadiness.'
+    }
+  },
+  {
+    selector: '.sample-algorithm .tune-row',
+    tip: {
+      title: 'Sampling Algorithm (Standard / Precision)',
+      body: 'Switches the stick sensor sampler between Standard (the original algorithm) and Precision (the newer sampler introduced in 0.33 and made default on 0.34.2+ / 0.4). Right Stick and Shift Right Stick only — Left Stick is locked to Standard in firmware. Technical: sets grade-byte flag 0x20 for Precision vs 0x00 for Standard; old 0.34 incremental mode (0x10) converts to Precision on edit. Exact DSP internals are closed-source inside the firmware.',
+      tip: 'Keep Precision on your aim stick unless you specifically prefer the older Standard feel.'
     }
   },
   {
@@ -401,16 +409,16 @@ const SECTION_TIPS = [
   {
     selector: '#leftMode',
     tip: {
-      title: 'Quick Presets (A–F)',
-      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Rapid Snap still sets both to Medium (0.25 ms / 250 µs).',
+      title: 'Quick Presets (A–F, plus G / H)',
+      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Snappy still sets both to Medium (0.25 ms / 250 µs). On supported firmware, experimental G (Glide) and H (Ultra Glide) presets also appear (Window 16, Bypass 24, Polar Off; or 32 / 80 at 128 kHz on 0.32+ builds).',
       tip: 'Open Expert Mode to tweak each setting on its own.'
     }
   },
   {
     selector: '#rightMode',
     tip: {
-      title: 'Quick Presets (A–F)',
-      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Rapid Snap still sets both to Medium (0.25 ms / 250 µs).',
+      title: 'Quick Presets (A–F, plus G / H)',
+      body: 'Sets Grade, Smoothing Window, Flick Bypass, Radial Stability, and Angular Stability together. D: Tracking is the only A–F button with both Radial and Angular off. F: Snappy still sets both to Medium (0.25 ms / 250 µs). On supported firmware, experimental G (Glide) and H (Ultra Glide) presets also appear (Window 16, Bypass 24, Polar Off; or 32 / 80 at 128 kHz on 0.32+ builds).',
       tip: 'For pure raw output: Grade F, Window 1, Radial Off, Angular Off.'
     }
   },
@@ -647,7 +655,7 @@ function attachToHost(host, tip, targetSelect, key) {
     host.after(badge);
     return;
   }
-  const inlineTitle = host.matches('.grade-title') ? host.querySelector(':scope > strong')
+  const inlineTitle = host.matches('.grade-title, .sample-algorithm .tune-row') ? host.querySelector(':scope > strong')
     : host.matches('#tuneRates > summary') ? host.querySelector('#tuneRateTitle')
     : null;
   if (inlineTitle) {

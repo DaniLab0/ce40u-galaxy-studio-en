@@ -243,8 +243,8 @@ const DRAWER_HTML = `
         <div class="tg-subhead">Expert Mode</div>
 
         <div class="tg-item">
-          <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F)</strong><span class="tg-pill">Buttons</span></div>
-          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). <em>Technical (raw counts on 0.11+ through <code>0.3</code>):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>.</p>
+          <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F, plus G / H)</strong><span class="tg-pill">Buttons</span></div>
+          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). On compatible <code>0.4</code> / experimental builds, <strong>G (Glide)</strong> and <strong>H (Ultra Glide)</strong> appear on <strong>both sticks</strong> as experimental smoothing/tracking modes (H feels steadier than G). <em>Technical (raw counts on 0.11+):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>. Exact G/H firmware math is closed-source and not listed in the web driver; on release Ultimate Legend <code>0.3</code>, saved G/H profiles load as base <code>F</code>.</p>
         </div>
 
         <div class="tg-item">
@@ -327,7 +327,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Grades G / H, Sampling Algorithm &amp; Low-Latency Mode 2.0<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Beta</span></div>
-          <p>Exposes <strong>G: Glide</strong> / <strong>H: Ultra Glide</strong> presets, <strong>Standard / Precision</strong> Right Stick sampling algorithms, and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
+          <p>Exposes <strong>G: Glide</strong> / <strong>H: Ultra Glide</strong> presets on both sticks, <strong>Standard / Precision</strong> sampling algorithm on <strong>Right Stick &amp; Shift Right Stick only</strong> (Left Stick is locked to Standard in firmware; flag <code>0x20</code> = Precision), and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Rumble R2<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Legend</span></div>

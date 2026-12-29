@@ -330,7 +330,8 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
       const gradeChanged=v && (draft[side]!==v[side] || draft.rate!==v.rate || draft[w]!==v[w]);
       el(side+'Actual').textContent=v ? (gradeChanged?'Selected ':'Current ')+'Grade '+draft[side]+(tracking?' · Micro-tracking':'') : '';
       if (side!=='shiftRight') {
-        el(side+'Band').textContent='Grade '+draft[side]+' · hysteresis '+bands[draft[side]]+' counts';
+        const band=bands[draft[side]];
+        el(side+'Band').textContent='Grade '+draft[side]+(band===undefined?' · experimental':' · hysteresis '+band+' counts');
         el(side+'Time').textContent='Window '+(draft[w]/draft.rate).toFixed(3)+' ms · avg group delay '+((draft[w]-1)/(2*draft.rate)).toFixed(3)+' ms';
       }
       el(t).setAttribute('aria-invalid',String(!validThreshold(draft[t])));
