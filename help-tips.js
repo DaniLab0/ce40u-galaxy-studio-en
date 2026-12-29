@@ -1,4 +1,4 @@
-// Help tooltips for dropdowns, sliders, and 0.3 controls.
+// Help tooltips for dropdowns, sliders, and 0.4 controls.
 // Read-only UI overlay. Never touches HID packets, values, or event handlers.
 
 const STEP_OPTS = {
@@ -88,73 +88,85 @@ const SHORTCUT_KEY_OPTS = {
 const TIP_BY_ID = {
   leftStepChoice: {
     title: 'Step (Output Hysteresis)',
-    body: 'Ignores tiny shake until the stick moves a set amount, so resting wobble won’t make your movement jitter. Higher = calmer but steppier. Technical: measured in raw counts out of 32,767 (e.g., 8 ≈ 0.024%); bypassed when crossing center or hitting the rim so 0% and 100% always register.',
+    body: 'Ignores tiny shake until the stick moves a set amount, so resting wobble won’t jitter your movement. Higher = calmer but steppier.',
     options: STEP_OPTS,
-    tip: '1–4 feels crisp. 4–8 calms a twitchy movement stick.'
+    tip: '1–4 feels crisp. 4–8 calms a twitchy movement stick.',
+    tech: 'Raw counts out of 32,767 (8 ≈ 0.024%); bypassed when Step ≤ 1, when crossing center, or at full tilt (±32,767) so 0% and 100% always register.'
   },
   rightStepChoice: {
     title: 'Step (Output Hysteresis)',
-    body: 'Ignores tiny shake until the aim stick moves a set amount, stopping small tremor from jiggling your crosshair. Higher = steadier but steppier on slow tracking. Technical: raw counts out of 32,767; bypassed at center and full tilt.',
+    body: 'Ignores tiny shake until the aim stick moves a set amount, stopping small tremor from jiggling your crosshair. Higher = steadier but steppier on slow tracking.',
     options: STEP_OPTS,
-    tip: 'Stay around 1–4 for aiming. Higher values make slow tracking jump.'
+    tip: 'Stay around 1–4 for aiming. Higher values make slow tracking jump.',
+    tech: 'Raw counts out of 32,767; bypassed when Step ≤ 1, at center, and at full tilt.'
   },
   leftSnap: {
     title: 'Anti-Snapback (Left Stick)',
-    body: 'When you let go from a hard push, the spring can whip past center and briefly trigger the opposite direction. This dampens that bounce. Technical: arms past 70% throw (≤40% sideways), acts within 24 ms of release, and cancels instantly if you push past 65% the other way.',
+    body: 'When you let go from a hard push, the spring can whip past center and briefly trigger the opposite direction. This dampens that bounce.',
     options: SNAP_OPTS,
-    tip: 'Start at Off or Light. Strong can delay fast counter-strafes or half-flips.'
+    tip: 'Start at Off or Light. Strong can delay fast counter-strafes or reversals.',
+    tech: 'Arms past 70% throw (≤40% sideways), acts within 24 ms of release, and cancels instantly past 65% opposite push.'
   },
   rightSnap: {
     title: 'Anti-Snapback (Right Stick)',
-    body: 'Stops your crosshair from briefly kicking backward when you release the stick after a hard flick. Technical: arms past 70% throw (≤40% sideways), acts within 24 ms of release, and cancels past 65% opposite push.',
+    body: 'Stops your crosshair from briefly kicking backward when you release the stick after a hard flick.',
     options: SNAP_OPTS,
-    tip: 'Leave it Off unless you actually see bounce-back when you let go.'
+    tip: 'Leave it Off unless you actually see bounce-back when you let go.',
+    tech: 'Arms past 70% throw (≤40% sideways), acts within 24 ms of release, and cancels past 65% opposite push.'
   },
   leftWindow: {
     title: 'Smoothing Window',
-    body: 'Averages several stick reads in a row to calm down jitter. Bigger number = smoother but slightly softer; smaller = snappier but noisier. Technical: actual lag in ms depends on Stick Sampling Rate.',
+    body: 'Averages several stick reads in a row to calm down jitter. Bigger number = smoother but slightly softer; smaller = snappier but noisier.',
     options: WINDOW_OPTS,
-    tip: 'At 64 or 128 kHz, 16 samples is only 0.125–0.25 ms. At 8 kHz it is 2 ms.'
+    tip: 'At 64 or 128 kHz, 16 samples is only 0.125–0.25 ms. At 8 kHz it is 2 ms.',
+    tech: 'Lag depends on Stick Sampling Rate. Window 1 with Bypass 0 and Grade F acts as a direct pass-through.'
   },
   rightWindow: {
     title: 'Smoothing Window',
     body: 'Averages recent stick reads to steady your aim. Higher sampling rates shrink the real delay so you can smooth out noise without adding noticeable lag.',
     options: WINDOW_OPTS,
-    tip: 'At 64–128 kHz, 4–16 suits most aiming setups; lower (1–4) feels more immediate and raw.'
+    tip: 'At 64–128 kHz, 4–16 suits most aiming setups; lower (1–4) feels more immediate and raw.',
+    tech: 'Window 1 with Bypass 0 and Grade F acts as a direct pass-through.'
   },
   leftThreshold: {
     title: 'Flick Bypass Threshold',
-    body: 'Automatically pauses smoothing during quick snaps so fast moves stay instant. Lower number = kicks in more easily; higher = stays smoothed longer. Technical: needs 2 fast jumps (delta per scan) in a row so one noise spike won’t trip it.',
-    tip: 'Enter 4–1024, or 0 to keep smoothing always on (bypass off).'
+    body: 'Resets smoothing during quick snaps so fast moves stay instant. Lower number = triggers more easily; higher = stays smoothed longer.',
+    tip: 'Enter 4–1024, or 0 to keep smoothing always on (bypass off).',
+    tech: 'Needs 2 consecutive fast jumps (delta per scan) in the same direction to reset smoothing (ignores 1-scan spikes). 0 keeps bypass off.'
   },
   rightThreshold: {
     title: 'Flick Bypass Threshold',
-    body: 'Turns smoothing off during fast aim flicks so quick turns don’t feel sluggish. Lower = triggers sooner; higher = harder to trigger. Technical: waits for 2 consecutive fast jumps so stray blips won’t trip it.',
-    tip: '24–48 suits most FPS setups. 0 turns bypass off.'
+    body: 'Resets smoothing during fast aim flicks so quick turns don’t feel sluggish. Lower = triggers sooner; higher = harder to trigger.',
+    tip: '24–48 suits most FPS setups. 0 turns bypass off.',
+    tech: 'Needs 2 consecutive fast jumps (delta per scan) in the same direction to reset smoothing. 0 keeps bypass off.'
   },
   leftRadial: {
     title: 'Radial Stability',
-    body: 'Steadies how far out from center you’re pushing — great for smooth throttle/steering arcs without wavy pressure. Big fast moves skip it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
+    body: 'Steadies how far out from center you’re pushing — great for smooth throttle or steering arcs without wavy pressure. Fast flicks skip it automatically.',
     options: RADIAL_OPTS,
-    tip: 'Light or Medium helps hold clean steering arcs. Leave Off for raw, unsmoothed response.'
+    tip: 'Light or Medium helps hold clean steering arcs. Leave Off for raw, unsmoothed response.',
+    tech: '0 / 125 / 250 / 500 µs time constants; activates above 2% throw for small ≤0.59% per-tick changes.'
   },
   rightRadial: {
     title: 'Radial Stability',
-    body: 'Steadies push-depth wobble on the aim stick so slow drags feel even. Fast flicks bypass it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
+    body: 'Steadies push-depth wobble on the aim stick so slow drags feel even. Fast flicks bypass it automatically.',
     options: RADIAL_OPTS,
-    tip: 'F: Snappy turns this on (Medium) too. D: Tracking is the only A–F preset with both Radial and Angular off.'
+    tip: 'D Tracking and beta G / H leave both polar filters off. F Snappy sets Medium (250 µs).',
+    tech: '0 / 125 / 250 / 500 µs time constants; activates above 2% throw for small ≤0.59% per-tick changes.'
   },
   leftTurn: {
     title: 'Angular Stability',
-    body: 'Steadies the direction you’re pushing so tiny sideways hand wobble doesn’t drift a straight line. Fast turns skip it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
+    body: 'Steadies the direction you’re pushing so tiny sideways hand wobble doesn’t drift a straight line. Fast turns skip it automatically.',
     options: TURN_OPTS,
-    tip: 'Usually Off for racing or games needing sharp directional changes.'
+    tip: 'Usually Off for racing or games needing sharp directional changes.',
+    tech: '0 / 125 / 250 / 500 µs time constants; activates above 2% throw for small ≤0.59% per-tick changes.'
   },
   rightTurn: {
     title: 'Angular Stability',
-    body: 'Steadies small angle wobble on the aim stick so horizontal tracking stays cleaner. Big turns skip it automatically (only runs above 2% throw and for small ≤0.59% per-tick changes).',
+    body: 'Steadies small angle wobble on the aim stick so horizontal tracking stays cleaner. Big turns skip it automatically.',
     options: TURN_OPTS,
-    tip: 'Off or Light keeps tiny tracking adjustments quick.'
+    tip: 'Off or Light keeps tiny tracking adjustments quick.',
+    tech: '0 / 125 / 250 / 500 µs time constants; activates above 2% throw for small ≤0.59% per-tick changes.'
   },
   labTrigger: {
     title: 'Recording Start Trigger',
@@ -233,18 +245,20 @@ const TIP_BY_ID = {
   },
   shiftEnabled: {
     title: 'Shift Layer',
-    body: 'Turns on a second Right Stick feel preset that activates while you hold your chosen trigger or bumper, then switches back when you let go. Useful if you want steadier aiming while holding aim-down-sights or another action button.'
+    body: 'Enables a second Right Stick feel preset while you hold your chosen trigger or bumper, returning to Base Feel when you release. Handy for steadier aiming while holding ADS.',
+    tech: 'Radial/Angular, Step, and Anti-Snapback are omitted here; Shift Right Stick supports Precision sampling and G / H presets. 4-slot persistent saving is Legend 0.4 only in the web driver.'
   },
   shiftTrigger: {
     title: 'Shift Hold Trigger',
-    body: 'Picks which button activates the Shift Layer Right Stick feel while held. Choose Unset to disable trigger switching.',
+    body: 'Picks which button activates the Shift Layer Right Stick feel while held. Choose Unset to disable switching.',
     options: {
-      'NONE': 'No button assigned (disables Shift Layer switching).',
-      'LB': 'Hold Left Bumper (LB) to activate Shift Right Stick feel.',
-      'LT': 'Hold Left Trigger (LT) to activate Shift Right Stick feel.',
-      'RB': 'Hold Right Bumper (RB) to activate Shift Right Stick feel.',
-      'RT': 'Hold Right Trigger (RT) to activate Shift Right Stick feel.'
-    }
+      'NONE': 'No button assigned (needs newer custom Shift firmware).',
+      'LB': 'Hold Left Bumper (LB).',
+      'LT': 'Hold Left Trigger (LT).',
+      'RB': 'Hold Right Bumper (RB, needs newer custom Shift firmware).',
+      'RT': 'Hold Right Trigger (RT, needs newer custom Shift firmware).'
+    },
+    tech: 'Earlier Shift firmware supports LB / LT only; newer Shift firmware unlocks NONE, LB, LT, RB, and RT.'
   },
   shiftRightWindow: {
     title: 'Shift Smoothing Window',
@@ -253,13 +267,15 @@ const TIP_BY_ID = {
   },
   shiftRightThreshold: {
     title: 'Shift Flick Bypass Threshold',
-    body: 'Pauses smoothing during fast Right Stick flicks while Shift Layer is held. Technical: 2 consecutive fast jumps above this per-scan delta bypass averaging (0 = always smooth).',
-    tip: 'Enter 0 or 4–1024.'
+    body: 'Resets smoothing during fast Right Stick flicks while Shift Layer is held.',
+    tip: 'Enter 0 (bypass off) or 4–1024.',
+    tech: 'Needs 2 consecutive fast jumps (delta per scan) in the same direction to reset smoothing.'
   },
   lowLatency: {
-    title: 'Low-Latency Mode (Experimental)',
-    body: 'Cuts internal stick-processing wait time on compatible beta firmware so changes reach USB sooner. Turn it off if you notice extra micro-jitter or want standard 0.3 timing.',
-    tip: 'Requires USB Polling Rate at 8000 Hz to take full effect.'
+    title: 'Low-Latency Mode 1.0 (Legacy)',
+    body: 'Earlier experimental flag on pre-0.4 builds that adjusted internal stick timing. Superseded by Low-Latency Mode 2.0 on 0.4 firmware.',
+    tip: 'Requires USB Polling Rate at 8000 Hz on older builds that expose this switch.',
+    tech: 'Replaced by Low-Latency Mode 2.0 on CE40U 0.4 and newer firmware.'
   },
   cmReadFactory: {
     title: 'Read Factory Center',
@@ -290,14 +306,14 @@ const DIRECTION_TIP = {
 };
 
 const LEGEND_KEY_TIP = {
-  title: 'Legend Native Mapping (0.3)',
+  title: 'Legend Native Mapping (0.3 / 0.4)',
   body: 'Standard buttons can be remapped to gamepad buttons, 2-key combos, keyboard keys, or 1–30/sec Turbo. The 8 extra buttons (M1, M2, M3/Left Triangle, M4/Right Triangle, LM, RM, LK, RK) take a single key or a macro up to 20 steps.',
-  tip: 'Use Diagram / List at the top right to switch views. Restoring M4 NS Screenshot alone needs L9M, L9R, L95, or 0.3 (L30) firmware.'
+  tip: 'Use Diagram / List at the top right to switch views. Restoring M4 NS Screenshot alone needs L9M, L9R, L95, or L30 (0.3 / 0.4) firmware.'
 };
 
 const LEGEND_PROFILE_TIP = {
   title: 'Factory Profile Slot (1–4)',
-  body: 'Chooses which onboard profile slot you are viewing or editing. Switching slots from the browser requires stock ZDU01, LC6, LC7, L94, L9M, L9R, L95, or L30 (0.3) firmware.',
+  body: 'Chooses which onboard profile slot you are viewing or editing. Switching slots from the browser requires stock ZDU01, LC6, LC7, L94, L9M, L9R, L95, or L30 (0.3 / 0.4) firmware.',
   tip: 'On older firmware builds, switch profiles on the controller itself and click Reload.'
 };
 
@@ -312,14 +328,15 @@ const LEGEND_MACRO_TRIGGER_TIP = {
 };
 
 const LEGEND_TRIGGERS_TIP = {
-  title: 'Legend Trigger Deadzone (0.3)',
-  body: 'Start ignores light touches at the top of the pull; End hits 100% earlier for a hair-trigger feel. Start + End must stay under 100%. Edits wait until you click Apply & Verify.',
-  tip: 'Resetting defaults to 4% / 0%, though some micro-switch triggers still self-fire below 7% Start Deadzone.'
+  title: 'Legend Trigger Deadzone & T1',
+  body: 'On 0.3 firmware, Start ignores light touches and End hits 100% earlier (Start + End must stay under 100%; click Apply & Verify). On Trigger T1 (0.4), switches to Long / Short Travel and 0–100% Start Position / Full Output that auto-save on release when unlocked.',
+  tip: 'Legacy 0.3 resets to 4% / 0% (raise Start to 7%+ manually if micro-switch triggers self-fire). T1 saves calibrated limits to the active boot profile slot.'
 };
 
 const LEGEND_CAL_TIP = {
   title: '3-Press Trigger Calibration',
-  body: 'Measures resting trigger position and 3 full pulls without touching your stick calibration. Sets at least a 4% starting deadzone on 0.3 (bump to 7%+ manually if triggers self-fire).'
+  body: 'Measures resting trigger position and 3 full pulls without touching stick calibration. Sets at least a 4% starting deadzone on 0.3 (bump to 7%+ manually if triggers self-fire).',
+  tech: 'Trigger T1 calibration enforces |start − end| ≥ 240 raw counts (0..4095); resetting clears stored trigger calibration.'
 };
 
 const STOCK_KEYS_TIP = {
@@ -333,7 +350,7 @@ const SECTION_TIPS = [
     tip: {
       title: 'Restore Defaults',
       body: 'Resets button mappings, macros, and settings on the active profile slot back to factory defaults, then reads back all 16 standard buttons to confirm.',
-      tip: 'Needs RS1 firmware on Classic CE40U, or L9R / L95 / L30 (0.3) on Ultimate Legend.'
+      tip: 'Needs RS1 firmware on Classic CE40U, or L9R / L95 / L30 (0.3 / 0.4) on Ultimate Legend.'
     }
   },
   {
@@ -348,8 +365,51 @@ const SECTION_TIPS = [
     selector: '[data-page="tuneAdvanced"], #labAdvanced h3',
     tip: {
       title: 'Advanced Calibration (4-Step)',
-      body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for all 4 calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
-      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 (0xf0..0xff F7 marker). Use Factory Calibration for quick daily setup.'
+      body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for active calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
+      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 (0xf0..0xff F7 marker). Use Factory Calibration for quick daily setup.',
+      tech: 'Legacy return damping was removed in 0.4 and clears cleanly on save.'
+    }
+  },
+  {
+    selector: '[data-page="tuneCenter"]',
+    tip: {
+      title: 'Custom Center (T2)',
+      body: 'Shifts each stick’s resting center without modifying factory calibration, with 512-frame Auto-Zero, live zoomed plot, and an embedded 32-direction Outer-Ring Test.',
+      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 firmware. Moving an axis clears custom rim/soft values for that axis.',
+      tech: 'Local AC04 loader parses read-only 29-byte frames (0x55 0xAC 0x04, values stored as counts × 8).'
+    }
+  },
+  {
+    selector: '[data-page="legendMotors"], #legendMotors header h2',
+    tip: {
+      title: 'Rumble R2 (Legend 0.4)',
+      body: 'Sets Left and Right motor intensity separately (0–100%), with Mute Both, Restore Default, and ~0.25 s test pulses. Live game rumble requires Xbox (XInput) mode.',
+      tip: 'Read-Only Lock blocks edits and test pulses. Test buttons disable if factory U1 settings mute that motor.',
+      tech: 'Stores motor strength as 0–100% attenuation. Diagnostics read back U1 mute status, L/R driver pin state, PA3 power level, and timer activity (2 s stale check).'
+    }
+  },
+  {
+    selector: '#repairConnection',
+    tip: {
+      title: 'Connection Repair',
+      body: 'Clears stale WebHID permission for this controller and opens the browser picker again — helpful if Windows or Chrome gets stuck refusing to reconnect.',
+      tip: 'Only forgets Classic / Legend Galaxy IDs (413D:2104 / CE05), leaving unrelated gamepads untouched. Static mirror omits the upstream .exe tool download.'
+    }
+  },
+  {
+    selector: '[data-convert-knots]',
+    tip: {
+      title: '8-Point / 10-Point Curve Switch',
+      body: 'Switches between 8-point and onboard 10-point response curve editing, resampling your current curve live.',
+      tip: '10-point curves require Center T2 (0.4) firmware. Share Codes auto-resample 10 → 8 points on export so older 0.3 controllers can still import them.',
+      tech: '10-point curves use 0.1% steps, compact 112-bit storage, and pin point 10 at 100% → 100%. (On 8-point curves, Classic 0.26+ unlocks point 8 while Legend pins it at 100%.)'
+    }
+  },
+  {
+    selector: '[data-reset-inputs]',
+    tip: {
+      title: 'Reset Even Inputs',
+      body: 'Spaces curve input positions evenly again (10% steps on 10-point curves).'
     }
   },
   {
@@ -363,16 +423,16 @@ const SECTION_TIPS = [
     selector: '.grade-title',
     tip: {
       title: 'ADC Hysteresis Grade (A–F, G–H)',
-      body: 'Ignores tiny sensor flicker when you stop or barely move the stick. Lower letters hold steadier; higher letters respond faster to small nudges.',
+      body: 'Ignores tiny raw sensor flicker before output moves. A holds steadiest; F turns hysteresis off (0 counts). G (Fluid) and H (Calm) only differ from F when Precision sampling is ON on the Right Stick or Shift Right Stick.',
       options: {
         'A–C': 'Firm grip (4, 3, 2 counts). Hides tremor, feels slightly sticky on tiny moves.',
         'D–E': 'Light grip (0.5, 0.25 counts). Balanced feel for most games.',
         'F': 'Off (0 counts). Rawest response with zero dead resistance.',
-        'G (Fluid · Beta)': 'Experimental grade on compatible firmware. Low-friction, smooth micro-movement.',
-        'H (Calm · Beta)': 'Experimental grade like G, tuned slightly steadier and calmer.'
+        'G (Fluid · Beta)': 'Zero base hysteresis like F. With Precision sampling ON (Right / Shift only), feels slightly lighter and faster-responding than H.',
+        'H (Calm · Beta)': 'Zero base hysteresis like F. With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
       },
-      tip: 'Start on E or F for fine aiming. G and H appear on both sticks if your firmware supports them.',
-      tech: 'Technical: Counts shown are for 0.11+ firmware (0.6–0.10 used D = 1, E = 0.5). G/H internals are closed-source inside the firmware; on release Legend 0.3, saved G/H profiles load as F.'
+      tip: 'Start on E or F for fine aiming. On Left Stick, G and H behave the same as F (only the preset’s Window/Bypass/Polar values apply).',
+      tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+); G and H use 0 counts like F on release builds. Legend 0.3 loads saved G/H profiles as F.'
     }
   },
   {
@@ -381,24 +441,24 @@ const SECTION_TIPS = [
       title: 'Sampling Algorithm',
       body: 'Chooses how the firmware reads raw stick sensor data. Right Stick and Shift Right Stick only.',
       options: {
-        'Standard': 'The original stick sampling method.',
-        'Precision': 'Newer sampler (default on 0.34.2+ / 0.4) for cleaner small-movement tracking.'
+        'Standard': 'Original sampling method. G and H act identically to F here.',
+        'Precision': 'Newer sampler (default on 0.34.2+ / 0.4) for cleaner small-movement tracking and G / H support.'
       },
-      tip: 'Leave on Precision unless you specifically like the older Standard feel.',
-      tech: 'Technical: Left Stick is locked to Standard in firmware. Grade-byte flag 0x20 = Precision, 0x00 = Standard (legacy 0x10 converts on edit); internal DSP math is closed-source.'
+      tip: 'Leave on Precision unless you specifically want the older Standard feel.',
+      tech: 'Left Stick always uses Standard sampling. Older intermediate sampling settings automatically convert to Precision on Right Stick in CE40U 0.4.'
     }
   },
   {
     selector: '#filterControls .tune-row',
     tip: {
       title: 'Low-Latency Mode 2.0',
-      body: 'Changes the order in which stick filters run so updates reach USB sooner. Replaces the older Low-Latency Mode 1.0 toggle on compatible 0.4 builds.',
+      body: 'Efficiency optimization introduced in 0.4 that trims internal stick-processing overhead at high sampling rates while keeping the same response feel.',
       options: {
-        'Standard': 'Original 0.3 filter order.',
-        'Low-Latency': 'Grouped batch-filter order for lower processing delay.'
+        'Standard': 'Original 0.3 stick-processing timing.',
+        'Low-Latency': 'Lower-overhead 0.4 processing mode.'
       },
-      tip: 'Works at any USB polling rate — unlike 1.0, it isn’t locked to 8000 Hz.',
-      tech: 'Technical: SET byte 33 bit 6 (0x40) vs 0x10 for legacy 1.0. Exact DSP timing lives inside the closed-source firmware.'
+      tip: 'Works at any USB polling rate, including 128 kHz / 2000 Hz. Safe to leave ON.',
+      tech: 'Replaces Low-Latency Mode 1.0, which was retired in 0.4.'
     }
   },
   {
@@ -410,7 +470,7 @@ const SECTION_TIPS = [
     }
   },
   {
-    selector: '#leftWindowRange, #rightWindowRange',
+    selector: '#leftWindowRange, #rightWindowRange, #shiftRightWindowRange',
     tip: {
       title: 'Smoothing Window Slider',
       body: 'Sets how many stick reads in a row get averaged (1 = off / rawest, 32 = smoothest). Higher sampling rates shrink the millisecond delay.',
@@ -418,18 +478,19 @@ const SECTION_TIPS = [
     }
   },
   {
-    selector: '#leftThresholdRange, #rightThresholdRange',
+    selector: '#leftThresholdRange, #rightThresholdRange, #shiftRightThresholdRange',
     tip: {
       title: 'Flick Bypass Threshold Slider',
-      body: 'The left half zooms in on 0–64 so common values are easier to pick; the right half covers 64–1024. Lower = pauses smoothing sooner on fast flicks. Slide all the way left (0) to disable bypass.',
-      tip: 'Needs 2 fast jumps in a row so stray noise won’t turn smoothing off.'
+      body: 'The left half zooms in on 0–64 so common values are easier to pick; the right half covers 64–1024. Lower = resets smoothing sooner on fast flicks. Slide all the way left (0) to disable bypass.',
+      tip: 'Needs 2 consecutive fast jumps (delta per scan) in the same direction so stray noise won’t trip it.'
     }
   },
   {
     selector: '.axis-flips',
     tip: {
       title: 'Axis Flip',
-      body: 'Inverts left/right (X) or up/down (Y) inside the controller itself — handy if a game has no invert toggle.'
+      body: 'Inverts left/right (X) or up/down (Y) inside the controller itself — handy if a game has no invert toggle.',
+      tech: 'Supported and saved per profile on newer Classic CE40U 0.4 rebuilds (earlier builds display as 0.4 Original). Supported on Ultimate Legend (saved per profile on compatible 0.4 rebuilds).'
     }
   },
   {
@@ -444,18 +505,18 @@ const SECTION_TIPS = [
         'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
         'E Agile': 'Shorter smoothing window for fast direction changes.',
         'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
-        'G Fluid (Beta)': 'Experimental G grade with Polar off — light, low-friction feel.',
-        'H Calm (Beta)': 'Experimental H grade with Polar off — like G, slightly steadier.'
+        'G Fluid (Beta)': 'Grade G (acts as F = 0 hysteresis on Left Stick) with Polar off.',
+        'H Calm (Beta)': 'Grade H (acts as F = 0 hysteresis on Left Stick) with Polar off.'
       },
       tip: 'Open Expert Mode below to tweak any single value.',
-      tech: 'G/H only appear on supported firmware (Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds).'
+      tech: 'G/H presets default to Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds. Left Stick always uses Standard sampling.'
     }
   },
   {
-    selector: '#rightMode',
+    selector: '#rightMode, #shiftRightMode',
     tip: {
       title: 'Quick Presets (A–H)',
-      body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and Radial/Angular Stability together.',
+      body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and (on base Right Stick) Radial/Angular Stability together.',
       options: {
         'A Steady': 'Heavy smoothing and strongest straight-line hold. Best for shaky hands.',
         'B Precise': 'Smooth with firm push-depth control for careful micro-aim.',
@@ -463,11 +524,11 @@ const SECTION_TIPS = [
         'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
         'E Agile': 'Shorter smoothing window for fast target swaps.',
         'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
-        'G Fluid (Beta)': 'Experimental G grade with Polar off — light, low-friction tracking.',
-        'H Calm (Beta)': 'Experimental H grade with Polar off — like G, slightly steadier.'
+        'G Fluid (Beta)': 'Polar off; with Precision sampling ON, slightly lighter and faster-responding than H.',
+        'H Calm (Beta)': 'Polar off; with Precision sampling ON, slightly steadier and calmer than G.'
       },
-      tip: 'For pure raw output: Grade F, Window 1, Radial Off, Angular Off.',
-      tech: 'G/H only appear on supported firmware (Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds).'
+      tip: 'For pure raw output: Grade F, Window 1, Bypass 0, Radial Off, Angular Off.',
+      tech: 'G/H presets default to Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds. Shift Layer omits Radial/Angular.'
     }
   },
   {
@@ -507,18 +568,21 @@ const SECTION_TIPS = [
 const RESPONSE_FIELD_TIPS = {
   '0': {
     title: 'Inner Deadzone',
-    body: 'Ignores small movement near center to hide stick drift (0–99%). Higher stops more drift but adds a wider “dead” spot before your aim moves.',
-    tip: 'Leave at 0% if your game already has a deadzone slider so they don’t stack.'
+    body: 'Ignores small movement near center to hide stick drift (0–99.9%). Higher stops more drift but adds a wider “dead” spot before your aim moves.',
+    tip: 'Leave at 0% if your game already has a deadzone slider so they don’t stack.',
+    tech: '0.1% steps supported on profile format 27 (firmware 0.27+); Inner + Outer must stay under 100%.'
   },
   '1': {
     title: 'Outer Deadzone',
-    body: 'Makes the stick hit 100% output before touching the physical shell edge (0–99%). Handy if a worn stick falls short or you want faster full-tilt turns.',
-    tip: 'Leave at 0% unless you want a shorter stick throw.'
+    body: 'Makes the stick hit 100% output before touching the physical shell edge (0–99.9%). Handy if a worn stick falls short or you want faster full-tilt turns.',
+    tip: 'Leave at 0% unless you want a shorter stick throw.',
+    tech: '0.1% steps supported on profile format 27 (firmware 0.27+); Inner + Outer must stay under 100%.'
   },
   '2': {
     title: 'Anti-Deadzone',
-    body: 'Skips straight past a small center zone to cancel a built-in deadzone a game won’t let you lower (0–99%). Can cause drift if the game has no deadzone of its own.',
-    tip: 'Leave at 0% unless a game forces a large deadzone.'
+    body: 'Skips straight past a small center zone to cancel a built-in deadzone a game won’t let you lower (0–99.9%). Can cause drift if the game has no deadzone of its own.',
+    tip: 'Leave at 0% unless a game forces a large deadzone.',
+    tech: '0.1% steps supported on profile format 27 (firmware 0.27+).'
   },
   '3': {
     title: 'X Sensitivity',
@@ -780,7 +844,7 @@ function decorate() {
 
   for (const { selector, tip } of SECTION_TIPS) {
     for (const node of document.querySelectorAll(selector)) {
-      if (selector === '#leftMode' || selector === '#rightMode') {
+      if (selector === '#leftMode' || selector === '#rightMode, #shiftRightMode') {
         const heading = node.parentElement?.querySelector('h3');
         if (heading) attachToHost(heading, tip, null, selector);
       } else {

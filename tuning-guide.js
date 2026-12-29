@@ -100,12 +100,12 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>What Changed in 0.4</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>Classic CE40U Independent X / Y Axis Flip (<code>0.4</code> Rebuild):</b> Adds independent Left/Right Stick X and Y inversion on Classic <code>0.4</code> builds advertising <code>F6</code> status bit 3 (<code>u8(7) &amp; 8</code>), saved with the current profile. Earlier Classic <code>0.4</code> builds without axis flip display as <strong><code>0.4 (Original)</code></strong>. Share Codes now allow Axis Flip on supported Classic <code>0.4</code> controllers too.</li>
+          <li><b>Classic CE40U Independent X / Y Axis Flip (<code>0.4</code> Rebuild):</b> Adds independent Left/Right Stick X and Y inversion on supported Classic <code>0.4</code> rebuilds, saved with the current profile. Earlier Classic <code>0.4</code> builds without axis flip display as <strong><code>0.4 (Original)</code></strong>. Share Codes now allow Axis Flip on supported Classic <code>0.4</code> controllers too.</li>
           <li><b>Custom Center (<code>Calibration &rarr; Custom Center</code>):</b> Interactive drag/stepper center adjustment without modifying factory calibration (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>). Includes 512-frame Auto-Zero, live zoomed plot, integrated 32-direction Outer-Ring Test, AC04 frame loader, and Undo / Restore Previous. Guarded by Read-Only Lock.</li>
           <li><b>Onboard 10-Point Response Curves:</b> Adds compact 10-point curve storage on <code>0.4</code> controllers, with one-click switching between 8 and 10 points (live resampling) and <strong>Reset Even Inputs</strong>.</li>
-          <li><b>Shift Layer (<code>Stick Feel &rarr; Shift Layer</code>):</b> Second Right Stick feel preset while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code>, including its own Sampling Algorithm toggle on supported firmware (4-slot persistent save on Ultimate Legend <code>0.4</code>).</li>
-          <li><b>Rumble <code>R2</code> &amp; Trigger <code>T1</code> (Ultimate Legend):</b> Independent Left/Right motor intensity with self-test pulse (<code>pulsePacket</code>, guarded by Read-Only Lock), plus Trigger <code>T1</code> Long/Short travel toggle, 0&ndash;100% start/full-output endpoints, and Restore Auto-Detect.</li>
-          <li><b>Experimental Grades, Sampling &amp; Low-Latency Mode 2.0:</b> Exposes <strong>G / H</strong> feel presets, <strong>Standard / Precision</strong> Right Stick Sampling Algorithm, and <strong>Low-Latency Mode / Low-Latency Mode 2.0</strong> switches on compatible firmware builds.</li>
+          <li><b>Shift Layer (<code>Stick Feel &rarr; Shift Layer</code>):</b> Second Right Stick feel preset while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code> (newer Shift firmware unlocks <code>NONE / RB / RT</code>), including its own Sampling Algorithm toggle (4-slot persistent save is Ultimate Legend <code>0.4</code> only in the web driver).</li>
+          <li><b>Rumble <code>R2</code> &amp; Trigger <code>T1</code> (Ultimate Legend):</b> Independent Left/Right motor intensity with self-test pulse (guarded by Read-Only Lock), plus Trigger <code>T1</code> Long/Short travel toggle, 0&ndash;100% start/full-output endpoints (auto-saved on release when unlocked), and Restore Auto-Detect.</li>
+          <li><b>Experimental Grades, Sampling &amp; Low-Latency Mode 2.0:</b> Exposes <strong>G / H</strong> feel presets (both use zero base hysteresis like <code>F</code> on release builds; <strong>G</strong> feels slightly lighter and faster than <strong>H</strong> with Precision sampling ON), <strong>Standard / Precision</strong> Right Stick Sampling Algorithm, and <strong>Low-Latency Mode 2.0</strong> (an efficiency optimization introduced in <code>0.4</code> that trims internal stick-processing overhead at high sampling rates while keeping the same response feel).</li>
           <li><b>Connection Repair &amp; Read Factory Center:</b> Adds a WebHID reconnect helper button (static mirror omits upstream <code>/api/tools/*</code> <code>.exe</code> download) and a read-only Classic <code>0x15</code> 4-axis calibration viewer.</li>
           <li><b>Interrupted Profile Switch Guard:</b> Tracks <code>protectedSlot</code> after incomplete/interrupted profile switches so original slots are not silently overwritten.</li>
           <li><b>Legacy Return Damping Removed:</b> Drops the old <code>flags &amp; 2</code> damping switch from Advanced Calibration and clears legacy <code>soft</code> values cleanly on save (warns if an old profile still has it set).</li>
@@ -122,9 +122,9 @@ const DRAWER_HTML = `
           <li><b>Restore Defaults:</b> New highlighted top-bar button resets the active factory profile slot (requires Classic <code>RS1</code> firmware or Legend <code>L9R</code> / <code>L95</code> / <code>L30</code>) and verifies all 16 standard buttons after rebooting state. Blocked while Read-Only Lock is ON.</li>
           <li><b>M3 &amp; M4 Triangle Keys:</b> Legend Mapping now includes <strong>M3 (Left Triangle, default Toggle Lights)</strong> and <strong>M4 (Right Triangle, default NS Screenshot)</strong>, with safety prompts before overwriting M4 on firmware that cannot restore NS Screenshot alone.</li>
           <li><b>Updated Mapping UI:</b> Adds a Diagram / List toggle, inline SVG icons, live readout showing Controller Output + browser-detected keyboard keys, connector lines on all extra buttons, and grouped QWERTY rows for phones.</li>
-          <li><b>Explicit Apply Buttons Are Back:</b> CN 0.3 removed live auto-save from Stick Feel, Legend Deadzones/Curves, Legend Triggers, Turbo, Profile Names, and Home LED. Edits stay local until you click <strong>Apply</strong> (and Read-Only Lock still blocks all writes when ON).</li>
+          <li><b>Save Behavior (Legend vs Classic vs T1):</b> CN 0.3 switched Legend Stick Feel, Deadzones/Curves, legacy Triggers, Turbo, Profile Names, and Home LED to explicit <strong>Apply</strong> buttons. Classic CE40U still auto-saves after <code>900 ms</code> when profiles exist, and Legend <strong>Trigger T1</strong> auto-saves on release when unlocked (Read-Only Lock still blocks every write when ON).</li>
           <li><b>One-Sided Calibration Protection:</b> Editing curves or boundaries on <code>L95</code> / <code>L30</code> no longer disables measured rim correction on the other stick, and profile calibration mismatches now show a <strong>Go to Factory Calibration</strong> button.</li>
-          <li><b>Legend Trigger Default Note:</b> Resetting a trigger side now sets <code>4% / 0%</code> (down from <code>7%</code>). If your micro-switch triggers still self-fire below 7%, bump Start Deadzone to <code>7%+</code> manually.</li>
+          <li><b>Legend Trigger Default Note:</b> Resetting a legacy trigger side now sets <code>4% / 0%</code> (down from <code>7%</code>). If your micro-switch triggers still self-fire below 7%, bump Start Deadzone to <code>7%+</code> manually.</li>
           <li><b>Dual-Mode Advanced Calibration (UL <code>0.3</code> Rebuild):</b> Ultimate Legend <code>0.3</code> (5th rebuild, <code>0xf0..0xff</code> F7 marker) adds the 4-step <strong>Calibration &rarr; Advanced Calibration</strong> tab (Resting Center, 4-Way Recenter, 4-Way Endpoint, 8-Way Rim) alongside <strong>Factory Calibration</strong>, with post-save shape readback checks. Also adds numbered steps, animated stick-direction guides, live per-axis cues (with <code>labVersion === 7</code> fallback), a notice explaining that passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply, clearer error/saved states, <code>op===2</code> stick-feel readback checks, one-time retry on clean <code>LOAD</code> refusals, lost profile-switch guards, and blank-board slot-1 default commit before copying to a new slot. Also fixed connecting an Ultimate Legend from the top bar after opening <strong>Preview Share Code</strong>.</li>
           <li><b>Under-the-Hood Driver Changes (Code Diff):</b>
             Boot now skips mismatched old stick calibration while still loading feel/curves and warns which profile slot is free (and cancels mismatched slot switches instead of overwriting); Classic Restore Defaults checks <code>RS1</code> bytes on version code <code>29</code>; Trigger Calibration adds busy state <code>4</code> (3s timeout guard) and drops the old Classic <code>flags &amp; 5</code> prerequisite; <code>legend-link.js</code> cross-checks <code>moduleCalibration</code> (<code>0xd1</code>/<code>0xc1</code>), <code>factoryOnly</code>, and <code>factoryState</code> across double readbacks (requiring non-zero token and byte <code>61 === 0</code> on standard F7 writes); and Classic <code>F11</code> bit 6 is now parsed independently of bit 7.
@@ -144,7 +144,7 @@ const DRAWER_HTML = `
           <li><b>CE40U <code>0.29.4</code> (40,756 B · 1 prior build):</b> Updated upstream notes add restoring current profile defaults, better post-calibration profile switching, Outer Rim Test, and one-click Turn Off All Turbo.</li>
           <li><b>Legend Factory <code>1.24</code> (39,896 B):</b> Restores stock U2 from the June 9, 2026 kit (recalibrate afterward).</li>
         </ul>
-        <p class="tg-note" style="margin-top:8px"><em>Note:</em> Raw <code>.bin</code> firmware files are gated behind signed/CAPTCHA-protected CN endpoints and are never downloaded, disassembled, or hosted here. The notes above come directly from the public <code>/api/releases</code> catalog and the web driver diff.</p>
+        <p class="tg-note" style="margin-top:8px"><em>Note:</em> This mirror never downloads, bundles, or hosts firmware files. The notes above come from the public release catalog and web driver updates.</p>
       </div>
 
       <div class="tg-callout">
@@ -169,8 +169,8 @@ const DRAWER_HTML = `
           <p>Blocks every controller write while ON: auto-saves, slot switches, calibration saves, and button remaps. Turns back ON every time you reload the page. Unlock it when you want changes to send.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Explicit Apply Buttons<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Behavior</span></div>
-          <p>CN 0.3 removed live auto-save from Stick Feel, Legend Deadzones/Curves, Legend Triggers, Turbo, Profile Names, and Home LED. Edits stay local until you click <strong>Apply Settings</strong>, <strong>Apply &amp; Verify</strong>, <strong>Apply Turbo</strong>, or <strong>Save Name</strong> (Read-Only Lock still blocks every write).</p>
+          <div class="tg-item-top"><strong>Save Behavior &amp; Apply Buttons<span class="tg-new-tag">0.3 / 0.4</span></strong><span class="tg-pill">Behavior</span></div>
+          <p>Legend Stick Feel, Deadzones/Curves, legacy Triggers, Turbo, Profile Names, and Home LED wait for explicit <strong>Apply</strong> buttons. Classic CE40U still auto-saves after <code>900 ms</code> when profiles exist, and Legend <strong>Trigger T1</strong> auto-saves on release when unlocked. Read-Only Lock blocks every write when ON.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Restore Defaults<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">Top Bar</span></div>
@@ -209,12 +209,12 @@ const DRAWER_HTML = `
               <tr><td>H: Calm (Beta)</td><td>H</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
             </tbody>
           </table>
-          <p class="tg-note" style="margin-top:6px">*On 0.32+ builds at 128 kHz, G and H use Window <code>32</code> and Bypass <code>80</code>.</p>
+          <p class="tg-note" style="margin-top:6px">*On 0.32+ builds at 128 kHz, G and H convert to Window <code>32</code> and Bypass <code>80</code>. On Left Stick, grade G/H acts as <code>F (0)</code> hysteresis.</p>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Step (Output Hysteresis)</strong><span class="tg-pill">1&ndash;255</span></div>
-          <p>Ignores tiny shake until the stick moves a set amount, so resting wobble won't jitter your aim or movement. Higher = calmer but steppier. <em>Technical:</em> measured in raw counts out of 32,767 (<code>8 &asymp; 0.024%</code>), and skipped when crossing center or hitting the outer edge so 0% and 100% always register.</p>
+          <p>Ignores tiny shake until the stick moves a set amount, so resting wobble won't jitter your aim or movement. Higher = calmer but steppier. <em>Technical:</em> measured in raw counts out of 32,767 (<code>8 &asymp; 0.024%</code>), and skipped when crossing center or hitting full tilt so 0% and 100% always register.</p>
           <ul class="tg-opts">
             <li><code>1</code> <b>Fine/Off</b> (Legend: Ultra-Fine): Off. Every tiny change passes through.</li>
             <li><code>2</code> <b>Very Fine</b> (Legend: Fine): Hides 1-count flicker (<code>~0.003%</code>).</li>
@@ -233,26 +233,31 @@ const DRAWER_HTML = `
           <ul class="tg-opts">
             <li><b>Off:</b> No bounce filtering. Fastest side-to-side reversals.</li>
             <li><b>Light:</b> Catches small bounce (~10 ms recovery ramp starting at 50% output).</li>
-            <li><b>Adaptive:</b> Adjusts automatically to how hard the stick snaps back (~12 ms dynamic).</li>
+            <li><b>Adaptive:</b> Adjusts automatically to how hard the stick snaps back (~12 ms dynamic; adjusts duration based on release speed).</li>
             <li><b>Strong:</b> Stops heavy bounce (~20 ms mute from 0% output). Can slow rapid back-and-forth flicks.</li>
           </ul>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Axis Flip (X / Y)</strong><span class="tg-pill">Legend / CE40U 0.4</span></div>
-          <p>Inverts left/right or up/down inside the controller itself. Useful for games that don't have an invert toggle.</p>
+          <p>Inverts left/right or up/down inside the controller itself. Supported and saved per profile on newer Classic CE40U <code>0.4</code> rebuilds (earlier builds display as <code>0.4 Original</code>); Ultimate Legend supports Axis Flip and saves it per profile on compatible <code>0.4</code> rebuilds.</p>
         </div>
 
         <div class="tg-subhead">Expert Mode</div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F, plus G / H)</strong><span class="tg-pill">Buttons</span></div>
-          <p>Controls how much tiny shimmer the raw stick sensor ignores before changing direction. <strong>A</strong> holds back the most tiny movement (steadier, slightly sticky); <strong>F</strong> turns it off (most responsive). On compatible <code>0.4</code> / experimental builds, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> appear on <strong>both sticks</strong> as experimental modes &mdash; G has a light, low-friction feel, and H is tuned slightly steadier and calmer than G. <em>Technical (raw counts on 0.11+):</em> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00 (off)</code>. Older 0.6&ndash;0.10 used <code>D 1.00</code> and <code>E 0.50</code>. Exact G/H firmware math is closed-source; on release Ultimate Legend <code>0.3</code>, saved G/H profiles load as base <code>F</code>.</p>
+          <p>Controls how much raw sensor flicker the stick ignores before output moves. <strong>A</strong> holds steadiest; <strong>F</strong> turns hysteresis off (<code>0</code> counts). On <code>0.4</code> release builds, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> both use zero base hysteresis like <code>F</code> and apply smoother <strong>Right / Shift-only Precision sampling</strong> modes &mdash; G feels slightly lighter and faster-responding than H. <strong>Left Stick always uses Standard sampling</strong>, so G and H behave identically to F on the left stick.</p>
+          <ul class="tg-opts">
+            <li><b>Base hysteresis (0.11+):</b> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F/G/H 0.00</code> counts (0.6&ndash;0.10 used <code>D 1.00, E 0.50</code>).</li>
+            <li><b><code>G</code> (Fluid &middot; Beta):</b> Slightly lighter and faster-responding with Precision sampling ON.</li>
+            <li><b><code>H</code> (Calm &middot; Beta):</b> Slightly steadier and calmer than G with Precision sampling ON. Release Legend <code>0.3</code> loads saved G/H profiles as base <code>F</code>.</li>
+          </ul>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Smoothing Window</strong><span class="tg-pill">1&ndash;32 samples</span></div>
-          <p>Averages this many sensor reads in a row to cut noise. Bigger = smoother but slightly softer; smaller = snappier but noisier. Real delay in milliseconds depends on your Stick Sampling Rate:</p>
+          <p>Averages this many sensor reads in a row to cut noise. Bigger = smoother but slightly softer; smaller = snappier but noisier. <code>Window 1</code> with <code>Bypass 0</code> and <code>Grade F</code> acts as a direct pass-through. Real delay depends on Stick Sampling Rate:</p>
           <table class="tg-mini">
             <thead><tr><th>Samples</th><th>8 kHz</th><th>64 kHz</th><th>128 kHz</th></tr></thead>
             <tbody>
@@ -268,12 +273,12 @@ const DRAWER_HTML = `
 
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Flick Bypass Threshold<span class="tg-new-tag">0.29.4+ Slider</span></strong><span class="tg-pill">0 or 4&ndash;1024</span></div>
-          <p>Automatically pauses smoothing during fast flicks so quick turns stay instant. Lower = kicks in more easily; higher = stays smoothed longer; <code>0</code> keeps bypass off. The left half of the slider zooms into <code>0&ndash;64</code> for easier fine picking; the right half covers <code>64&ndash;1024</code>. <em>Technical:</em> waits for 2 fast jumps (delta per scan) in a row so one noise spike won't trip it.</p>
+          <p>Resets smoothing during fast flicks so quick turns stay instant. Lower = triggers sooner; higher = stays smoothed longer; <code>0</code> skips bypass completely. The left half zooms into <code>0&ndash;64</code>; the right half covers <code>64&ndash;1024</code>. <em>Technical:</em> waits for <strong>2 consecutive fast jumps (delta per scan)</strong> in the same direction so a single noise spike won't trigger it.</p>
         </div>
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Radial Stability</strong><span class="tg-pill">Dropdown</span></div>
-          <p>Steadies how far out from center you're pushing — useful for even arcs or steady speed without wavy pressure. Fast flicks skip it automatically. <em>Technical:</em> only runs above 2% throw and for small &le;0.59% per-tick changes.</p>
+          <p>Steadies how far out from center you're pushing — useful for even arcs or steady speed without wavy pressure. Fast flicks skip it automatically. <em>Technical:</em> time constants are <code>0 / 125 / 250 / 500 &micro;s</code>; activates above <code>2%</code> throw for small <code>&le;0.59%</code> per-tick changes.</p>
           <ul class="tg-opts">
             <li><b>Off:</b> No push-depth smoothing.</li>
             <li><b>Light:</b> 0.125 ms (125 &micro;s) time constant.</li>
@@ -284,7 +289,7 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>Angular Stability</strong><span class="tg-pill">Dropdown</span></div>
-          <p>Steadies the direction you're pushing so tiny hand wobble doesn't drift a straight line. Big fast turns skip it automatically. <em>Technical:</em> only runs above 2% throw and for small &le;0.59% per-tick changes.</p>
+          <p>Steadies the direction you're pushing so tiny hand wobble doesn't drift a straight line. Big fast turns skip it automatically. <em>Technical:</em> shares the same <code>0 / 125 / 250 / 500 &micro;s</code> time constants; activates above <code>2%</code> throw for small <code>&le;0.59%</code> per-tick changes.</p>
           <ul class="tg-opts">
             <li><b>Off:</b> Angle updates immediately.</li>
             <li><b>Light:</b> 0.125 ms (125 &micro;s). Trims small wobble.</li>
@@ -326,15 +331,15 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Shift Layer<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Stick Feel</span></div>
-          <p>Secondary Right Stick feel preset active only while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code>. Stores independently across Slots 1&ndash;4 on Ultimate Legend <code>0.4</code>.</p>
+          <p>Secondary Right Stick feel preset active only while holding <code>LB</code>, <code>LT</code>, <code>RB</code>, or <code>RT</code> (earlier Shift firmware: LB/LT only; newer Shift firmware: adds NONE/RB/RT). Omits Radial/Angular, Step, and Anti-Snapback, while supporting Precision sampling and G / H presets. 4-slot persistent save is Ultimate Legend <code>0.4</code> only in the web driver.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Grades G / H, Sampling Algorithm &amp; Low-Latency Mode 2.0<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Beta</span></div>
-          <p>Exposes <strong>G: Fluid</strong> / <strong>H: Calm</strong> presets on both sticks, <strong>Standard / Precision</strong> sampling algorithm on <strong>Right Stick &amp; Shift Right Stick only</strong> (Left Stick is locked to Standard in firmware; flag <code>0x20</code> = Precision), and <strong>Low-Latency Mode 2.0</strong> on compatible <code>0.4</code> firmware builds.</p>
+          <p><strong>Low-Latency Mode 2.0</strong> is an efficiency optimization introduced in <code>0.4</code> that trims internal stick-processing overhead at high sampling rates while keeping the same response feel. Works at any USB polling rate, including <code>128 kHz / 2000 Hz</code>. Low-Latency Mode 1.0 was retired in <code>0.4</code>.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Rumble R2<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Legend</span></div>
-          <p>Independent Left / Right motor strength sliders, <strong>Mute Both</strong>, <strong>Restore Defaults</strong>, and short test pulses (blocked while Read-Only Lock is on).</p>
+          <p>Independent Left / Right motor strength sliders (stored as <code>0&ndash;100%</code> attenuation), <strong>Mute Both</strong>, <strong>Restore Default</strong>, and <code>~0.25 s</code> self-test pulses (blocked while Read-Only Lock is on or muted by U1). <em>Diagnostics:</em> shows U1 mute status, L/R driver pin state, PA3 power level, and timer activity (<code>2 s</code> stale check).</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Undo / Load Connect-Time Feel / Restore Default</strong><span class="tg-pill">Footer</span></div>
@@ -346,16 +351,16 @@ const DRAWER_HTML = `
         <div class="tg-sec-head"><span class="tg-dot"></span><h3>Deadzone &amp; Curves</h3><span class="tg-tag">Response / Triggers</span></div>
 
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Inner Deadzone</strong><span class="tg-pill">0&ndash;99%</span></div>
-          <p>Ignores small movement near center to hide drift. Leave at <code>0%</code> if your game has its own deadzone slider, or the two stack.</p>
+          <div class="tg-item-top"><strong>Inner Deadzone</strong><span class="tg-pill">0&ndash;99.9%</span></div>
+          <p>Ignores small movement near center to hide drift (<code>0.1%</code> steps on format <code>27</code> / firmware <code>0.27+</code>; Inner + Outer &lt; 100%). Leave at <code>0%</code> if your game has its own deadzone slider, or the two stack.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Outer Deadzone</strong><span class="tg-pill">0&ndash;99%</span></div>
-          <p>Hits 100% output before the stick reaches the physical shell edge.</p>
+          <div class="tg-item-top"><strong>Outer Deadzone</strong><span class="tg-pill">0&ndash;99.9%</span></div>
+          <p>Hits 100% output before the stick reaches the physical shell edge (<code>0.1%</code> steps on format <code>27</code> / firmware <code>0.27+</code>; Inner + Outer &lt; 100%).</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Anti-Deadzone</strong><span class="tg-pill">0&ndash;99%</span></div>
-          <p>Pushes output outward right away to cancel a built-in game deadzone you can't turn down. Leave at <code>0%</code> otherwise.</p>
+          <div class="tg-item-top"><strong>Anti-Deadzone</strong><span class="tg-pill">0&ndash;99.9%</span></div>
+          <p>Pushes output outward right away to cancel a built-in game deadzone you can't turn down (<code>0.1%</code> steps on format <code>27</code> / firmware <code>0.27+</code>). Leave at <code>0%</code> otherwise.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>X / Y Sensitivity</strong><span class="tg-pill">0&ndash;200%</span></div>
@@ -381,7 +386,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Response Curve (8-Point / Cubic Bezier)</strong><span class="tg-pill">Curve</span></div>
-          <p><b>Linear</b> (1:1) is best when the game handles its own curve. Presets: <b>Quick, Precise, Steady, Digital, Dynamic</b>. <b>Cubic Bezier</b> lets you drag Start and End handles. In 0.3, Legend curves send when you click <strong>Apply Settings</strong>.</p>
+          <p><b>Linear</b> (1:1) is best when the game handles its own curve. Presets: <b>Quick, Precise, Steady, Digital, Dynamic</b>. <b>Cubic Bezier</b> lets you drag Start and End handles. Classic <code>0.26+</code> unlocks Point 8; Legend pins Point 8 at <code>100% &rarr; 100%</code>. Legend curves send when you click <strong>Apply Settings</strong>.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>CE40U Triggers (Start / End Deadzone)</strong><span class="tg-pill">LT / RT</span></div>
@@ -389,11 +394,11 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Onboard 10-Point Response Curves<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Curve</span></div>
-          <p>Switch between 8-point and 10-point curves on <code>0.4</code> firmware. Includes live resampling, preset scaling, and <strong>Reset Even Inputs</strong> (10% steps).</p>
+          <p>Requires <strong>Center T2</strong> firmware. Uses <code>0.1%</code> steps, compact 112-bit storage, and pins Point 10 at <code>100% &rarr; 100%</code>. Includes live 8/10-point resampling and <strong>Reset Even Inputs</strong> (10% steps).</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Legend Trigger Deadzone &amp; Trigger T1<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">LT / RT</span></div>
-          <p>On <code>Trigger T1</code> firmware, adds <strong>Long / Short Travel</strong> toggles and <code>0&ndash;100%</code> Start / Full-Output endpoints (auto-saved on release when unlocked; older firmware resets to <code>4% / 0%</code> with explicit <strong>Apply &amp; Verify</strong>).</p>
+          <p>On <code>Trigger T1</code> (<code>L30</code> with T1 support), adds <strong>Long / Short Travel</strong> and <code>0&ndash;100%</code> Start / Full-Output endpoints that auto-save on release when unlocked. Calibration enforces <code>|start &minus; end| &ge; 240</code> (<code>0..4095</code>) and saves to the active boot profile slot. Older <code>0.3</code> resets to <code>4% / 0%</code> with explicit <strong>Apply &amp; Verify</strong>.</p>
         </div>
       </section>
 
@@ -405,12 +410,12 @@ const DRAWER_HTML = `
           <p>Quick daily calibration flow. Rotate both sticks smoothly for 3 full circles along the rim with the faceplate snapped on. On Legend <code>L95</code> / <code>L30</code>, editing curves or boundaries on one stick keeps calibrated rim correction intact on the other, and profile mismatches link straight here via <strong>Go to Factory Calibration</strong>.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Advanced Calibration (4-Step)<span class="tg-new-tag">0.3 Rebuild</span></strong><span class="tg-pill">CE40U / UL L30</span></div>
-          <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3</code> (<code>0xf0..0xff</code> marker). Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle all 4 calibration switches, inspect raw values, and verify the saved shape on readback. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Older factory-only UL builds show a prompt to reinstall the latest <code>0.3</code> build.</p>
+          <div class="tg-item-top"><strong>Advanced Calibration (4-Step)<span class="tg-new-tag">0.3 / 0.4</span></strong><span class="tg-pill">CE40U / UL L30</span></div>
+          <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3 / 0.4</code> (<code>0xf0..0xff</code> marker). Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle active calibration switches, inspect raw values, and verify the saved shape on readback. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Older factory-only UL builds show a prompt to reinstall.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Custom Center<span class="tg-new-tag">0.4 New</span></strong><span class="tg-pill">T2 &plusmn;50%</span></div>
-          <p>Interactive resting-center editor (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>) with 512-frame Auto-Zero, zoomed plot, integrated 32-direction Outer-Ring Test, and read-only AC04 binary frame inspection. Leaves factory calibration untouched.</p>
+          <p>Interactive resting-center editor (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2</strong>) with 512-frame Auto-Zero, zoomed plot, integrated 32-direction Outer-Ring Test, and read-only <code>AC04</code> 29-byte frame inspection (<code>counts &times; 8</code>). Leaves factory calibration untouched; moving an axis clears custom rim/soft values for moved axes.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">32 Directions</span></div>
@@ -418,7 +423,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Read Factory Center &amp; Connection Repair<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Diagnostics</span></div>
-          <p>Read-only viewer for legacy Classic <code>0x15</code> 4-axis calibration counts, plus a WebHID reconnect helper button (no executable download on this static mirror).</p>
+          <p>Read-only viewer for legacy Classic <code>0x15</code> 4-axis calibration counts, plus a WebHID reconnect helper button (clears stale permission for <code>413D:2104 / CE05</code> only; no executable download on this static mirror).</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Calibration Switches</strong><span class="tg-pill">Faceplate On</span></div>
@@ -537,8 +542,8 @@ const DRAWER_HTML = `
           <p>Stores an HTTPS URL on the controller for the Windows launcher app (API is disabled on this static mirror). Shortcut options: Off, Back+Start, Back, Start, LS+RS (hold 0.8 s), XInput Slot 1&ndash;4.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">0.3 Ready</span></strong><span class="tg-pill">GS1- Compact</span></div>
-          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data, now supporting firmware up to <code>0.3</code> (and skipping default M3/M4 triangle slots automatically). Pick which tabs to include: Left and Right Stick are checked by default; <b>Response Curves</b>, <b>Triggers</b>, <b>Turbo (U2)</b>, and <b>Button Mapping &amp; Macros</b> are unchecked by default. Codes from newer schemas, newer firmware, or unknown tags are blocked. Pick live-only or replace Profile 1&ndash;4.</p>
+          <div class="tg-item-top"><strong>Share Codes<span class="tg-new-tag">0.4 Ready</span></strong><span class="tg-pill">GS1- Compact</span></div>
+          <p>Exports and imports profiles as a short checksummed <code>GS1-…</code> code (or <code>.txt</code>) with zero calibration data, supporting firmware up to <code>0.4</code> (release code <code>40</code>), <strong>G / H</strong> grades, and Classic <code>0.4</code> <strong>Axis Flip</strong> (skipping default M3/M4 triangle slots automatically). Onboard 10-point curves resample to 8 points on export so older <code>0.3</code> controllers can still import them, and legacy Trigger import/export skips <code>Trigger T1</code> safely with a notice. Left and Right Stick are checked by default; <b>Response Curves</b>, <b>Triggers</b>, <b>Turbo (U2)</b>, and <b>Button Mapping &amp; Macros</b> are unchecked by default. Codes from newer schemas, newer firmware, or unknown tags are blocked.</p>
         </div>
       </section>
     </section>
@@ -553,15 +558,17 @@ const DRAWER_HTML = `
             <li><strong>Sampling &amp; Polling:</strong> Use at least <code>64 kHz</code> sampling (<code>13.5 MHz</code> ADC) and <code>2000 Hz</code> USB polling. At <code>8 kHz</code>, a 16&ndash;32 scan window takes <code>2&ndash;4 ms</code>. At <code>64&ndash;128 kHz</code> it's only <code>0.125&ndash;0.50 ms</code>. Only bump to <code>128 kHz</code> / <code>4000&ndash;8000 Hz</code> if resting noise stays low and your PC doesn't drop USB packets.</li>
           </ul>
           <div class="tg-callout">
-            <strong>Quick Preset Heads-Up:</strong> Main <code>A&ndash;F</code> buttons overwrite Grade, Smoothing Window, Flick Bypass, Radial, and Angular together. <strong>F: Snappy</strong> still sets Medium (<code>250 &micro;s</code>) Radial &amp; Angular; <strong>D: Tracking</strong> is the only A&ndash;F button with both polar filters off. For raw unfiltered output, set Expert Mode to <code>Grade F</code>, <code>Window 1</code>, <code>Radial Off</code>, <code>Angular Off</code>.
+            <strong>Quick Preset Heads-Up:</strong> Main <code>A&ndash;H</code> buttons overwrite Grade, Smoothing Window, Flick Bypass, Radial, and Angular together. <strong>F: Snappy</strong> still sets Medium (<code>250 &micro;s</code>) Radial &amp; Angular; <strong>D: Tracking</strong> (and beta <strong>G / H</strong>) leave both polar filters off. For raw unfiltered output, set Expert Mode to <code>Grade F</code>, <code>Window 1</code>, <code>Bypass 0</code>, <code>Radial Off</code>, <code>Angular Off</code>.
           </div>
           <div class="tg-mech">
             <h3>Filter Mechanics Reference</h3>
             <dl>
               <dt>Step (Output Hysteresis)</dt>
               <dd><code>&le; 1</code> is off (raw counts out of <code>32,767</code>; skips center crossings and full rim).</dd>
+              <dt>Grades G / H &amp; Precision (0.4)</dt>
+              <dd><code>G</code> (Fluid) and <code>H</code> (Calm) use zero base hysteresis like <code>F</code> on release builds. With Precision sampling ON (Right / Shift only), <code>G</code> feels slightly lighter and faster-responding than <code>H</code>; Left Stick always uses Standard sampling.</dd>
               <dt>Radial &amp; Angular Stability</dt>
-              <dd>Time constants <code>125 / 250 / 500 &micro;s</code> (Light / Medium / Strong). Skips below <code>2%</code> throw and past a <code>0.59%</code> single-tick jump.</dd>
+              <dd>Time constants <code>125 / 250 / 500 &micro;s</code> (Light / Medium / Strong). Activates above <code>2%</code> throw for small <code>&le;0.59%</code> per-tick changes.</dd>
               <dt>Anti-Snapback</dt>
               <dd>Arms past <code>70%</code> deflection (perpendicular <code>&le; 40%</code>), triggers within <code>24 ms</code> of release (<strong>Light:</strong> <code>10 ms</code> from <code>50%</code> gain; <strong>Adaptive:</strong> <code>12 ms</code> dynamic; <strong>Strong:</strong> <code>20 ms</code> from <code>0%</code> gain), and cancels past <code>65%</code> opposite push.</dd>
               <dt>Window Duration Math</dt>

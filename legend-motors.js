@@ -122,12 +122,15 @@ export function mountMotors(root,edit,pulse) {
       if(!ready) {update(null,null); return;}
       const slot=s?.activeSlot || s?.profiles?.boot || 1;
       const failed=s?.profileSaveFailed;
-      const paused=blocked || !s?.device.live;
+      const paused=blocked || !s?.device?.live;
+      const dirty=channels.some(({key})=>(draft[key] ?? active.config[key])!==active.config[key]);
       sync.classList.toggle('motor-error',!!failed);
       sync.textContent=s?.feelPending || s?.write?'Applying…':
         s?.profileSaving || s?.profileSaveQueued?'Saving to Profile '+slot+'…':
         s?.protectedSlot===slot?'Auto-save paused — verify boot profile first':
-        failed?'Save unconfirmed — reload profile':s?.unsavedProfile?'Applied (not yet saved)':
+        failed?'Save unconfirmed — reload profile':
+        dirty?'Pending — click Apply Settings in Stick Feel':
+        s?.unsavedProfile?'Applied (not yet saved)':
         'Profile '+slot+' · Synced';
       for (const {range,out,key} of channels) {
         const value=draft[key] ?? active.config[key];

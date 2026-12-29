@@ -153,6 +153,12 @@
   line-height: 1.48;
 }
 
-#legendStockKeys[hidden] + .ht-btn {
+.ht-btn[hidden],
+#legendStockKeys[hidden] + .ht-btn,
+#cmReadFactory[hidden] + .ht-btn,
+#repairConnection[hidden] + .ht-btn,
+[data-page][hidden] + .ht-btn,
+[data-convert-knots][hidden] + .ht-btn,
+[data-reset-inputs][hidden] + .ht-btn {
   display: none;
 }

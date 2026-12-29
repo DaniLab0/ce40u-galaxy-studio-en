@@ -1,11 +1,11 @@
-import { defaultFeel, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=23';
+import { defaultFeel, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=26';
 import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=20';
 import { decodeTrace06 } from './lab-trace.js';
 import { sourceFrame } from './legend-extension.js?v=20';
 import { legendBridgeFamily } from './u2-codec.js?v=20';
 import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=20';
 import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=20';
-import { mountMotors } from './legend-motors.js?v=20';
+import { mountMotors } from './legend-motors.js?v=26';
 import { mountLab07 } from './u2-lab-ui.js?v=20';
 import { factoryBusy } from './calibration-ui.js';
 import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=20';
@@ -362,7 +362,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, openFactoryCalibration,
     el('tuneDraft').classList.toggle('tune-invalid',!valid);
     el('tuneDetails').hidden=!active;
     for (const side of editSides) syncSliders[side]();
-    motors?.sync({supported:!!active?.supportsMotors,enabled:!!device?.live&&!readOnly&&!blockEditor&&!measuring,status:active?.motorStatus,left:draft.motorLeft??100,right:draft.motorRight??100,activeLeft:active?.config.motorLeft??100,activeRight:active?.config.motorRight??100,token:session});
+    motors?.sync(active, draft, session, readOnly || blockEditor || measuring);
     syncProfiles(session?.profiles,nextLock||readOnly,changed,legend?session.shape:null,!!device?.live,
       false,fastSampling,active?.persistentAxisFlip,state===8,session?.protectedSlot||0);
     lab.sync(session?.shape,active,busy||measuring||readOnly,changed,state===undefined?null:{web:true,state,coverage},

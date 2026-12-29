@@ -64,7 +64,7 @@ export function syncGrades(el, side, grade, experimental, disabled) {
     b.disabled = b.hidden || disabled;
     b.setAttribute('aria-pressed', String(!b.hidden && b.dataset.grade === grade));
   }
-  el(side + 'GradeHint').lastElementChild.textContent = experimental ? 'G / H Experimental' : 'F Smoothest';
+  el(side + 'GradeHint').lastElementChild.textContent = experimental ? 'G / H Experimental' : 'F Off (0)';
 }
 
 // Keep unmodified reports for readback verification. Translate old settings
@@ -207,7 +207,7 @@ export function expertControls(side, name, {sampleAlgorithm = false} = {}) {
         `<button data-u2side="${side}" data-grade="${grade}" aria-pressed="false"${extraGrades.includes(grade) ? ' hidden' : ''}>${grade}</button>`
       ).join('')}
     </div>
-    <div class="tune-scale" id="${side}GradeHint"><span>A Firmest</span><span>F Smoothest</span></div>
+    <div class="tune-scale" id="${side}GradeHint"><span>A Firmest</span><span>F Off (0)</span></div>
     ${side === 'right' || sampleAlgorithm ? `<div class="sample-algorithm" id="${sampleId}SampleControls" hidden>
       <div class="tune-row"><strong>Sampling Algorithm</strong><span id="${sampleId}SampleActual"></span></div>
       <div class="tune-choices" role="group" aria-label="${name} Sampling Algorithm">
