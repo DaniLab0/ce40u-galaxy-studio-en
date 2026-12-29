@@ -376,6 +376,14 @@ const SECTION_TIPS = [
     }
   },
   {
+    selector: '#filterControls .tune-row',
+    tip: {
+      title: 'Low-Latency Mode 2.0 (Standard / Low-Latency)',
+      body: 'Replaces the old Low-Latency Mode toggle on newer 0.4 / filterTest firmware (F6 v15 Legend / v16 Classic / v17–v18 Shift). Standard keeps the original filter order; Low-Latency switches to grouped batch-filter order (batchFilter) so stick updates clear faster. Unlike 1.0, it uses its own flag and is not locked to 8000 Hz USB polling. Technical: sets SET byte 33 bit 6 (0x40) vs 0x10 for legacy Low-Latency Mode 1.0; exact DSP timing inside the firmware .bin is closed-source.',
+      tip: 'Toggle between Standard and Low-Latency to compare feel — leave on Standard if you want classic 0.3 behavior.'
+    }
+  },
+  {
     selector: '#tuneRates > summary',
     tip: {
       title: 'Sampling & Polling Rates',
@@ -655,7 +663,7 @@ function attachToHost(host, tip, targetSelect, key) {
     host.after(badge);
     return;
   }
-  const inlineTitle = host.matches('.grade-title, .sample-algorithm .tune-row') ? host.querySelector(':scope > strong')
+  const inlineTitle = host.matches('.grade-title, .sample-algorithm .tune-row, #filterControls .tune-row') ? host.querySelector(':scope > strong, :scope > h3')
     : host.matches('#tuneRates > summary') ? host.querySelector('#tuneRateTitle')
     : null;
   if (inlineTitle) {
