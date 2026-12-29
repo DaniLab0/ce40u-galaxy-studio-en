@@ -246,7 +246,7 @@ const TIP_BY_ID = {
   shiftEnabled: {
     title: 'Shift Layer',
     body: 'Enables a second Right Stick feel preset while you hold your chosen trigger or bumper, returning to Base Feel when you release. Handy for steadier aiming while holding ADS.',
-    tech: 'Radial/Angular, Step, and Anti-Snapback are omitted here; Shift Right Stick supports Precision sampling and G / H presets. 4-slot persistent saving is Legend 0.4 only in the web driver.'
+    tech: 'Radial/Angular, Step, and Anti-Snapback are omitted here; Shift Right Stick supports Precision sampling and G / H presets. 4-slot persistent saving is Legend 0.4 only.'
   },
   shiftTrigger: {
     title: 'Shift Hold Trigger',
@@ -279,7 +279,7 @@ const TIP_BY_ID = {
   },
   cmReadFactory: {
     title: 'Read Factory Center',
-    body: 'Read-only check that displays the 4-axis low, center, and high 16-bit counts stored by factory firmware (protocol 0x15). Does not change any values.'
+    body: 'Read-only check that displays the 4-axis low, center, and high 16-bit counts stored by factory firmware. Does not change any values.'
   }
 };
 
@@ -366,7 +366,7 @@ const SECTION_TIPS = [
     tip: {
       title: 'Advanced Calibration (4-Step)',
       body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for active calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
-      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 (0xf0..0xff F7 marker). Use Factory Calibration for quick daily setup.',
+      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4. Use Factory Calibration for quick daily setup.',
       tech: 'Legacy return damping was removed in 0.4 and clears cleanly on save.'
     }
   },
@@ -375,8 +375,8 @@ const SECTION_TIPS = [
     tip: {
       title: 'Custom Center (T2)',
       body: 'Shifts each stick’s resting center without modifying factory calibration, with 512-frame Auto-Zero, live zoomed plot, and an embedded 32-direction Outer-Ring Test.',
-      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 firmware. Moving an axis clears custom rim/soft values for that axis.',
-      tech: 'Local AC04 loader parses read-only 29-byte frames (0x55 0xAC 0x04, values stored as counts × 8).'
+      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 firmware. Moving an axis clears custom rim/return-damping values for that axis.',
+      tech: 'Local AC04 loader opens saved read-only center-offset files.'
     }
   },
   {
@@ -393,7 +393,7 @@ const SECTION_TIPS = [
     tip: {
       title: 'Connection Repair',
       body: 'Clears stale WebHID permission for this controller and opens the browser picker again — helpful if Windows or Chrome gets stuck refusing to reconnect.',
-      tip: 'Only forgets Classic / Legend Galaxy IDs (413D:2104 / CE05), leaving unrelated gamepads untouched. Static mirror omits the upstream .exe tool download.'
+      tip: 'Only forgets saved browser permission for Galaxy controllers, leaving unrelated gamepads untouched. Tool downloads remain disabled on this static mirror.'
     }
   },
   {
@@ -402,7 +402,7 @@ const SECTION_TIPS = [
       title: '8-Point / 10-Point Curve Switch',
       body: 'Switches between 8-point and onboard 10-point response curve editing, resampling your current curve live.',
       tip: '10-point curves require Center T2 (0.4) firmware. Share Codes auto-resample 10 → 8 points on export so older 0.3 controllers can still import them.',
-      tech: '10-point curves use 0.1% steps, compact 112-bit storage, and pin point 10 at 100% → 100%. (On 8-point curves, Classic 0.26+ unlocks point 8 while Legend pins it at 100%.)'
+      tech: '10-point curves use 0.1% steps, compact onboard storage, and pin point 10 at 100% → 100%. (On 8-point curves, Classic 0.26+ unlocks point 8 while Legend pins it at 100%.)'
     }
   },
   {
@@ -432,7 +432,7 @@ const SECTION_TIPS = [
         'H (Calm · Beta)': 'Zero base hysteresis like F. With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
       },
       tip: 'Start on E or F for fine aiming. On Left Stick, G and H behave the same as F (only the preset’s Window/Bypass/Polar values apply).',
-      tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+); G and H use 0 counts like F on release builds. Legend 0.3 loads saved G/H profiles as F.'
+      tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+). With Precision sampling ON, G feels slightly lighter and faster than H; older 0.3 builds load saved G/H profiles as F.'
     }
   },
   {
@@ -570,19 +570,19 @@ const RESPONSE_FIELD_TIPS = {
     title: 'Inner Deadzone',
     body: 'Ignores small movement near center to hide stick drift (0–99.9%). Higher stops more drift but adds a wider “dead” spot before your aim moves.',
     tip: 'Leave at 0% if your game already has a deadzone slider so they don’t stack.',
-    tech: '0.1% steps supported on profile format 27 (firmware 0.27+); Inner + Outer must stay under 100%.'
+    tech: '0.1% steps supported on firmware 0.27+; Inner + Outer must stay under 100%.'
   },
   '1': {
     title: 'Outer Deadzone',
     body: 'Makes the stick hit 100% output before touching the physical shell edge (0–99.9%). Handy if a worn stick falls short or you want faster full-tilt turns.',
     tip: 'Leave at 0% unless you want a shorter stick throw.',
-    tech: '0.1% steps supported on profile format 27 (firmware 0.27+); Inner + Outer must stay under 100%.'
+    tech: '0.1% steps supported on firmware 0.27+; Inner + Outer must stay under 100%.'
   },
   '2': {
     title: 'Anti-Deadzone',
     body: 'Skips straight past a small center zone to cancel a built-in deadzone a game won’t let you lower (0–99.9%). Can cause drift if the game has no deadzone of its own.',
     tip: 'Leave at 0% unless a game forces a large deadzone.',
-    tech: '0.1% steps supported on profile format 27 (firmware 0.27+).'
+    tech: '0.1% steps supported on firmware 0.27+.'
   },
   '3': {
     title: 'X Sensitivity',
