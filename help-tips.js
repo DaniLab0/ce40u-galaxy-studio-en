@@ -246,7 +246,7 @@ const TIP_BY_ID = {
   shiftEnabled: {
     title: 'Shift Layer',
     body: 'Enables a second Right Stick feel preset while you hold your chosen trigger or bumper, returning to Base Feel when you release. Handy for steadier aiming while holding ADS.',
-    tech: 'Radial/Angular, Step, and Anti-Snapback are omitted here; Shift Right Stick supports Precision sampling and G / H presets. 4-slot persistent saving is Legend 0.4 only.'
+    tech: 'Radial/Angular, Step, and Anti-Snapback are omitted here; Shift Right Stick supports Precision sampling and G / H presets. 4-slot persistent saving is Legend 0.4+ / 0.41.'
   },
   shiftTrigger: {
     title: 'Shift Hold Trigger',
@@ -367,7 +367,7 @@ const SECTION_TIPS = [
       title: 'Advanced Calibration (4-Step)',
       body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for active calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
       tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 / 0.41. On 0.41, center range expands to ±15% per axis and samples independently of Custom Center.',
-      tech: 'Clearing Custom Center restores the saved Advanced Center backup instead of dropping to zero. Legacy return damping clears cleanly on save.'
+      tech: 'Clearing Advanced Center keeps Custom Center intact; toggling Advanced Center Offset resets outer rim defaults. Legacy return damping clears cleanly on save.'
     }
   },
   {
@@ -376,7 +376,7 @@ const SECTION_TIPS = [
       title: 'Custom Center (T2 / 0.41)',
       body: 'Shifts each stick’s resting center without modifying factory calibration, with 512-frame Auto-Zero, live zoomed plot, and an embedded 32-direction Outer-Ring Test.',
       tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 / 0.41 firmware. On 0.41, Custom Center takes priority over Advanced Center; clearing it restores the Advanced Center backup.',
-      tech: 'Both layers save per profile across power cycles. Local AC04 loader opens saved read-only center-offset files.'
+      tech: 'Editing Custom Center resets that stick’s custom outer rim to default. Clear and save both center layers on each slot before rolling back firmware. Local AC04 loader views saved 29-byte factory calibration readback files (low, factory center, and high counts).'
     }
   },
   {
@@ -386,6 +386,39 @@ const SECTION_TIPS = [
       body: 'Sets Left and Right motor intensity separately (0–100%), with Mute Both, Restore Default, and ~0.25 s test pulses. Live game rumble requires Xbox (XInput) mode.',
       tip: 'Read-Only Lock blocks edits and test pulses. Test buttons disable if factory U1 settings mute that motor.',
       tech: 'Stores motor strength as 0–100% attenuation. Diagnostics read back U1 mute status, L/R driver pin state, PA3 power level, and timer activity (2 s stale check).'
+    }
+  },
+  {
+    selector: '#legendLights h2',
+    tip: {
+      title: 'Legend Lighting (3 Zones)',
+      body: 'Controls power, effect, brightness, and RGB color for HOME, Left, and Right lighting zones (or all 3 together via Sync All 3 Zones). Slider edits apply live after a short ~130 ms pause when unlocked.',
+      tip: 'Setting brightness to 0% turns the zone off and keeps it at 0% until a later edit (power, effect, or color) restores default 85% brightness.',
+      tech: 'Pure black emits no light on Solid/Breathing; re-enabling without picking a color resets black to white. Read-Only Lock blocks every write.'
+    }
+  },
+  {
+    selector: '#u2Profiles [data-native-link]',
+    tip: {
+      title: 'Onboard Slot Linking (Legend 0.41)',
+      body: 'Keeps Galaxy profiles aligned with the matching onboard controller slot for lighting, button mappings, macros, and turbo.',
+      tip: 'If a slot falls out of sync after switching externally, use Sync Onboard Slot before editing lighting or buttons. Empty slots copy Galaxy settings only and keep existing onboard content.'
+    }
+  },
+  {
+    selector: '[data-page="tuneCalibration"], #labFactoryPanel h3',
+    tip: {
+      title: 'Factory Calibration (3 Full Circles)',
+      body: 'Quick daily calibration with the faceplate snapped on. Release both sticks, start, spin 3 full circles smoothly along the outer rim, release, and finish.',
+      tip: 'On 0.41 firmware, completing Factory Calibration resets Custom Center, Advanced Center, and measured outer rim values across all four onboard profiles.'
+    }
+  },
+  {
+    selector: '#copyDiagnostic',
+    tip: {
+      title: 'Copy Error Details',
+      body: 'Appears when a save or connection failure includes a diagnostic code (such as PF-, TR-, FW-, or HID-). Copies the summary text for troubleshooting.',
+      tech: 'Timeouts and readback mismatches mean the result could not be confirmed — reconnect to verify the saved profile.'
     }
   },
   {

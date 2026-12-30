@@ -1,4 +1,4 @@
-import {transfer} from './u2-lab07.js?v=29';
+import {transfer} from './u2-lab07.js?v=30';
 import {assertWritable, guardWrite, isReadOnlyLocked} from './safety.js';
 
 const zones=['HOME','Left','Right'];

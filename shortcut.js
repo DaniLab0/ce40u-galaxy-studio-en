@@ -1,6 +1,6 @@
 import {liveSync} from './live-sync.js';
-import {crc16, numberedReport} from './u2-codec.js?v=29';
-import {transfer} from './u2-lab07.js?v=29';
+import {crc16, numberedReport} from './u2-codec.js?v=30';
+import {transfer} from './u2-lab07.js?v=30';
 import {assertWritable} from './safety.js';
 
 const factoryUrl = 'https://hub.zdongaming.com/';

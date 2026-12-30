@@ -1,4 +1,4 @@
-import { numberedReport, LAB10_HZ } from './u2-codec.js?v=29';
+import { numberedReport, LAB10_HZ } from './u2-codec.js?v=30';
 
 export function decodeTrace06(view) {
   const d=numberedReport(view,5);
