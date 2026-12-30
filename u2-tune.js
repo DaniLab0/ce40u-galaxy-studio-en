@@ -1,13 +1,13 @@
-import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=35';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=35';
-import { factoryBusy } from './calibration-ui.js?v=35';
+import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=36';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=36';
+import { factoryBusy } from './calibration-ui.js?v=36';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=35';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=35';
-import { mountLab07 } from './u2-lab-ui.js?v=35';
-import { writeTune } from './u2-auto.js?v=35';
-import { readTriggers } from './u2-triggers.js?v=35';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=35';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=36';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=36';
+import { mountLab07 } from './u2-lab-ui.js?v=36';
+import { writeTune } from './u2-auto.js?v=36';
+import { readTriggers } from './u2-triggers.js?v=36';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=36';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];

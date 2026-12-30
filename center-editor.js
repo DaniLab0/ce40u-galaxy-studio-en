@@ -1,5 +1,5 @@
-import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=35';
-import {isTen, decodeTen} from './u2-curves.js?v=35';
+import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=36';
+import {isTen, decodeTen} from './u2-curves.js?v=36';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];

@@ -1,10 +1,10 @@
 import {decodeTrace06} from './lab-trace.js';
-import {numberedReport} from './u2-codec.js?v=35';
-import {transfer} from './u2-lab07.js?v=35';
-import {decodeExtension,triggerRequest} from './legend-extension.js?v=35';
-import {readProfiles} from './legend-profiles.js?v=35';
+import {numberedReport} from './u2-codec.js?v=36';
+import {transfer} from './u2-lab07.js?v=36';
+import {decodeExtension,triggerRequest} from './legend-extension.js?v=36';
+import {readProfiles} from './legend-profiles.js?v=36';
 import {assertWritable} from './safety.js';
-import {diagnostic} from './legend-save-diagnostics.js?v=35';
+import {diagnostic} from './legend-save-diagnostics.js?v=36';
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const sides=[0,1];

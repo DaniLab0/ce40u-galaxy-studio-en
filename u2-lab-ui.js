@@ -1,11 +1,11 @@
-import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=35';
-import {mountFactory, factoryBusy} from './calibration-ui.js?v=35';
-import {mountAdvanced} from './advanced-calibration.js?v=35';
-import {mountCustomCenter} from './center-calibration.js?v=35';
+import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=36';
+import {mountFactory, factoryBusy} from './calibration-ui.js?v=36';
+import {mountAdvanced} from './advanced-calibration.js?v=36';
+import {mountCustomCenter} from './center-calibration.js?v=36';
 import {mountLatency} from './u2-latency.js';
-import {mountAuto} from './u2-auto.js?v=35';
-import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=35';
-import {axisSteps} from './u2-analysis.js?v=35';
+import {mountAuto} from './u2-auto.js?v=36';
+import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=36';
+import {axisSteps} from './u2-analysis.js?v=36';
 
 const axes = ['Left X', 'Left Y', 'Right X', 'Right Y'];
 const fmt = n => n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(2) + ' s';

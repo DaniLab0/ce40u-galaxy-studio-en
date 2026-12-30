@@ -1769,6 +1769,13 @@ body[data-ui="light"] #mappingPage .binding-key {
 
 body[data-ui="light"] #mappingPage .binding-key strong {
   color: var(--studio-text) !important;
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-line) !important;
+}
+
+body[data-ui="light"] #mappingPage :is(.binding-top, .extra-tabs) .binding-key strong {
+  background: transparent !important;
+  border: 0 !important;
 }
 
 body[data-ui="light"] #mappingPage .binding-key strong:is([data-code="15"],[data-code="16"],[data-code="17"],[data-code="18"]) {
