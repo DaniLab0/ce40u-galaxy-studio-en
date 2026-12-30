@@ -1,5 +1,5 @@
-import {snapshotT1} from './legend-trigger-t1.js?v=33';
-import {validTriggers, readExtension, applyTriggers} from './legend-extension.js?v=33';
+import {snapshotT1} from './legend-trigger-t1.js?v=34';
+import {validTriggers, readExtension, applyTriggers} from './legend-extension.js?v=34';
 import {guardWrite} from './safety.js';
 
 export function mountTriggers(root, withDevice) {

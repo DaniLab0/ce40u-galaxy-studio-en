@@ -1,24 +1,24 @@
 import { liveSync } from './live-sync.js';
 import { mountOutputPicker, pickKeyboard } from './bindings.js';
-import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=33';
+import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=34';
 import { mountAdvanced } from './advanced-ui.js';
 import { mountPersonal } from './personal-ui.js';
 import { mountButtonTest } from './button-test-ui.js';
-import { mountOuterTest } from './outer-test.js?v=33';
-import { isBoard, mountU2Tune } from './u2-tune.js?v=33';
-import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=33';
-import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=33';
+import { mountOuterTest } from './outer-test.js?v=34';
+import { isBoard, mountU2Tune } from './u2-tune.js?v=34';
+import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=34';
+import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=34';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
-import { mountTriggerCalibration } from './trigger-calibration.js?v=33';
+import { mountTriggerCalibration } from './trigger-calibration.js?v=34';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=33';
-import { mountHelpTips } from './help-tips.js?v=33';
-import { mountShareCodes } from './share-codes-ui.js?v=33';
-import { createShareAdapter } from './share-codes-adapter.js?v=33';
+import { mountTuningGuide } from './tuning-guide.js?v=34';
+import { mountHelpTips } from './help-tips.js?v=34';
+import { mountShareCodes } from './share-codes-ui.js?v=34';
+import { createShareAdapter } from './share-codes-adapter.js?v=34';
 
-import { transfer } from './u2-lab07.js?v=33';
-import { mountConnectionRepair } from './connection-repair.js?v=33';
+import { transfer } from './u2-lab07.js?v=34';
+import { mountConnectionRepair } from './connection-repair.js?v=34';
 
 let updates;
 let legend;
@@ -254,13 +254,13 @@ function availablePage(page) {
   if (page === 'u2Shift') return true;
   if (page === 'tuneAdvanced' && state.tuning < 8) return false;
   if (page === 'tuneCenter' && !(state.kind === 'connected' && state.tuning === 16 && tune.supportsCustomCenter)) return false;
-  if (page === 'outerTest') return state.kind === 'connected';
+  if (page === 'outerTest') return state.kind === 'connected' || offlineTools;
   if (stockMapping) return page === 'legendKeys' || page === 'buttonTest' || page === 'shareCodes';
   if (page === 'triggerCalibration')
     return state.kind === 'connected' && !!state.tuning && !!triggerCalibrationKind();
   if (legendLink) return legendPages.has(page) || sharedPages.has(page);
   if (legendPages.has(page)) return false;
-  if (page === 'lighting') return state.kind === 'connected';
+  if (page === 'lighting') return state.kind === 'connected' || offlineTools;
   if (page === 'trigger' && instantMapping())
     return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision','0.41 Linked'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
   if (['buttonTest', 'shortcut', 'shareCodes'].includes(page)) return true;
@@ -347,6 +347,40 @@ $('offlineShareCodes').onclick = () => {
   state.page = 'shareCodes';
   render();
 };
+window.addEventListener('studio:browse', event => {
+  const target = event.detail?.target;
+  if (!target || state.busy) return;
+  if (target === 'overview') {
+    if (state.kind !== 'connected') {
+      offlineTools = false;
+      render();
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    return;
+  }
+  if (state.kind === 'offline') {
+    offlineTools = true;
+    const defaultPage = {
+      calibration: 'outerTest',
+      sticks: 'stick',
+      performance: 'u2Tune',
+      buttons: 'mapping',
+      lighting: 'lighting',
+      test: 'buttonTest',
+      share: 'shareCodes'
+    }[target] || target;
+    if (defaultPage && document.querySelector(`[data-page="${defaultPage}"]`)) state.page = defaultPage;
+    render();
+    return;
+  }
+  if (target === 'test') {
+    document.querySelector('[data-workbench-page="buttons"]')?.click();
+    document.querySelector('[data-page="buttonTest"]')?.click();
+    return;
+  }
+  document.querySelector(`[data-workbench-page="${target}"]`)?.click();
+});
 
 const connectionHint = $('connectPanel').querySelector('[data-hint]');
 const defaultHint = connectionHint.textContent;
@@ -1085,7 +1119,7 @@ function renderPage() {
     }
   }
   buttonTest.setPage(state.page);
-  outerTest.show(state.kind === 'connected' && state.page === 'outerTest', state.epoch);
+  outerTest.show(state.page === 'outerTest', state.epoch);
   if (showingInput() && buttonFrame === null) {
     buttonFrame = requestAnimationFrame(renderButtonTest);
   } else if (!showingInput() && buttonFrame !== null) {
@@ -1153,7 +1187,7 @@ async function boardModel(device) {
 }
 
 async function openLegend(device, epoch) {
-  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=33');
+  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=34');
   if (epoch !== state.epoch) return;
   legend ??= mountLegend(classicRoot.cloneNode(false), tuneOptions, () => state.page);
   const link = await checkedLink(device);
@@ -1615,7 +1649,7 @@ $('legendStockKeys').addEventListener('click', async () => {
   let openedHere = false;
   try {
     const [{ mountLegend }, { createLegendMappingPort }] = await Promise.all([
-      import('./legend-workspace.js?v=33'), import('./legend-native-protocol.js')
+      import('./legend-workspace.js?v=34'), import('./legend-native-protocol.js')
     ]);
     if (state.epoch !== epoch) return;
     if (raw.opened) throw Error('Close other controller utilities first.');

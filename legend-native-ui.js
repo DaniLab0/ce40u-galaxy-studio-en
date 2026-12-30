@@ -1,6 +1,6 @@
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS, nativeCapabilities, onWireStep, triangleDefault } from './legend-native-protocol.js';
 import { rearShapes } from './legend-rear.js';
-import { LEGEND_DRIVER_VERSION, legendBridgeFamily } from './u2-codec.js?v=33';
+import { LEGEND_DRIVER_VERSION, legendBridgeFamily } from './u2-codec.js?v=34';
 import { guardWrite } from './safety.js';
 
 const image = new URL('./legend-zdu.svg', import.meta.url).href;

@@ -1,4 +1,4 @@
-import {LAB10_HZ, ratesBetween, sameSettings} from './u2-codec.js?v=33';
+import {LAB10_HZ, ratesBetween, sameSettings} from './u2-codec.js?v=34';
 
 // Shift occupies the old F6 USB counter. F5 has its own timestamp, so pair
 // completions with that clock even when the two reads are far apart.

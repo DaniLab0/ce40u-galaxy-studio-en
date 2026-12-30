@@ -1163,32 +1163,584 @@ body:not(.awaiting-pad) #repairConnection {
   filter: brightness(1.07);
 }
 
-/* Drawer positioning works nicely with sidebar */
+/* =====================================================================
+   Inline Link, Offline Preview Pill & Connection Guide Modal
+   ===================================================================== */
+.studio-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  margin-left: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--studio-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.studio-inline-link:hover {
+  text-decoration: underline;
+}
+
+.studio-preview-note {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--studio-active);
+  background: var(--studio-soft-blue-bg);
+  border: 1px solid var(--studio-soft-blue-border);
+  white-space: nowrap;
+}
+
+.studio-preview-note[hidden] {
+  display: none !important;
+}
+
+.studio-guide-dialog {
+  width: min(520px, calc(100vw - 28px));
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-card);
+  color: var(--studio-text);
+  box-shadow: var(--studio-shadow);
+}
+
+.studio-guide-dialog::backdrop {
+  background: var(--studio-overlay);
+  backdrop-filter: blur(5px);
+}
+
+.sg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.sg-head h2 {
+  margin: 0 0 3px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--studio-text);
+}
+
+.sg-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--studio-note);
+}
+
+.sg-close {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--studio-line);
+  background: var(--studio-control);
+  color: var(--studio-note);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sg-close:hover {
+  background: var(--studio-hover);
+  color: var(--studio-text);
+}
+
+.sg-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.sg-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.sg-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13.5px;
+  top: 32px;
+  bottom: -14px;
+  width: 1px;
+  background: color-mix(in srgb, var(--studio-blue) 28%, transparent);
+}
+
+.sg-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--studio-active);
+  background: var(--studio-soft-blue-bg);
+  border: 1px solid var(--studio-soft-blue-border);
+}
+
+.sg-steps strong {
+  color: var(--studio-text);
+  font-size: 0.94rem;
+}
+
+.sg-steps p {
+  margin: 3px 0 0;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--studio-note);
+}
+
+.sg-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sg-devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.sg-devices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--studio-soft-blue-border);
+  background: var(--studio-soft-blue-bg);
+  color: var(--studio-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sg-devices button:hover {
+  border-color: var(--studio-blue);
+  background: var(--studio-selected);
+}
+
+.sg-devices img {
+  width: 44px;
+  height: 38px;
+  object-fit: contain;
+  flex: none;
+}
+
+.sg-devices b {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--studio-text);
+}
+
+.sg-devices small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--studio-blue);
+  font-weight: 600;
+}
+
+.sg-trouble {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.sg-trouble summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--studio-blue);
+}
+
+.sg-trouble p {
+  margin: 8px 0 0;
+  font-size: 0.81rem;
+  line-height: 1.55;
+  color: var(--studio-note);
+}
+
+.sg-trouble strong {
+  color: var(--studio-text);
+}
+
+.sg-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* =====================================================================
+   Unified Theme: Tuning Guide / All Settings / What's New Drawer
+   ===================================================================== */
 .tg-drawer {
+  background: var(--studio-card) !important;
+  border-left-color: var(--studio-line) !important;
+  color: var(--studio-text) !important;
   z-index: 65;
 }
+
 .tg-backdrop {
+  background: var(--studio-overlay) !important;
+  backdrop-filter: blur(3px);
   z-index: 60;
 }
 
-/* Light-mode safety for dark-authored complex Legend / Advanced panels */
+.tg-head {
+  background: var(--studio-rail-bg) !important;
+  border-bottom-color: var(--studio-line) !important;
+}
+
+.tg-head h2,
+.tg-card h3,
+.tg-item-top strong,
+.tg-diff-title,
+.tg-opts li b,
+.tg-mech dt {
+  color: var(--studio-text) !important;
+}
+
+.tg-close {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-line) !important;
+  color: var(--studio-note) !important;
+}
+
+.tg-close:hover {
+  background: var(--studio-hover) !important;
+  color: var(--studio-text) !important;
+}
+
+.tg-filter-bar {
+  background: var(--studio-card) !important;
+  border-bottom-color: var(--studio-line) !important;
+}
+
+.tg-chip {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-note) !important;
+}
+
+.tg-chip.is-active {
+  background: color-mix(in srgb, var(--chip-accent) 16%, var(--studio-card)) !important;
+  border-color: var(--chip-accent) !important;
+  color: var(--studio-text) !important;
+}
+
+.tg-card,
+.tg-universal,
+.tg-sec {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-line) !important;
+}
+
+.tg-universal > summary {
+  background: var(--studio-control) !important;
+  color: var(--studio-text) !important;
+}
+
+.tg-item,
+.tg-diff-card {
+  background: var(--studio-card) !important;
+  border-color: var(--studio-line) !important;
+}
+
+.tg-whatsnew-lead,
+.tg-item p,
+.tg-opts li,
+.tg-copy,
+.tg-table td,
+.tg-universal-body ul,
+.tg-mech dd,
+.tg-note,
+.tg-foot {
+  color: var(--studio-note) !important;
+}
+
+.tg-diff-old {
+  color: var(--studio-subtle) !important;
+}
+
+.tg-diff-new {
+  color: var(--studio-text) !important;
+  background: var(--studio-soft-blue-bg) !important;
+  border-color: var(--studio-soft-blue-border) !important;
+}
+
+.tg-diff-new strong {
+  color: var(--studio-text) !important;
+}
+
+.tg-ver-tag {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-subtle) !important;
+}
+
+.tg-ver-tag-new,
+.tg-badge-new,
+.tg-new-tag {
+  color: var(--studio-active) !important;
+  background: var(--studio-soft-blue-bg) !important;
+  border-color: var(--studio-soft-blue-border) !important;
+}
+
+.tg-badge {
+  color: var(--studio-success) !important;
+  background: color-mix(in srgb, var(--studio-success) 13%, transparent) !important;
+  border-color: color-mix(in srgb, var(--studio-success) 34%, transparent) !important;
+}
+
+.tg-badge-ref {
+  color: var(--studio-violet) !important;
+  background: color-mix(in srgb, var(--studio-violet) 13%, transparent) !important;
+  border-color: color-mix(in srgb, var(--studio-violet) 34%, transparent) !important;
+}
+
+.tg-drawer code {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-blue) !important;
+}
+
+.tg-callout {
+  background: color-mix(in srgb, var(--studio-warning) 12%, var(--studio-card)) !important;
+  border-color: color-mix(in srgb, var(--studio-warning) 35%, transparent) !important;
+  color: var(--studio-warning) !important;
+}
+
+.tg-callout code {
+  color: var(--studio-warning) !important;
+}
+
+.tg-tabs {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-line) !important;
+}
+
+.tg-tabs button {
+  color: var(--studio-subtle) !important;
+}
+
+.tg-tabs button[aria-selected="true"] {
+  background: var(--studio-card) !important;
+  color: var(--studio-blue) !important;
+  box-shadow: inset 0 -2px 0 var(--studio-blue) !important;
+}
+
+.tg-sec-head,
+.tg-opts,
+.tg-subhead,
+.tg-table tr + tr,
+.tg-mech,
+.tg-foot {
+  border-color: var(--studio-line) !important;
+}
+
+.tg-mini td {
+  color: var(--studio-label) !important;
+  border-bottom-color: var(--studio-line) !important;
+}
+
+.tg-tag {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-line) !important;
+  color: var(--studio-subtle) !important;
+}
+
+body[data-ui="light"] .tg-sec-feel { --sec-accent: #107a52; }
+body[data-ui="light"] .tg-sec-dz   { --sec-accent: #1f5ec7; }
+body[data-ui="light"] .tg-sec-cal  { --sec-accent: #b85b18; }
+body[data-ui="light"] .tg-sec-more { --sec-accent: #6940bf; }
+body[data-ui="light"] .tg-sec-bar  { --sec-accent: #9a6510; }
+body[data-ui="light"] .tg-chip-feel { --chip-accent: #107a52; }
+body[data-ui="light"] .tg-chip-dz   { --chip-accent: #1f5ec7; }
+body[data-ui="light"] .tg-chip-cal  { --chip-accent: #b85b18; }
+body[data-ui="light"] .tg-chip-more { --chip-accent: #6940bf; }
+body[data-ui="light"] .tg-chip-bar  { --chip-accent: #9a6510; }
+
+/* =====================================================================
+   Unified Theme: All Modals, Dialogs & Toasts
+   ===================================================================== */
+#externalFirmwareDialog,
+#offlineDownloadDialog,
+#localInstallDialog,
+#cmFactory,
+#supportDialog,
+#restoreConfirm,
+#connectionRepair,
+#keyboardDialog,
+.mapping-dialog {
+  background: var(--studio-card) !important;
+  border: 1px solid var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--studio-shadow) !important;
+}
+
+#externalFirmwareDialog::backdrop,
+#offlineDownloadDialog::backdrop,
+#localInstallDialog::backdrop,
+#cmFactory::backdrop,
+#supportDialog::backdrop,
+#restoreConfirm::backdrop,
+#connectionRepair::backdrop,
+#keyboardDialog::backdrop {
+  background: var(--studio-overlay) !important;
+  backdrop-filter: blur(4px);
+}
+
+#externalFirmwareDialog h2,
+#offlineDownloadDialog h2,
+#localInstallDialog h2,
+#cmFactory h2,
+#supportDialog h2,
+#restoreConfirm h2,
+#connectionRepair h2,
+#keyboardDialog h2,
+.mapping-dialog h2,
+#offlineDownloadDialog .od-label {
+  color: var(--studio-text) !important;
+}
+
+#externalFirmwareDialog p,
+#offlineDownloadDialog p,
+#localInstallDialog p,
+#cmFactory p,
+#restoreConfirm p,
+#connectionRepair p,
+#offlineDownloadDialog .od-list {
+  color: var(--studio-note) !important;
+}
+
+#offlineDownloadDialog .od-note {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-line) !important;
+  color: var(--studio-note) !important;
+}
+
+#offlineDownloadDialog code {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-blue) !important;
+}
+
+.toast {
+  background: var(--studio-card) !important;
+  border: 1px solid var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+  box-shadow: var(--studio-shadow) !important;
+  border-radius: 10px !important;
+}
+
+/* =====================================================================
+   Unified Theme: Dark & Light Workbench Inner Panels
+   ===================================================================== */
+body[data-ui="dark"] .card,
+body[data-ui="dark"] .advanced-card,
+body[data-ui="dark"] #u2Tune,
+body[data-ui="dark"] .device-card,
+body[data-ui="dark"] .apply-card,
+body[data-ui="dark"] .feel-card,
+body[data-ui="dark"] .oversampling-card {
+  border-color: var(--studio-line) !important;
+  color: var(--studio-text);
+}
+
+body[data-ui="dark"] .feel-card,
+body[data-ui="dark"] .oversampling-card {
+  background: var(--studio-field) !important;
+}
+
+body[data-ui="dark"] .number-wrap,
+body[data-ui="dark"] .segmented {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .segmented button.selected,
+body[data-ui="dark"] .segmented button[aria-pressed="true"] {
+  background: var(--studio-selected) !important;
+  color: var(--studio-active) !important;
+}
+
 body[data-ui="light"] #u2Tune,
 body[data-ui="light"] #labAdvanced,
 body[data-ui="light"] #cmEditor,
 body[data-ui="light"] #legendKeys,
 body[data-ui="light"] #legendLights,
-body[data-ui="light"] #u2Profiles {
+body[data-ui="light"] #u2Profiles,
+body[data-ui="light"] #homeLight,
+body[data-ui="light"] #outerTest,
+body[data-ui="light"] #buttonTest,
+body[data-ui="light"] #mappingPage,
+body[data-ui="light"] #personalPresets {
   color: var(--studio-text);
+}
+
+body[data-ui="light"] .feel-card,
+body[data-ui="light"] .oversampling-card,
+body[data-ui="light"] .binding-key,
+body[data-ui="light"] .light-mode,
+body[data-ui="light"] .outer-card,
+body[data-ui="light"] .inline-note {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-line) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="light"] .segmented button.selected,
+body[data-ui="light"] .segmented button[aria-pressed="true"],
+body[data-ui="light"] .rate-options button[aria-pressed="true"] {
+  background: var(--studio-card) !important;
+  color: var(--studio-blue) !important;
+  box-shadow: 0 1px 4px rgba(21, 41, 80, 0.16), 0 0 0 1px var(--studio-line) !important;
 }
 
 body[data-ui="light"] #u2Tune .tune-inputs select,
 body[data-ui="light"] #u2Tune input[type="number"],
 body[data-ui="light"] #u2Profiles input,
 body[data-ui="light"] #u2Profiles select,
-body[data-ui="light"] #legendLights select {
+body[data-ui="light"] #legendLights select,
+body[data-ui="light"] .mapping-dialog select {
   background: var(--studio-field);
   border-color: var(--studio-edge);
   color: var(--studio-text);
+}
+
+body[data-ui="light"] .binding-list button,
+body[data-ui="light"] #mappingPage button:not(.button-accent) {
+  color: var(--studio-text);
+}
+
+/* Keep repair button + tooltip badge cleanly grouped */
+.studio-device-actions .ht-btn {
+  margin-left: -4px;
 }
 
 /* Responsive behavior */
@@ -1215,8 +1767,9 @@ body[data-ui="light"] #legendLights select {
   .studio-collapse-btn {
     display: none;
   }
-  .studio-profiles-bar {
-    display: none;
+  .studio-profiles-bar,
+  .studio-preview-note {
+    display: none !important;
   }
   .studio-quick {
     grid-template-columns: 1fr;
@@ -1224,7 +1777,8 @@ body[data-ui="light"] #legendLights select {
 }
 
 @media (max-width: 720px) {
-  .studio-pair {
+  .studio-pair,
+  .sg-devices {
     grid-template-columns: 1fr;
   }
   .studio-model-switch {

@@ -163,9 +163,15 @@ function mountStudioShell() {
   if (statusBadge) topRight.insertBefore(statusBadge, themeToggle);
   if (lockBtn) topRight.insertBefore(lockBtn, themeToggle);
 
-  // Theme setup
+  // Theme setup & topbar offline preview note
   const lightBtn = topbar.querySelector('#studioThemeLight');
   const darkBtn = topbar.querySelector('#studioThemeDark');
+  const previewNote = document.createElement('span');
+  previewNote.id = 'studioPreviewNote';
+  previewNote.className = 'studio-preview-note';
+  previewNote.textContent = 'Offline preview · connect to save';
+  previewNote.hidden = true;
+  topRight.insertBefore(previewNote, themeToggle);
   applyTheme(getInitialTheme(), lightBtn, darkBtn);
   lightBtn.onclick = () => applyTheme('light', lightBtn, darkBtn);
   darkBtn.onclick = () => applyTheme('dark', lightBtn, darkBtn);
@@ -212,7 +218,7 @@ function mountStudioShell() {
   head.innerHTML = `
     <div>
       <h1>Device Overview</h1>
-      <p id="studioOverviewSub">Switch to <strong>XBOX mode</strong>, connect via USB data cable, and select your controller. Unlock Read-Only Lock before applying changes.</p>
+      <p id="studioOverviewSub">Switch to <strong>XBOX mode</strong>, connect via USB data cable, and select your controller. Unlock Read-Only Lock before applying changes. <button type="button" class="studio-inline-link" id="studioGuideLink" aria-haspopup="dialog" aria-controls="connectionGuideDialog">Connection Guide &#8599;</button></p>
     </div>
     <div class="studio-device-actions">
       <button type="button" class="studio-pill-btn" data-ov-proxy="externalFirmwareButton">${ICONS.fw} Official Updater &#8599;</button>
@@ -223,6 +229,89 @@ function mountStudioShell() {
     btn.onclick = () => document.getElementById(btn.dataset.ovProxy)?.click();
   });
   if (steps) steps.hidden = true;
+
+  // Connection Guide dialog matching CN's concise 3-step + troubleshooting layout
+  const guideDialog = document.createElement('dialog');
+  guideDialog.id = 'connectionGuideDialog';
+  guideDialog.className = 'studio-guide-dialog';
+  guideDialog.setAttribute('aria-labelledby', 'studioGuideTitle');
+  guideDialog.innerHTML = `
+    <div class="sg-head">
+      <div>
+        <h2 id="studioGuideTitle">Connection Guide</h2>
+        <p class="sg-sub">Quick steps to connect, manage profiles, and troubleshoot USB detection.</p>
+      </div>
+      <button type="button" class="sg-close" id="studioGuideClose" aria-label="Close guide">&times;</button>
+    </div>
+    <ol class="sg-steps">
+      <li>
+        <span class="sg-num">1</span>
+        <div>
+          <strong>Connect Controller</strong>
+          <p>Switch to <strong>XBOX mode</strong> and connect directly with a <strong>USB data cable</strong>. Choose your controller below, then select it in the browser popup.</p>
+          <div class="sg-devices">
+            <button type="button" data-sg-connect="CE40U">
+              <img src="ce40u-front.png" alt="">
+              <span><b>CE40U</b><small>Connect &#8594;</small></span>
+            </button>
+            <button type="button" data-sg-connect="ZDU01">
+              <img src="legend-front.png" alt="">
+              <span><b>Ultimate Legend</b><small>Connect &#8594;</small></span>
+            </button>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="sg-num">2</span>
+        <div>
+          <strong>Switch &amp; Save Profiles</strong>
+          <p>Use the <strong>Profile 1&ndash;4</strong> bar at the top (or Stick Feel &rarr; Profiles) to switch slots. Always wait for save confirmation before unplugging. On CE40U, picking an empty slot copies your active settings; on Legend, empty slots label whether they copy stick feel or the full profile.</p>
+        </div>
+      </li>
+      <li>
+        <span class="sg-num">3</span>
+        <div>
+          <div class="sg-row-head">
+            <strong>Check Controller Input</strong>
+            <button type="button" class="studio-inline-link" id="studioGuideInputTest">Input Test &#8594;</button>
+          </div>
+          <p>Move both sticks, press triggers gently, and confirm buttons highlight before playing. You can browse tabs anytime offline without a controller plugged in.</p>
+        </div>
+      </li>
+    </ol>
+    <details class="sg-trouble">
+      <summary>Can&rsquo;t find your controller?</summary>
+      <p>Close any other controller configurator tabs and keep only <strong>one controller</strong> plugged in. Verify it is in <strong>XBOX mode</strong> and try a different data-capable USB cable.</p>
+      <p>If the browser blocked access, click the <strong>site settings icon left of the address bar</strong> and allow HID / USB device access, then reload.</p>
+    </details>
+    <div class="sg-foot">
+      <button type="button" class="button button-outline" id="studioGuideDone">Got it</button>
+    </div>
+  `;
+  document.body.append(guideDialog);
+
+  const openGuide = () => {
+    if (!guideDialog.open) guideDialog.showModal();
+  };
+  head.querySelector('#studioGuideLink').onclick = openGuide;
+  guideDialog.querySelector('#studioGuideClose').onclick = () => guideDialog.close();
+  guideDialog.querySelector('#studioGuideDone').onclick = () => guideDialog.close();
+  guideDialog.addEventListener('click', ev => {
+    if (ev.target === guideDialog) guideDialog.close();
+  });
+  guideDialog.querySelector('#studioGuideInputTest').onclick = () => {
+    guideDialog.close();
+    navigate('test');
+  };
+  guideDialog.querySelectorAll('[data-sg-connect]').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.dataset.sgConnect;
+      setSelectedModel(code);
+      guideDialog.close();
+      const targetBtn = document.getElementById(code === 'ZDU01' ? 'legendConnect' : 'connectButton');
+      if (targetBtn && !targetBtn.disabled) targetBtn.click();
+    };
+  });
 
   const pair = document.createElement('div');
   pair.className = 'studio-pair';
@@ -297,11 +386,11 @@ function mountStudioShell() {
       </span>
       <span class="studio-quick-chev">${ICONS.chev}</span>
     </button>
-    <button type="button" class="studio-quick-card is-green" data-studio-quick="share">
-      <span class="studio-quick-icon">${ICONS.share}</span>
+    <button type="button" class="studio-quick-card is-green" data-studio-quick="test">
+      <span class="studio-quick-icon">${ICONS.test}</span>
       <span class="studio-quick-body">
-        <strong>Share Codes &amp; Backup</strong>
-        <small>GS1- share codes &amp; .json config files</small>
+        <strong>Input Test</strong>
+        <small>Buttons, triggers &amp; stick outer rim</small>
       </span>
       <span class="studio-quick-chev">${ICONS.chev}</span>
     </button>
@@ -346,64 +435,10 @@ function mountStudioShell() {
     });
   }
 
-  function showHintNote(msg) {
-    const toast = document.getElementById('toast');
-    if (toast) {
-      toast.textContent = msg;
-      toast.hidden = false;
-      clearTimeout(showHintNote._t);
-      showHintNote._t = setTimeout(() => { toast.hidden = true; }, 2600);
-    }
-  }
-
   function navigate(target) {
     closeMobile();
-    const awaiting = document.body.classList.contains('awaiting-pad');
-    if (target === 'overview') {
-      if (connectPanel.hidden) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      setActiveNav('overview');
-      return;
-    }
-    if (target === 'test') {
-      if (awaiting && offlineTest && !offlineTest.hidden) {
-        offlineTest.click();
-        setActiveNav('test');
-        return;
-      }
-      if (!awaiting) {
-        document.querySelector('[data-workbench-page="buttons"]')?.click();
-        document.querySelector('[data-page="buttonTest"]')?.click();
-        setActiveNav('test');
-        return;
-      }
-      showHintNote('Connect a controller above to open Input Test.');
-      return;
-    }
-    if (target === 'share' && awaiting && offlineShare) {
-      offlineShare.click();
-      setActiveNav('share');
-      return;
-    }
-    if (awaiting) {
-      const labels = {
-        calibration: 'Calibration',
-        sticks: 'Deadzone & Curves',
-        performance: 'Stick Feel',
-        buttons: 'Buttons',
-        lighting: 'Lighting'
-      };
-      showHintNote(`Connect your ${selectedModel === 'ZDU01' ? 'Ultimate Legend' : 'CE40U'} above to open ${labels[target] || 'this tab'}.`);
-      const targetCard = connectPanel.querySelector(`.pad-card[data-model="${selectedModel}"]`);
-      targetCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-    const tab = document.querySelector(`[data-workbench-page="${target}"]`);
-    if (tab) {
-      tab.click();
-      setActiveNav(target);
-    }
+    window.dispatchEvent(new CustomEvent('studio:browse', { detail: { target } }));
+    syncState();
   }
 
   rail.querySelector('#studioHomeBrand').onclick = () => navigate('overview');
@@ -440,20 +475,26 @@ function mountStudioShell() {
     if (jExp && realExp && jExp.disabled !== realExp.disabled) jExp.disabled = realExp.disabled;
   }
 
-  // Keep nav highlight, repair button location, and JSON backup buttons synced with app.js state
+  // Keep nav highlight, repair button (+ its ? badge), preview note, and JSON backup buttons synced
   let syncing = false;
   const syncState = () => {
     if (syncing) return;
     syncing = true;
     try {
       bindJsonProxies();
-      // Move #repairConnection into overview actions once mounted
+      // Move #repairConnection (and its paired ? tooltip badge) together into overview actions
       const repairBtn = document.getElementById('repairConnection');
       const actions = head.querySelector('.studio-device-actions');
       if (repairBtn && actions && repairBtn.parentElement !== actions) {
+        const next = repairBtn.nextElementSibling;
         actions.append(repairBtn);
+        if (next?.classList.contains('ht-btn')) actions.append(next);
       }
-      // Keep profile slot bar visible only when #u2Profiles exists and is rendered
+      // Show subtle offline preview pill when browsing tabs without a controller
+      const statusText = statusBadge?.querySelector('span')?.textContent || '';
+      const isOfflinePreview = connectPanel.hidden && statusText === 'Disconnected';
+      if (previewNote.hidden === isOfflinePreview) previewNote.hidden = !isOfflinePreview;
+      // Keep profile slot bar synced when #u2Profiles exists
       const profilesBar = topbar.querySelector('#studioProfilesBar');
       const slotButtons = Array.from(document.querySelectorAll('#u2Profiles [data-slot]'));
       if (profilesBar) {
@@ -464,11 +505,16 @@ function mountStudioShell() {
           if (btn.getAttribute('aria-pressed') !== String(pressed)) btn.setAttribute('aria-pressed', String(pressed));
         });
       }
-      // Sync active sidebar button from workbench tabs when connected
+      // Sync active sidebar button (including Input Test)
       if (connectPanel.hidden) {
-        const selectedTab = document.querySelector('.workbench-tabs button.selected, .workbench-tabs button[aria-selected="true"]');
-        const activeKey = selectedTab?.dataset.workbenchPage;
-        if (activeKey) setActiveNav(activeKey);
+        const page = document.body.dataset.studioPage;
+        if (page === 'buttonTest') {
+          setActiveNav('test');
+        } else {
+          const selectedTab = document.querySelector('.workbench-tabs button.selected, .workbench-tabs button.active, .workbench-tabs button[aria-current="page"]');
+          const activeKey = selectedTab?.dataset.workbenchPage;
+          if (activeKey) setActiveNav(activeKey);
+        }
       } else {
         setActiveNav('overview');
       }
@@ -479,7 +525,8 @@ function mountStudioShell() {
 
   syncState();
   const observer = new MutationObserver(() => syncState());
-  observer.observe(main, { attributes: true, subtree: true, attributeFilter: ['hidden', 'disabled', 'class', 'aria-selected'] });
+  observer.observe(main, { attributes: true, subtree: true, attributeFilter: ['hidden', 'disabled', 'class', 'aria-selected', 'aria-current', 'data-studio-page'] });
+  observer.observe(document.body, { attributes: true, attributeFilter: ['data-studio-page', 'class'] });
 }
 
 if (document.readyState === 'loading') {

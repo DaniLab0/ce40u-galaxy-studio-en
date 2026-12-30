@@ -1,5 +1,5 @@
 import {createLegendMappingPort} from './legend-native-protocol.js';
-import {legendBridgeFamily} from './u2-codec.js?v=33';
+import {legendBridgeFamily} from './u2-codec.js?v=34';
 import {mountLegendNativeMapping} from './legend-native-ui.js';
 export {testLayout} from './legend-native-ui.js';
 
