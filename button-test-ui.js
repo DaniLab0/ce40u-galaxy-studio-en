@@ -1,4 +1,4 @@
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=32';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=33';
 
 const BUTTONS = Object.freeze([
   { index: 6, label: 'LT', group: 'Triggers', x: 23.1, y: 2.9, w: 8, h: 5.7, trigger: true },

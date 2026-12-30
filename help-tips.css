@@ -157,6 +157,8 @@
 #legendStockKeys[hidden] + .ht-btn,
 #cmReadFactory[hidden] + .ht-btn,
 #repairConnection[hidden] + .ht-btn,
+#copyDiagnostic[hidden] + .ht-btn,
+#restoreDefaults[hidden] + .ht-btn,
 [data-page][hidden] + .ht-btn,
 [data-convert-knots][hidden] + .ht-btn,
 [data-reset-inputs][hidden] + .ht-btn {

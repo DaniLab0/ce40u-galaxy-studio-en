@@ -1,7 +1,7 @@
 // Analyze only pre-correction coordinates. A second capture must not feed an
 // already corrected position back into the user's center or rim parameters.
-import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=32';
-import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=32';
+import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=33';
+import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=33';
 
 const FULL = 32767;
 const SIDES = ['Left Stick','Right Stick'];

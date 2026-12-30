@@ -1,24 +1,24 @@
 import { liveSync } from './live-sync.js';
 import { mountOutputPicker, pickKeyboard } from './bindings.js';
-import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=32';
+import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=33';
 import { mountAdvanced } from './advanced-ui.js';
 import { mountPersonal } from './personal-ui.js';
 import { mountButtonTest } from './button-test-ui.js';
-import { mountOuterTest } from './outer-test.js?v=32';
-import { isBoard, mountU2Tune } from './u2-tune.js?v=32';
-import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=32';
-import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=32';
+import { mountOuterTest } from './outer-test.js?v=33';
+import { isBoard, mountU2Tune } from './u2-tune.js?v=33';
+import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=33';
+import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=33';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
-import { mountTriggerCalibration } from './trigger-calibration.js?v=32';
+import { mountTriggerCalibration } from './trigger-calibration.js?v=33';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=32';
-import { mountHelpTips } from './help-tips.js?v=32';
-import { mountShareCodes } from './share-codes-ui.js?v=32';
-import { createShareAdapter } from './share-codes-adapter.js?v=32';
+import { mountTuningGuide } from './tuning-guide.js?v=33';
+import { mountHelpTips } from './help-tips.js?v=33';
+import { mountShareCodes } from './share-codes-ui.js?v=33';
+import { createShareAdapter } from './share-codes-adapter.js?v=33';
 
-import { transfer } from './u2-lab07.js?v=32';
-import { mountConnectionRepair } from './connection-repair.js?v=32';
+import { transfer } from './u2-lab07.js?v=33';
+import { mountConnectionRepair } from './connection-repair.js?v=33';
 
 let updates;
 let legend;
@@ -262,13 +262,13 @@ function availablePage(page) {
   if (legendPages.has(page)) return false;
   if (page === 'lighting') return state.kind === 'connected';
   if (page === 'trigger' && instantMapping())
-    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
+    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision','0.41 Linked'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
   if (['buttonTest', 'shortcut', 'shareCodes'].includes(page)) return true;
   if (state.tuning) {
     if (page === 'mapping') return state.tuning >= 16;
     if (page === 'tuneResponse') return state.tuning >= 15;
     if (page === 'tuneTurbo') return tune.supportsTurbo;
-    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision'].includes(tune.firmwareLabel());
+    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision','0.41 Linked'].includes(tune.firmwareLabel());
     if (page === 'tuneAuto') return autoStart && state.tuning >= 9;
     if (page === 'tuneRecord' || page === 'tuneMeasure') return autoStart && state.tuning >= 7;
     return page === 'u2Tune' || (state.tuning >= 7 && tunePages.has(page));
@@ -1153,7 +1153,7 @@ async function boardModel(device) {
 }
 
 async function openLegend(device, epoch) {
-  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=32');
+  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=33');
   if (epoch !== state.epoch) return;
   legend ??= mountLegend(classicRoot.cloneNode(false), tuneOptions, () => state.page);
   const link = await checkedLink(device);
@@ -1615,7 +1615,7 @@ $('legendStockKeys').addEventListener('click', async () => {
   let openedHere = false;
   try {
     const [{ mountLegend }, { createLegendMappingPort }] = await Promise.all([
-      import('./legend-workspace.js?v=32'), import('./legend-native-protocol.js')
+      import('./legend-workspace.js?v=33'), import('./legend-native-protocol.js')
     ]);
     if (state.epoch !== epoch) return;
     if (raw.opened) throw Error('Close other controller utilities first.');
@@ -1821,7 +1821,7 @@ render();
 // Server-only firmware catalog checks (/api/releases, /api/transfer/) are disabled on this local mirror.
 // Firmware flashing and Factory 1.09 recovery link externally to https://ce40u.michong.vip/.
 function isBetaFirmware() {
-  return state.kind === 'connected' && !!state.tuning && tune.centerT2 && !['0.4', '0.41', '0.41 Revision'].includes(tune.displayVersion);
+  return state.kind === 'connected' && !!state.tuning && tune.centerT2 && !['0.4', '0.41', '0.41 Revision', '0.41 Linked'].includes(tune.displayVersion);
 }
 function _getVersionSentinel() {
   if (state.kind !== 'connected') return '';

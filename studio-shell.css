@@ -1124,6 +1124,21 @@ body[data-ui="light"] .error-panel {
   box-shadow: var(--studio-shadow);
 }
 
+body[data-ui="dark"] .error-panel {
+  background: #231820 !important;
+  border-color: #6e3b4a !important;
+  color: #ffd6de !important;
+  box-shadow: var(--studio-shadow);
+}
+
+body[data-ui="dark"] .error-panel .text-button {
+  color: #ff9eae !important;
+}
+
+.share-codes-panel .sc-card:last-child {
+  grid-column: 1 / -1;
+}
+
 /* Harmonized repair button (from CN connection-repair.css) */
 body:not(.awaiting-pad) #repairConnection {
   display: none !important;

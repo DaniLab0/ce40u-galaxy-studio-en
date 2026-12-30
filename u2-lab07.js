@@ -1,7 +1,7 @@
 // Feature offsets include the report ID. Calibration values use signed Q15
 // coordinates; rim radii are unsigned because they can exceed one full axis.
-import {validLayers, sameLayers, unpack041, pack041} from './center041.js?v=32';
-import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=32';
+import {validLayers, sameLayers, unpack041, pack041} from './center041.js?v=33';
+import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=33';
 import {assertWritable} from './safety.js';
 
 export function defaultShape() {
@@ -82,12 +82,13 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
   const moduleCalibration=labVersion===16 && d.getUint8(7)===(compact?0xd1:0xc1);
   const factoryOnly=labVersion===16 && !compact && d.getUint8(7)===0xc2;
   const marker=labVersion===16 && !compact ? d.getUint8(7) : 0;
-  const buildVersion=marker===0xc7 ? '0.41 Revision' : marker===0xc6 ? '0.41' : marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
+  const linkedProfiles=marker===0xc8;
+  const buildVersion=linkedProfiles ? '0.41 Linked' : marker===0xc7 ? '0.41 Revision' : marker===0xc6 ? '0.41' : marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
   if(marker===0xc3 || buildVersion)shape.center50=true;
-  if(marker===0xc6||marker===0xc7)shape=unpack041(shape);
+  if(marker===0xc6||marker===0xc7||linkedProfiles)shape=unpack041(shape);
   if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly && !shape.center50))
     throw new Error('Controller returned an invalid calibration configuration.');
-  return {shape,labVersion,moduleCalibration,factoryOnly,buildVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,factoryOnly,buildVersion,linkedProfiles,multiMacro:marker===0xc7||linkedProfiles,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 export async function writeShape(device,shape,revision,signal,labVersion=7,readBack=readShape) {
   assertWritable();
