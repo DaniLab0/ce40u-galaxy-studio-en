@@ -1009,21 +1009,41 @@ body.studio-has-rail #connectPanel [data-hint] {
    Workbench Subnav & Cards Harmonization (Light & Dark Modes)
    ===================================================================== */
 body.studio-has-rail .workbench-subnav {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--studio-line) !important;
+  gap: 4px;
 }
 
 body.studio-has-rail .workbench-subnav button {
-  border-radius: 9px;
-  border: 1px solid var(--studio-line);
-  background: var(--studio-control);
-  color: var(--studio-note);
+  border: 0 !important;
+  border-radius: 9px 9px 0 0 !important;
+  background: transparent !important;
+  color: var(--studio-note) !important;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 9px 14px 11px !important;
+  box-shadow: none !important;
+  transition: color 0.14s ease, background-color 0.14s ease;
 }
 
+body.studio-has-rail .workbench-subnav button:hover:not(:disabled) {
+  color: var(--studio-text) !important;
+  background: var(--studio-hover) !important;
+}
+
+body.studio-has-rail .workbench-subnav button.active,
 body.studio-has-rail .workbench-subnav button.selected,
-body.studio-has-rail .workbench-subnav button[aria-pressed="true"] {
-  background: var(--studio-selected);
-  border-color: color-mix(in srgb, var(--studio-blue) 45%, transparent);
-  color: var(--studio-active);
+body.studio-has-rail .workbench-subnav button[aria-pressed="true"],
+body.studio-has-rail .workbench-subnav button[aria-current="page"] {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--studio-text) !important;
+  font-weight: 650 !important;
+  box-shadow: inset 0 -2px 0 var(--studio-blue) !important;
+}
+
+body.studio-cal-offline [data-subnav-group="calibration"] {
+  display: none !important;
 }
 
 body.studio-has-rail .card,
@@ -1869,7 +1889,22 @@ body[data-ui="light"] .shortcut-card {
   margin-left: -4px;
 }
 
-/* Prevent topbar overlap when 400px drawer is docked beside the workbench */
+/* Prevent topbar overlap at 1280px and when 400px drawer is docked beside the workbench */
+.app-shell {
+  overflow-x: clip;
+}
+
+.studio-topbar {
+  padding: 0 clamp(14px, 2vw, 32px);
+  overflow-x: clip;
+}
+
+@media (max-width: 1360px) {
+  .studio-preview-note {
+    display: none !important;
+  }
+}
+
 @media (max-width: 1480px) {
   body.guide-open .studio-preview-note,
   body.guide-open .studio-profiles-bar,
@@ -1885,11 +1920,1272 @@ body[data-ui="light"] .shortcut-card {
   }
 }
 
-@media (max-width: 1180px) {
-  .studio-preview-note {
-    display: none !important;
-  }
+/* =====================================================================
+   Unified CN Tokens Across All Tabs (Dark & Light)
+   ===================================================================== */
+body[data-ui="dark"] {
+  --studio-segment: #294a86;
+  --studio-segment-right: #554585;
+  --studio-grid: rgba(255, 255, 255, 0.067);
+  --studio-halo: #324a73;
+  --studio-switch: #48536b;
 }
+
+body[data-ui="light"] {
+  --studio-segment: #285eca;
+  --studio-segment-right: #6d49c7;
+  --studio-grid: rgba(45, 84, 151, 0.14);
+  --studio-halo: #d4e4ff;
+  --studio-switch: #8b9ab3;
+}
+
+body[data-ui="dark"],
+body[data-ui="dark"][data-studio-page="calibration"],
+body[data-ui="dark"] .app-shell,
+body[data-ui="light"],
+body[data-ui="light"][data-studio-page="calibration"],
+body[data-ui="light"] .app-shell {
+  --bg: var(--studio-field);
+  --surface: var(--studio-card);
+  --ink: var(--studio-text);
+  --muted: var(--studio-note);
+  --line: var(--studio-edge);
+  --green: var(--studio-blue);
+  --green-dark: var(--studio-active);
+  --pale: var(--studio-selected);
+  --amber: var(--studio-warning);
+  color: var(--studio-text);
+}
+
+/* Global focus ring, buttons, inputs, sliders & toggles */
+body[data-ui] :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--studio-blue) !important;
+  outline-offset: 2px;
+}
+
+body[data-ui] .app-shell :is(input:not([type]), input:is([type="text"], [type="number"], [type="url"], [type="search"]), select, textarea),
+body[data-ui] dialog :is(input[type="text"], input[type="number"], select, textarea) {
+  background-color: var(--studio-field);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+}
+
+body[data-ui] .app-shell input::placeholder,
+body[data-ui] .app-shell textarea::placeholder {
+  color: var(--studio-subtle);
+}
+
+body[data-ui] .app-shell .button-accent,
+body[data-ui] dialog .button-accent {
+  background: var(--studio-blue) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-field) !important;
+  font-weight: 650;
+  box-shadow: none !important;
+}
+
+body[data-ui="light"] .app-shell .button-accent,
+body[data-ui="light"] dialog .button-accent {
+  color: #ffffff !important;
+}
+
+body[data-ui] .app-shell .button-outline,
+body[data-ui] dialog .button-outline {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui] .app-shell .button-outline:hover:enabled,
+body[data-ui] dialog .button-outline:hover:enabled {
+  border-color: var(--studio-blue) !important;
+}
+
+body[data-ui] .app-shell .button-ghost {
+  color: var(--studio-active);
+}
+
+body[data-ui] .app-shell .button-dark {
+  background: var(--studio-control);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+}
+
+body[data-ui="dark"] .app-shell .eyebrow,
+body[data-ui="dark"] .app-shell .card-heading .section-kicker,
+body[data-ui="dark"] .app-shell .section-kicker {
+  color: var(--studio-blue);
+}
+
+body[data-ui="dark"] .app-shell .page-heading p,
+body[data-ui="dark"] .app-shell .field > p,
+body[data-ui="dark"] .app-shell .save-state,
+body[data-ui="dark"] .app-shell .range-labels,
+body[data-ui="dark"] .app-shell .value-caption,
+body[data-ui="dark"] .app-shell .field-title {
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] .app-shell .pill {
+  border-color: var(--studio-edge);
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] .app-shell .status-badge.connected {
+  color: var(--studio-success);
+}
+
+body[data-ui="dark"] .app-shell input[type="range"] {
+  background: linear-gradient(to right, var(--studio-blue) var(--progress, 0%), var(--studio-track) var(--progress, 0%));
+}
+
+body[data-ui="dark"] .app-shell input[type="range"]::-webkit-slider-thumb {
+  background: var(--studio-blue);
+  border-color: #233854;
+  box-shadow: 0 0 0 1px rgba(137, 186, 255, 0.35);
+}
+
+body[data-ui="dark"] .app-shell input[type="range"]::-moz-range-thumb {
+  background: var(--studio-blue);
+  border-color: #233854;
+  box-shadow: 0 0 0 1px rgba(137, 186, 255, 0.35);
+}
+
+body[data-ui="dark"] .app-shell .number-wrap input {
+  color: var(--studio-active);
+}
+
+body[data-ui="dark"] .app-shell .number-wrap:focus-within {
+  border-color: var(--studio-blue);
+}
+
+body[data-ui] .app-shell .toggle {
+  background: var(--studio-switch);
+}
+
+body[data-ui] .app-shell .toggle-row input:checked + .toggle {
+  background: var(--studio-blue);
+}
+
+body[data-ui] .app-shell .toggle-row input:focus-visible + .toggle {
+  outline: 2px solid var(--studio-blue);
+  outline-offset: 3px;
+}
+
+body[data-ui="dark"] .app-shell .inline-note,
+body[data-ui="dark"] .app-shell .apply-card,
+body[data-ui="dark"] .app-shell .device-card,
+body[data-ui="dark"] .app-shell .performance-summary,
+body[data-ui="dark"] .app-shell .processing-profile-card {
+  background: var(--studio-field);
+  border-color: var(--studio-edge);
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] .app-shell .device-meta h3,
+body[data-ui="dark"] .app-shell .performance-summary strong,
+body[data-ui="dark"] .app-shell .feel-value,
+body[data-ui="dark"] .app-shell .processing-profile-options button strong {
+  color: var(--studio-active);
+}
+
+body[data-ui="dark"] .app-shell .rate-options button {
+  background: var(--studio-control);
+  border-color: var(--studio-edge);
+  color: var(--studio-label);
+}
+
+body[data-ui="dark"] .app-shell .rate-options button.selected {
+  background: var(--studio-selected);
+  border-color: var(--studio-blue);
+  color: var(--studio-text);
+  box-shadow: none;
+}
+
+body[data-ui="dark"] .app-shell .processing-profile-options button.selected {
+  background: var(--studio-selected);
+  border-color: var(--studio-blue);
+}
+
+body[data-ui="dark"] .app-shell .processing-profile-options button span,
+body[data-ui="dark"] .app-shell .profile-firmware-confirm {
+  color: var(--studio-note);
+  border-color: var(--studio-edge);
+}
+
+/* Restore Defaults warning pill harmonized */
+.topbar #restoreDefaults,
+.studio-topbar #restoreDefaults {
+  border-color: color-mix(in srgb, var(--studio-warning) 55%, transparent);
+  color: var(--studio-warning);
+  background: color-mix(in srgb, var(--studio-warning) 14%, var(--studio-card));
+  box-shadow: none;
+}
+
+.topbar #restoreDefaults:hover:not(:disabled),
+.studio-topbar #restoreDefaults:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--studio-warning) 22%, var(--studio-card));
+}
+
+/* Connection Repair harmonized to CN blue */
+#repairConnection strong,
+#connectionRepair a,
+#connectionRepair [data-missing] {
+  color: var(--studio-blue) !important;
+}
+
+/* Firmware Update dialog harmonized */
+body[data-ui] #firmwareUpdate {
+  --bg: var(--studio-field);
+  --surface: var(--studio-card);
+  --line: var(--studio-edge);
+  --ink: var(--studio-text);
+  --muted: var(--studio-note);
+  --green: var(--studio-blue);
+  --green-dark: var(--studio-active);
+  scrollbar-color: #435d85 var(--studio-field);
+}
+
+#firmwareUpdate :is([data-current], [data-model], [data-disclaimer-hint]),
+#firmwareUpdate li::marker,
+#firmwareUpdate [data-disclaimer-body] h3 {
+  color: var(--studio-blue);
+}
+
+#firmwareUpdate [data-disclaimer-body] {
+  background: var(--studio-field);
+  color: var(--studio-text);
+  border-color: var(--studio-edge);
+}
+
+/* =====================================================================
+   Offline Calibration Guide (CN CalibrationPage parity)
+   ===================================================================== */
+.studio-cal-hidden {
+  display: none !important;
+}
+
+.studio-cal-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--studio-line);
+  margin-bottom: 22px;
+}
+
+.studio-cal-tabs button {
+  position: relative;
+  border: 0;
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+  color: var(--studio-note);
+  font-size: 0.94rem;
+  font-weight: 550;
+  padding: 10px 14px 12px;
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.studio-cal-tabs button:hover {
+  color: var(--studio-text);
+  background: var(--studio-hover);
+}
+
+.studio-cal-tabs button[aria-pressed="true"],
+.studio-cal-tabs button.is-active {
+  color: var(--studio-text);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--studio-blue);
+}
+
+.scg-head {
+  margin-bottom: 22px;
+}
+
+.scg-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--studio-text);
+}
+
+.scg-head p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--studio-note);
+}
+
+.scg-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(320px, 1.08fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.scg-list {
+  display: grid;
+  gap: 12px;
+}
+
+.scg-list button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--studio-line);
+  background: var(--studio-panel);
+  color: var(--studio-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.scg-list button:hover {
+  border-color: var(--studio-border);
+}
+
+.scg-list button[aria-pressed="true"] {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--studio-selected) 88%, transparent), var(--studio-card));
+  border-color: color-mix(in srgb, var(--studio-blue) 68%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--studio-blue) 22%, transparent);
+}
+
+.scg-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--studio-note);
+}
+
+.scg-list button[aria-pressed="true"] .scg-icon {
+  color: var(--studio-active);
+}
+
+.scg-icon svg,
+.scg-chev svg {
+  width: 18px;
+  height: 18px;
+}
+
+.scg-text b {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--studio-text);
+  margin-bottom: 3px;
+}
+
+.scg-text small {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--studio-note);
+}
+
+.scg-chev {
+  color: var(--studio-subtle);
+  display: grid;
+  place-items: center;
+}
+
+.scg-list button[aria-pressed="true"] .scg-chev {
+  color: var(--studio-active);
+}
+
+.scg-detail {
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-line);
+  border-radius: 18px;
+  padding: 24px 26px;
+}
+
+.scg-detail h2 {
+  margin: 0 0 16px;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--studio-text);
+}
+
+.scg-note {
+  margin: 0 0 22px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--studio-blue) 10%, var(--studio-field));
+  border: 1px solid color-mix(in srgb, var(--studio-blue) 24%, transparent);
+  color: var(--studio-active);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.scg-steps {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  counter-reset: scg-step;
+  display: grid;
+  gap: 18px;
+}
+
+.scg-steps li {
+  position: relative;
+  padding-left: 38px;
+  counter-increment: scg-step;
+}
+
+.scg-steps li::before {
+  content: counter(scg-step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--studio-selected);
+  border: 1px solid color-mix(in srgb, var(--studio-blue) 36%, transparent);
+  color: var(--studio-active);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.scg-steps li b {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 650;
+  color: var(--studio-text);
+  margin-bottom: 4px;
+}
+
+.scg-steps li p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--studio-note);
+}
+
+.scg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-control);
+  color: var(--studio-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.scg-cta:hover {
+  border-color: var(--studio-blue);
+  background: var(--studio-hover);
+}
+
+/* =====================================================================
+   CN Calibration Modules (#labAdvanced, #cmEditor, #triggerCalibration, #outerTest)
+   ===================================================================== */
+#labAdvanced {
+  --green: var(--studio-blue);
+  --green-dark: var(--studio-active);
+  --pale: var(--studio-selected);
+  --amber: var(--studio-warning);
+  max-width: 1220px;
+  container: calibration / inline-size;
+}
+
+#labAdvanced .cal-steps {
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+#labAdvanced .cal-steps button {
+  gap: 12px;
+  padding: 6px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--studio-note);
+  line-height: 1.5;
+}
+
+#labAdvanced .cal-steps button:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  margin-inline: 8px 0;
+  height: 1px;
+  background: var(--studio-edge);
+}
+
+#labAdvanced .cal-steps button:hover:enabled {
+  background: rgba(137, 186, 255, 0.06) !important;
+}
+
+#labAdvanced .cal-number {
+  width: 32px;
+  height: 32px;
+  background: var(--studio-card);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-note);
+}
+
+#labAdvanced [aria-pressed="true"] .cal-number {
+  background: var(--studio-blue);
+  color: var(--studio-field);
+  box-shadow: 0 0 0 5px rgba(137, 186, 255, 0.12);
+}
+
+#labAdvanced .cal-complete .cal-number {
+  color: var(--studio-success);
+  border-color: rgba(126, 233, 192, 0.34);
+  background: rgba(126, 233, 192, 0.08);
+}
+
+#labAdvanced .cal-complete small {
+  color: var(--studio-success);
+}
+
+#labAdvanced .cal-steps [aria-pressed="true"] small {
+  color: var(--studio-active);
+}
+
+#labAdvanced .cal-guide {
+  grid-template-columns: 1fr min(49%, 480px);
+  text-align: left;
+  gap: 24px;
+  padding: 20px clamp(22px, 3cqi, 40px);
+  background: radial-gradient(ellipse at 85% 40%, rgba(105, 154, 255, 0.14), transparent 60%), var(--studio-field);
+  border: 1px solid var(--studio-edge);
+  border-radius: 16px;
+}
+
+body[data-ui="light"] #labAdvanced .cal-guide {
+  background: var(--studio-field);
+}
+
+#labAction.tune-invalid,
+#labFeedback.tune-invalid {
+  color: var(--studio-warning);
+}
+
+#labFeedback {
+  color: var(--studio-note) !important;
+}
+
+#labCapture progress {
+  appearance: none;
+  border: 0;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#labCapture progress::-webkit-progress-bar {
+  background: var(--studio-track);
+}
+
+#labCapture progress::-webkit-progress-value {
+  background: var(--studio-blue);
+}
+
+#labDirections .cal-stick {
+  border-color: rgba(131, 165, 214, 0.45);
+  background:
+    linear-gradient(rgba(137, 186, 255, 0.22) 0 0) center / 1px 100% no-repeat,
+    linear-gradient(rgba(137, 186, 255, 0.22) 0 0) center / 100% 1px no-repeat,
+    radial-gradient(circle, #1c3150 34%, rgba(137, 186, 255, 0.28), #162640 36%, #101c32 70%);
+  box-shadow: 0 0 0 5px rgba(137, 186, 255, 0.04), 0 0 0 6px rgba(137, 186, 255, 0.14);
+}
+
+#labDirections .cal-stick::after {
+  background: #b4d6ff;
+  box-shadow: 0 0 0 5px rgba(137, 186, 255, 0.2), 0 0 18px rgba(137, 186, 255, 0.55);
+}
+
+#labDirections .pushed {
+  border-color: var(--studio-blue);
+}
+
+#labDirections [data-level="1"] {
+  color: var(--studio-active);
+  background: var(--studio-selected);
+  border-color: var(--studio-blue);
+}
+
+#labDirections [data-level="2"] {
+  color: var(--studio-success);
+  background: rgba(126, 233, 192, 0.08);
+}
+
+#labAdvanced .cal-options input {
+  appearance: none;
+  flex: none;
+  order: 1;
+  width: 38px;
+  height: 22px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--studio-switch);
+}
+
+#labAdvanced .cal-options input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+#labAdvanced .cal-options input:checked {
+  background: var(--studio-blue);
+}
+
+#labAdvanced .cal-options input:checked::before {
+  transform: translate(16px);
+  background: var(--studio-field);
+}
+
+#labAdvanced .cal-values {
+  border-block: 1px solid var(--studio-edge);
+  margin: 0;
+  padding: 14px 0;
+}
+
+#labAdvanced .cal-values summary,
+#labChanges {
+  color: var(--studio-active);
+}
+
+#labAdvanced .cal-footer {
+  border: 0;
+  padding-top: 18px;
+}
+
+#labReset {
+  color: var(--studio-note);
+  background: transparent;
+  border-color: transparent;
+}
+
+#u2Lab07 .lab-key [aria-pressed="true"] {
+  background: var(--studio-selected);
+  border-color: var(--studio-blue);
+  color: var(--studio-active);
+}
+
+.lab-key i + i,
+#labRunning progress::-webkit-progress-value,
+#autoProgress::-webkit-progress-value {
+  background: var(--studio-blue);
+}
+
+#labPlot .lab-post {
+  stroke: var(--studio-blue);
+}
+
+#autoStage,
+.latency-head div:first-child {
+  color: var(--studio-active);
+}
+
+.latency-head div:first-child {
+  background: var(--studio-selected);
+}
+
+/* Legacy calibration card fallback */
+body[data-ui="dark"] .calibration-card,
+body[data-ui="dark"] .calibration-axis {
+  background: var(--studio-field);
+  border-color: var(--studio-edge);
+  color: var(--studio-text);
+}
+
+body[data-ui="dark"] .calibration-values input {
+  background: var(--studio-control);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+}
+
+body[data-ui="dark"] .calibration-help,
+body[data-ui="dark"] .calibration-intro {
+  color: var(--studio-note);
+}
+
+/* Custom Center Editor (#cmEditor & #cmFactory) */
+body[data-ui="dark"] .cm-editor {
+  --cm-fg: var(--studio-text);
+  --cm-sub: var(--studio-note);
+  --cm-line: #34435b;
+  --cm-accent: var(--studio-blue);
+  --cm-paper: #141e30;
+  --cm-base: #0e1626;
+  --cm-field: #0a1120;
+  --cm-amber: var(--studio-warning);
+}
+
+.cm-editor :is(.cm-telemetry, .cm-seg, .cm-axis .cm-controls, .cm-axis input[type="text"]) {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-edge);
+}
+
+.cm-editor .cm-sides button[aria-pressed="true"],
+#u2Lab07 .cm-editor .cm-sides button[aria-pressed="true"],
+.cm-editor .cm-axis b {
+  background: var(--studio-selected) !important;
+  border-color: color-mix(in srgb, var(--studio-blue) 60%, transparent) !important;
+  color: var(--studio-active) !important;
+}
+
+.cm-editor button:is([data-align], [data-sweep], [data-wide]),
+#u2Lab07 .cm-editor button:is([data-align], [data-sweep], [data-wide]) {
+  color: var(--studio-active) !important;
+  background: var(--studio-selected) !important;
+  border-color: color-mix(in srgb, var(--studio-blue) 48%, transparent) !important;
+}
+
+.cm-editor .cm-scope-head i {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-blue) 20%, transparent);
+}
+
+.cm-editor .cm-caption.cm-snap,
+#cmFactory :is(th, td):nth-child(3) {
+  color: var(--studio-blue);
+}
+
+#cmFactory :is(th, td) {
+  border-color: var(--studio-edge);
+}
+
+/* Outer Rim Test (#outerTest) — Left=Blue, Right=Violet */
+#outerTest figure {
+  border: 1px solid var(--studio-edge) !important;
+  border-radius: 16px !important;
+  background: var(--studio-field) !important;
+  color: var(--studio-text) !important;
+}
+
+#outerTest figure figcaption {
+  position: relative;
+  padding-left: 11px;
+}
+
+#outerTest figure figcaption::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--studio-blue);
+}
+
+#outerTest figure:last-child figcaption::before {
+  background: var(--studio-violet);
+}
+
+#outerTest figure:last-child strong {
+  color: var(--studio-violet);
+}
+
+#outerTest figure:first-child strong {
+  color: var(--studio-blue);
+}
+
+#outerTest figcaption span,
+#outerTest output,
+.outer-tools [role="status"],
+.outer-key {
+  color: var(--studio-note) !important;
+}
+
+/* =====================================================================
+   Deadzone & 8-Point Curve (fixes white .curve-tabs pill & green line)
+   ===================================================================== */
+body[data-ui="dark"] .curve-tabs {
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-edge);
+  border-radius: 10px;
+}
+
+body[data-ui="dark"] .curve-tabs button {
+  color: var(--studio-note) !important;
+  background: transparent !important;
+}
+
+body[data-ui="dark"] .curve-tabs button.selected {
+  background: var(--studio-selected) !important;
+  color: var(--studio-active) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-blue) 45%, transparent) !important;
+}
+
+body[data-ui="light"] .curve-tabs {
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-edge);
+}
+
+body[data-ui="light"] .curve-tabs button {
+  color: var(--studio-note) !important;
+}
+
+body[data-ui="light"] .curve-tabs button.selected {
+  background: var(--studio-card) !important;
+  color: var(--studio-blue) !important;
+  box-shadow: 0 1px 4px rgba(21, 41, 80, 0.14) !important;
+}
+
+body[data-ui="dark"] .curve-chart-wrap,
+body[data-ui="dark"] .curve-number {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .curve-chart text {
+  fill: var(--studio-subtle) !important;
+}
+
+body[data-ui] .curve-chart polyline {
+  stroke: var(--studio-blue) !important;
+}
+
+body[data-ui] .curve-chart circle {
+  fill: var(--studio-blue) !important;
+}
+
+body[data-ui] .curve-legend i.draft {
+  border-color: var(--studio-blue) !important;
+}
+
+body[data-ui="dark"] .curve-legend {
+  color: var(--studio-note) !important;
+}
+
+body[data-ui="dark"] .curve-presets button {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-label) !important;
+}
+
+body[data-ui="dark"] .curve-presets button.selected {
+  background: var(--studio-selected) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="dark"] .extra-sequence-details {
+  border-color: var(--studio-edge);
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] .extra-sequence {
+  color: var(--studio-label);
+}
+
+body[data-ui="dark"] .unknown-rate {
+  background: color-mix(in srgb, var(--studio-warning) 14%, var(--studio-card));
+  border-color: color-mix(in srgb, var(--studio-warning) 42%, transparent);
+  color: var(--studio-warning) !important;
+}
+
+/* =====================================================================
+   Stick Feel & Response Curves (#u2Tune) — Left=Blue, Right=Violet
+   ===================================================================== */
+#u2Tune .tune-status {
+  background: var(--studio-soft-blue-bg) !important;
+  border: 1px solid var(--studio-soft-blue-border);
+  color: var(--studio-active) !important;
+}
+
+#u2Tune .tune-side:last-of-type {
+  --green: var(--studio-violet);
+  --green-dark: var(--studio-violet);
+  --pale: color-mix(in srgb, var(--studio-violet) 16%, var(--studio-card));
+}
+
+#u2Tune .tune-side:last-of-type input[type="range"] {
+  background: linear-gradient(to right, var(--studio-violet) var(--progress, 0%), var(--studio-track) var(--progress, 0%)) !important;
+}
+
+#u2Tune .tune-side:last-of-type input[type="range"]::-webkit-slider-thumb {
+  background: var(--studio-violet) !important;
+  border-color: #2f2354 !important;
+}
+
+#u2Tune .sample-algorithm button[data-sample-algorithm="1"][aria-pressed="true"] {
+  background: var(--studio-segment-right) !important;
+  border-color: color-mix(in srgb, var(--studio-violet) 65%, transparent) !important;
+  color: #ffffff !important;
+}
+
+#u2Tune .tune-choices button,
+#u2Tune .stick-modes button {
+  background: var(--studio-field);
+  border-color: var(--studio-edge);
+  color: var(--studio-label);
+}
+
+#u2Tune .tune-choices button[aria-pressed="true"],
+#u2Tune .stick-modes button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--green);
+  color: var(--green-dark);
+  box-shadow: inset 0 -2px var(--green);
+}
+
+#u2Tune .stick-fine[open] summary {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--studio-field);
+}
+
+.response-switch [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-blue) 45%, transparent) !important;
+}
+
+.response-types button.selected,
+.response-points input.response-highlight {
+  background: var(--studio-selected) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-active) !important;
+}
+
+.response-dot::after,
+.is-bezier .response-dot[data-dot="1"]::after {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-blue) !important;
+}
+
+.response-dot:is(:hover, :focus-visible, :active, .is-active)::after {
+  background: var(--studio-blue) !important;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--studio-blue) 22%, transparent) !important;
+}
+
+.response-points input:focus {
+  border-color: var(--studio-blue) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--studio-blue) 18%, transparent) !important;
+}
+
+.is-bezier .response-dot::after {
+  background: var(--studio-blue) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-blue) 18%, transparent) !important;
+}
+
+#stickFeel .tune-side {
+  border-color: var(--studio-edge) !important;
+  background: var(--studio-panel);
+}
+
+#stickFeel .stick-heading,
+#shiftLayerPanel .stick-heading {
+  position: relative;
+  padding-left: 12px;
+}
+
+#stickFeel .stick-heading::before,
+#shiftLayerPanel .stick-heading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--green);
+}
+
+.response-cross {
+  border-color: color-mix(in srgb, var(--studio-blue) 52%, transparent) !important;
+}
+
+/* =====================================================================
+   Free Remap (bindings.css), Legend Native & My Presets (personal-ui.js)
+   ===================================================================== */
+body[data-ui="dark"] .binding-panel :is(button, select):not(.pad-key):not(.button-accent),
+body[data-ui="dark"] .binding-grid button,
+body[data-ui="dark"] #mappingPage .binding-key {
+  background: var(--studio-control);
+  border-color: var(--studio-edge);
+  color: var(--studio-text);
+}
+
+body[data-ui="dark"] .binding-panel :is(button, select):hover:enabled {
+  background-color: var(--studio-hover);
+  border-color: var(--studio-blue);
+}
+
+body[data-ui="dark"] #mappingPage .binding-key[aria-pressed="true"],
+body[data-ui="dark"] .binding-panel button[aria-pressed="true"],
+body[data-ui="dark"] #keyboardGroups button[aria-pressed="true"] {
+  border-color: var(--studio-blue) !important;
+  background: var(--studio-selected) !important;
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="dark"] #mappingPage .binding-key.remapped:not([aria-pressed="true"]) {
+  background: var(--studio-field) !important;
+  border-color: #456590 !important;
+}
+
+body[data-ui="dark"] .binding-key.remapped b,
+body[data-ui="dark"] .binding-key[aria-pressed="true"] b {
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="dark"] .binding-preview {
+  background: var(--studio-soft-blue-bg) !important;
+  border-color: var(--studio-soft-blue-border) !important;
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="dark"] #keyboardDialog .keyboard-preview {
+  background: var(--studio-field);
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] #keyboardDialog #keyboardSave,
+body[data-ui="dark"] .extra-manual .binding-actions .button-accent {
+  background: var(--studio-blue) !important;
+  color: var(--studio-field) !important;
+}
+
+body[data-ui="dark"] .mapping-current {
+  background: var(--studio-selected);
+  color: var(--studio-active);
+}
+
+body[data-ui="dark"] .mapping-editor-help {
+  color: var(--studio-note);
+}
+
+body[data-ui="dark"] .mapping-editor-message {
+  color: var(--studio-warning);
+}
+
+body[data-ui="dark"] .binding-key strong[data-code="15"],
+body[data-ui="dark"] .binding-grid [data-output="15"] {
+  color: var(--studio-success);
+}
+
+/* Legend Native Mapping harmonized to CN tokens */
+body[data-ui="dark"] #legendKeys.legend-native {
+  --lno-fill: var(--studio-field);
+  --lno-card: var(--studio-card);
+  --lno-edge: var(--studio-edge);
+  --lno-ink: var(--studio-text);
+  --lno-muted: var(--studio-note);
+  --lno-mint: var(--studio-blue);
+  --lno-dark: var(--studio-field);
+  --lno-red: var(--studio-danger);
+  --lno-blue: var(--studio-active);
+}
+
+body[data-ui="dark"] #legendKeys :is(.lno-board, .lno-grid) button.lno-highlight:enabled {
+  background: var(--studio-selected);
+  border-color: var(--studio-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--studio-blue) 28%, transparent);
+}
+
+body[data-ui="dark"] #legendKeys .lno-board .lno-hit.lno-highlight:enabled {
+  background: color-mix(in srgb, var(--studio-blue) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-blue) 28%, transparent), inset 0 0 0 1px var(--studio-field);
+}
+
+/* My Presets (personal-ui.js) unified Dark & Light */
+body[data-ui="dark"] .personal-card {
+  background: var(--studio-panel) !important;
+  border-color: var(--studio-line) !important;
+  box-shadow: none !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .personal-card h2,
+body[data-ui="dark"] .personal-card h3 {
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .personal-kicker {
+  color: var(--studio-blue) !important;
+}
+
+body[data-ui="dark"] .personal-help,
+body[data-ui="dark"] .personal-card p,
+body[data-ui="dark"] .personal-field > span {
+  color: var(--studio-note) !important;
+}
+
+body[data-ui="dark"] .personal-field :is(input, select, textarea) {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-border) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .personal-btn {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .personal-btn.primary {
+  background: var(--studio-blue) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-field) !important;
+  font-weight: 650;
+}
+
+body[data-ui="dark"] .personal-btn.danger {
+  color: var(--studio-danger) !important;
+  border-color: color-mix(in srgb, var(--studio-danger) 42%, transparent) !important;
+}
+
+body[data-ui="dark"] .personal-theme {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-note) !important;
+}
+
+body[data-ui="dark"] .personal-theme.selected {
+  background: var(--studio-selected) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="dark"] .personal-preset,
+body[data-ui="dark"] .personal-editor {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-edge) !important;
+}
+
+body[data-ui="dark"] .personal-tag {
+  background: var(--studio-soft-blue-bg) !important;
+  color: var(--studio-active) !important;
+}
+
+/* =====================================================================
+   Lighting (#homeLight / .light-preview)
+   ===================================================================== */
+.light-preview {
+  background: radial-gradient(ellipse at 50% 40%, #1d2d4a, var(--studio-field) 78%) !important;
+}
+
+body[data-ui="light"] .light-preview {
+  background: radial-gradient(ellipse at 50% 40%, #dce7fa, #f2f5fb 78%) !important;
+}
+
+#lightPower {
+  background: var(--studio-switch) !important;
+}
+
+#lightPower[aria-checked="true"] {
+  background: var(--studio-blue) !important;
+}
+
+.light-modes button[aria-pressed="true"] {
+  background: var(--studio-selected) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-active) !important;
+}
+
+#lightReload,
+#triggerReload,
+.shortcut-row .text-button {
+  color: var(--studio-blue);
+}
+
+/* =====================================================================
+   Input Test (#buttonTest / button-test.css) — Left=Blue, Right=Violet
+   ===================================================================== */
+body[data-ui="dark"] .button-test-stage {
+  background: radial-gradient(ellipse at 50% 44%, #1d2d4a, var(--studio-field) 78%) !important;
+  border-color: var(--studio-edge) !important;
+}
+
+body[data-ui="dark"] .button-test-toolbar select,
+body[data-ui="dark"] .button-test-toolbar .button {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="dark"] .button-test-side {
+  border-color: var(--studio-edge);
+}
+
+body[data-ui="dark"] .button-test-side h3,
+body[data-ui="dark"] .stick-values b,
+body[data-ui="dark"] .trigger-row b {
+  color: var(--studio-text);
+}
+
+.stick-readout {
+  --accent: var(--studio-blue) !important;
+}
+
+.stick-readout[data-side="right"] {
+  --accent: var(--studio-violet) !important;
+}
+
+.trigger-track {
+  background: var(--studio-track) !important;
+}
+
+.trigger-track i {
+  background: var(--studio-blue) !important;
+}
+
+.trigger-row + .trigger-row i {
+  background: var(--studio-violet) !important;
+}
+
+.button-test-status.live {
+  color: var(--studio-success) !important;
+}
+
+body[data-ui="dark"] .button-hit {
+  background: linear-gradient(#23324d, #131d30);
+  color: var(--studio-label);
+}
+
+body[data-ui="dark"] .button-hit[data-button-index="10"] {
+  --accent: var(--studio-blue);
+}
+
+body[data-ui="dark"] .button-hit[data-button-index="11"] {
+  --accent: var(--studio-violet);
+}
+
+body[data-ui="dark"] .button-hit.active {
+  background: var(--accent, var(--studio-blue));
+  color: var(--studio-field);
+  border-color: #ffffffcc;
+}
+
+body[data-ui="dark"] .button-test-key {
+  background: var(--studio-selected);
+  border-color: color-mix(in srgb, var(--studio-blue) 52%, transparent);
+  color: var(--studio-active);
+}
+
+body[data-ui="dark"] .mapping-feedback.recent .button-test-key {
+  background: var(--studio-control);
+  border-color: var(--studio-edge);
+  color: var(--studio-note);
+}
+
+/* Tuning Guide Dark Mode accents (replace remaining mint green) */
+body[data-ui="dark"] .tg-sec-feel { --sec-accent: var(--studio-blue); }
+body[data-ui="dark"] .tg-chip-feel { --chip-accent: var(--studio-blue); }
 
 /* Responsive behavior */
 .studio-mobile-menu {
@@ -1920,6 +3216,9 @@ body[data-ui="light"] .shortcut-card {
     display: none !important;
   }
   .studio-quick {
+    grid-template-columns: 1fr;
+  }
+  .scg-layout {
     grid-template-columns: 1fr;
   }
 }

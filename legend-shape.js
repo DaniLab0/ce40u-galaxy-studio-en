@@ -1,9 +1,9 @@
-import {unpack041} from './center041.js?v=36';
-import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js?v=36';
-import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=36';
+import {unpack041} from './center041.js?v=37';
+import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js?v=37';
+import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=37';
 import {assertWritable} from './safety.js';
 
-export * from './u2-lab07.js?v=36';
+export * from './u2-lab07.js?v=37';
 
 // LC3 and later revisions keep the same calibration layout but can report a center up to
 // the released ten percent limit. Remember those readbacks so the following

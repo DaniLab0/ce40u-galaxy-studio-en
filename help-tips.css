@@ -165,5 +165,5 @@
 [data-page][hidden] + .ht-btn,
 [data-convert-knots][hidden] + .ht-btn,
 [data-reset-inputs][hidden] + .ht-btn {
-  display: none;
+  display: none !important;
 }

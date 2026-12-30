@@ -1,9 +1,9 @@
-import {sourceName,withLayers} from './center041.js?v=36';
-import {batchesPerMs} from './u2-codec.js?v=36';
-import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=36';
-import {writeShape as writeLegend} from './legend-shape.js?v=36';
-import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=36';
-import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=36';
+import {sourceName,withLayers} from './center041.js?v=37';
+import {batchesPerMs} from './u2-codec.js?v=37';
+import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=37';
+import {writeShape as writeLegend} from './legend-shape.js?v=37';
+import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=37';
+import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=37';
 
 const steps=[
   {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},

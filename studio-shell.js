@@ -413,6 +413,11 @@ function mountStudioShell() {
 
   topbar.querySelector('#studioModelSwitch').onclick = () => {
     setSelectedModel(selectedModel === 'CE40U' ? 'ZDU01' : 'CE40U');
+    const sub = document.getElementById('studioCalSub');
+    if (sub) {
+      const name = selectedModel === 'ZDU01' ? 'Ultimate Legend ZDU01' : 'Classic Equation CE40U';
+      sub.textContent = `${name} · Connect your controller to start calibration.`;
+    }
   };
 
   // Profile 1–4 topbar switcher proxies into active #u2Profiles slot buttons when present
@@ -475,6 +480,146 @@ function mountStudioShell() {
     if (jExp && realExp && jExp.disabled !== realExp.disabled) jExp.disabled = realExp.disabled;
   }
 
+  // Mount CN-aligned Calibration Guide for offline Calibration browsing
+  const outerTestEl = document.getElementById('outerTest');
+  const CAL_GUIDES = [
+    {
+      title: 'Factory Calibration',
+      hint: 'Best first step after stick swaps or short outer reach',
+      note: 'Completing Factory Calibration resets Custom Center, Advanced Center, and measured outer rim data across all 4 profiles.',
+      steps: [
+        ['Release both sticks', 'Place the controller flat on a desk, open Factory Calibration, and click Start Calibration.'],
+        ['Trace the outer rim', 'Slowly rotate both sticks 3 full circles while lightly riding the edge ring the whole way around.'],
+        ['Release and verify', 'Let both sticks return naturally to center, click Finish Calibration, and wait for the readback check.']
+      ],
+      cta: 'Check Actual Output →'
+    },
+    {
+      title: 'Advanced Calibration',
+      hint: 'Fine-tune recentering and reach in each direction',
+      note: 'Passing the first two stages is enough for normal play. The later reach stages depend heavily on the physical stick hardware.',
+      steps: [
+        ['Resting center', 'Lay the controller flat, let go of both sticks, and hold still for 2 seconds.'],
+        ['4-way recentering', 'Push both sticks together right, up, left, and down as prompted, releasing cleanly between each direction.'],
+        ['4-way edge endpoints', 'Push to the outer ring in the same order and hold steady until the next prompt appears.'],
+        ['8-way outer sweep', 'Slowly circle both sticks along the rim twice (~4 seconds per loop), then release when prompted.']
+      ],
+      cta: 'Check Actual Output →'
+    },
+    {
+      title: 'Custom Center',
+      hint: 'Offset the resting zero point independently per stick',
+      note: 'Connect your controller to sample resting drift, then click Confirm Save to store the offset into the active profile.',
+      steps: [
+        ['Select a stick', 'Open Custom Center and choose Left Stick or Right Stick.'],
+        ['Sample and zero out', 'With both sticks released, click One-Click Zero and wait roughly 2 seconds while it captures.'],
+        ['Fine-tune target', 'Zoom in and drag the target dot, or enter X / Y percentages directly to check predicted output.']
+      ],
+      cta: 'Check Actual Output →'
+    },
+    {
+      title: 'Trigger Calibration',
+      hint: 'Verify LT and RT rest and full-pull travel',
+      note: 'Trigger calibration applies across all profiles. Per-profile trigger deadzones remain independent.',
+      steps: [
+        ['Release fully', 'Set both triggers to full-travel mode, release LT and RT completely, and click Start Calibration.'],
+        ['Pull to the stop', 'Pull LT and RT fully 3 times each, pausing briefly at the bottom before releasing all the way.'],
+        ['Confirm output', 'Finish capture when prompted and verify both triggers read 0% at rest and 100% fully pressed.']
+      ],
+      cta: 'Check Actual Output →'
+    }
+  ];
+  let calMode = 'guide';
+  let calIndex = 0;
+  let calWrap = null;
+  let calSubLabel = null;
+  let calGuideList = null;
+  let calGuideDetail = null;
+  let calTabBtns = [];
+
+  const renderCalGuide = () => {
+    if (!calWrap) return;
+    if (calSubLabel) {
+      const name = selectedModel === 'ZDU01' ? 'Ultimate Legend ZDU01' : 'Classic Equation CE40U';
+      calSubLabel.textContent = `${name} · Connect your controller to start calibration.`;
+    }
+    calTabBtns.forEach(btn => {
+      const active = btn.dataset.calMode === calMode;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('is-active', active);
+    });
+    if (calGuideList) {
+      calGuideList.querySelectorAll('button').forEach((btn, i) => {
+        btn.setAttribute('aria-pressed', String(i === calIndex));
+      });
+    }
+    if (calGuideDetail) {
+      const item = CAL_GUIDES[calIndex];
+      calGuideDetail.innerHTML = `
+        <h2>${item.title}</h2>
+        <p class="scg-note">${item.note}</p>
+        <ol class="scg-steps">
+          ${item.steps.map(([headTxt, bodyTxt]) => `<li><b>${headTxt}</b><p>${bodyTxt}</p></li>`).join('')}
+        </ol>
+        <button type="button" class="scg-cta" data-cal-go-outer>${item.cta}</button>
+      `;
+      calGuideDetail.querySelector('[data-cal-go-outer]')?.addEventListener('click', () => {
+        calMode = 'outer';
+        syncState();
+      });
+    }
+    const calPanel = calWrap.querySelector('#studioCalGuide');
+    if (calPanel) calPanel.hidden = calMode !== 'guide';
+    if (outerTestEl) outerTestEl.classList.toggle('studio-cal-hidden', calMode === 'guide');
+  };
+
+  if (outerTestEl && outerTestEl.parentElement) {
+    calWrap = document.createElement('div');
+    calWrap.id = 'studioCalOffline';
+    calWrap.hidden = true;
+    calWrap.innerHTML = `
+      <div class="studio-cal-tabs" role="tablist" aria-label="Calibration sections">
+        <button type="button" data-cal-mode="guide" aria-pressed="true" class="is-active">Calibration Guide</button>
+        <button type="button" data-cal-mode="outer" aria-pressed="false">Outer Rim Test</button>
+      </div>
+      <section id="studioCalGuide" class="scg-root">
+        <div class="scg-head">
+          <h1>Calibration Guide</h1>
+          <p id="studioCalSub"></p>
+        </div>
+        <div class="scg-layout">
+          <div class="scg-list">
+            ${CAL_GUIDES.map((g, i) => `
+              <button type="button" data-cal-idx="${i}" aria-pressed="${i === 0}">
+                <span class="scg-icon" aria-hidden="true">${i === 0 ? ICONS.cal : i === 1 ? ICONS.feel : i === 2 ? ICONS.test : ICONS.pad}</span>
+                <span class="scg-text"><b>${g.title}</b><small>${g.hint}</small></span>
+                <span class="scg-chev" aria-hidden="true">${ICONS.chev}</span>
+              </button>
+            `).join('')}
+          </div>
+          <section class="scg-detail" id="studioCalDetail"></section>
+        </div>
+      </section>
+    `;
+    outerTestEl.parentElement.insertBefore(calWrap, outerTestEl);
+    calSubLabel = calWrap.querySelector('#studioCalSub');
+    calGuideList = calWrap.querySelector('.scg-list');
+    calGuideDetail = calWrap.querySelector('#studioCalDetail');
+    calTabBtns = Array.from(calWrap.querySelectorAll('[data-cal-mode]'));
+    calTabBtns.forEach(btn => {
+      btn.onclick = () => {
+        calMode = btn.dataset.calMode;
+        syncState();
+      };
+    });
+    calGuideList.querySelectorAll('[data-cal-idx]').forEach(btn => {
+      btn.onclick = () => {
+        calIndex = Number(btn.dataset.calIdx);
+        renderCalGuide();
+      };
+    });
+  }
+
   // Keep nav highlight, repair button (+ its ? badge), preview note, and JSON backup buttons synced
   let syncing = false;
   const syncState = () => {
@@ -494,6 +639,18 @@ function mountStudioShell() {
       const statusText = statusBadge?.querySelector('span')?.textContent || '';
       const isOfflinePreview = connectPanel.hidden && statusText === 'Disconnected';
       if (previewNote.hidden === isOfflinePreview) previewNote.hidden = !isOfflinePreview;
+      // Offline Calibration Guide toggle vs live Outer Rim Test
+      const page = document.body.dataset.studioPage;
+      const showOfflineCal = isOfflinePreview && page === 'outerTest';
+      if (calWrap) {
+        if (calWrap.hidden === showOfflineCal) calWrap.hidden = !showOfflineCal;
+        document.body.classList.toggle('studio-cal-offline', showOfflineCal);
+        if (showOfflineCal) {
+          renderCalGuide();
+        } else if (outerTestEl) {
+          outerTestEl.classList.remove('studio-cal-hidden');
+        }
+      }
       // Keep profile slot bar synced when #u2Profiles exists
       const profilesBar = topbar.querySelector('#studioProfilesBar');
       const slotButtons = Array.from(document.querySelectorAll('#u2Profiles [data-slot]'));
@@ -507,7 +664,6 @@ function mountStudioShell() {
       }
       // Sync active sidebar button (including Input Test)
       if (connectPanel.hidden) {
-        const page = document.body.dataset.studioPage;
         if (page === 'buttonTest') {
           setActiveNav('test');
         } else {
