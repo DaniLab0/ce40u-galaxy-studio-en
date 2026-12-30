@@ -1,4 +1,4 @@
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=34';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=35';
 
 const rows = [
   [15, 16, 17, 18],

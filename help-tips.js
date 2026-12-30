@@ -753,9 +753,13 @@ function makeBadge(tip, targetSelect) {
   btn.setAttribute('aria-expanded', 'false');
   btn.setAttribute('aria-controls', 'helpTipPopover');
 
+  let focusOpenedAt = 0;
   const show = () => openTip(btn, tip, targetSelect);
   btn.addEventListener('mouseenter', show);
-  btn.addEventListener('focus', show);
+  btn.addEventListener('focus', () => {
+    focusOpenedAt = performance.now();
+    show();
+  });
   btn.addEventListener('mouseleave', scheduleClose);
   btn.addEventListener('blur', () => {
     setTimeout(() => {
@@ -765,7 +769,7 @@ function makeBadge(tip, targetSelect) {
   btn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (activeBtn === btn && pop && !pop.hidden) closeTip();
+    if (activeBtn === btn && pop && !pop.hidden && performance.now() - focusOpenedAt > 250) closeTip();
     else show();
   });
   return btn;

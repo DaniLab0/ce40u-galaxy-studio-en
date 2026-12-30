@@ -281,14 +281,15 @@ body.studio-collapsed .studio-foot-btn {
 }
 
 .studio-foot-btn.is-accent {
-  background: var(--studio-soft-blue-bg);
-  border: 1px solid var(--studio-soft-blue-border);
-  color: var(--studio-active);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--studio-blue);
   font-weight: 600;
 }
 
 .studio-foot-btn.is-accent:hover {
-  filter: brightness(1.06);
+  background: var(--studio-soft-blue-bg);
+  border-color: var(--studio-soft-blue-border);
 }
 
 .studio-rail-footer-brand {
@@ -1734,13 +1735,153 @@ body[data-ui="light"] .mapping-dialog select {
 }
 
 body[data-ui="light"] .binding-list button,
-body[data-ui="light"] #mappingPage button:not(.button-accent) {
+body[data-ui="light"] #mappingPage button:not(.button-accent),
+body[data-ui="light"] .binding-panel button:not(.button-accent) {
   color: var(--studio-text);
+}
+
+/* Free Remap, Button Test & Input Test unified Light Mode styling */
+body[data-ui="light"] .binding-panel button:not(.pad-key):not(.button-accent),
+body[data-ui="light"] .binding-panel select,
+body[data-ui="light"] .binding-grid button,
+body[data-ui="light"] #mappingTools button,
+body[data-ui="light"] #mappingTools select,
+body[data-ui="light"] .button-test-toolbar select,
+body[data-ui="light"] .button-test-toolbar .button {
+  background: var(--studio-control) !important;
+  border: 1px solid var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="light"] .binding-panel button:disabled,
+body[data-ui="light"] .binding-panel select:disabled,
+body[data-ui="light"] .button-test-toolbar select:disabled {
+  opacity: 0.72 !important;
+  color: var(--studio-label) !important;
+  background: var(--studio-field) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key {
+  background: var(--studio-control) !important;
+  border-color: var(--studio-edge) !important;
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key strong {
+  color: var(--studio-text) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key strong:is([data-code="15"],[data-code="16"],[data-code="17"],[data-code="18"]) {
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-line) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key b,
+body[data-ui="light"] #mappingPage :is(.binding-top, .extra-tabs) .binding-key b {
+  color: var(--studio-note) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key span {
+  color: var(--studio-subtle) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key.remapped:not([aria-pressed="true"]) {
+  background: var(--studio-soft-blue-bg) !important;
+  border-color: var(--studio-soft-blue-border) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key[aria-pressed="true"],
+body[data-ui="light"] .binding-panel button[aria-pressed="true"],
+body[data-ui="light"] .binding-panel select.selected {
+  background: var(--studio-selected) !important;
+  border-color: var(--studio-blue) !important;
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="light"] #mappingPage .binding-key:is(.remapped, [aria-pressed="true"]) b {
+  color: var(--studio-active) !important;
+}
+
+body[data-ui="light"] .binding-preview {
+  background: var(--studio-soft-blue-bg) !important;
+  border: 1px solid var(--studio-soft-blue-border) !important;
+  color: var(--studio-active) !important;
+}
+
+/* Home LED White swatch stays clearly visible in Light Mode */
+body[data-ui="light"] #lightPalette button {
+  border: 1px solid rgba(21, 36, 67, 0.24) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Clean Light Mode colors for 8-Point Curve, Shift Layer & Webpage Shortcut */
+body[data-ui="light"] .curve-panel,
+body[data-ui="light"] .curve-card,
+body[data-ui="light"] #advancedCurves .segmented,
+body[data-ui="light"] #shiftLayerPanel,
+body[data-ui="light"] .shift-layer,
+body[data-ui="light"] #shortcutForm input,
+body[data-ui="light"] #shortcutPage input,
+body[data-ui="light"] .shortcut-card {
+  background: var(--studio-field) !important;
+  border-color: var(--studio-line) !important;
+  color: var(--studio-text) !important;
+}
+
+/* Keep #mappingTools clean so "Dual-Key Combo" doesn't wrap into 3 lines and ? badge stays circular */
+#mappingTools {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#mappingTools > select {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+#mappingTools > button:not(.ht-btn) {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 0 12px !important;
+}
+
+#mappingTools > .ht-btn {
+  margin-left: -2px;
+}
+
+/* Give topbar clean spacing between Profile bar and Disconnected status */
+.studio-top-right {
+  padding-left: 10px;
+  gap: 10px;
 }
 
 /* Keep repair button + tooltip badge cleanly grouped */
 .studio-device-actions .ht-btn {
   margin-left: -4px;
+}
+
+/* Prevent topbar overlap when 400px drawer is docked beside the workbench */
+@media (max-width: 1480px) {
+  body.guide-open .studio-preview-note,
+  body.guide-open .studio-profiles-bar,
+  body.guide-open .studio-top-left .studio-vdiv:last-of-type {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1280px) {
+  body.guide-open .studio-model-switch,
+  body.guide-open .studio-top-left .studio-vdiv {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .studio-preview-note {
+    display: none !important;
+  }
 }
 
 /* Responsive behavior */

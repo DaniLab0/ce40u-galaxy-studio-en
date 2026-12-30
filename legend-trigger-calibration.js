@@ -1,7 +1,7 @@
-import {applyTriggers,readExtension} from './legend-extension.js?v=34';
+import {applyTriggers,readExtension} from './legend-extension.js?v=35';
 import {DEFAULT_TRIGGER_DEADZONE,saveLegendTriggerProfile} from './legend-trigger-settings.js';
-import {mountTriggerCalibration as mountClassic,readLegendTriggers} from './trigger-calibration.js?v=34';
-import {captureRest,capturePresses} from './u2-triggers.js?v=34';
+import {mountTriggerCalibration as mountClassic,readLegendTriggers} from './trigger-calibration.js?v=35';
+import {captureRest,capturePresses} from './u2-triggers.js?v=35';
 import {guardWrite} from './safety.js';
 
 const TRAVEL_MAX=255;
