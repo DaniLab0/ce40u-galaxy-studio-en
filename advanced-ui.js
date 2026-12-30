@@ -1,6 +1,6 @@
 import {liveSync} from './live-sync.js';
 import { gamepadLabel, mountOutputPicker, pickKeyboard } from './bindings.js';
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=37';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=38';
 import { U2_CURVE_PRESETS } from './u2-profile-data.js';
 
 // A value is one tenth of one percent. The device applies this curve radially.

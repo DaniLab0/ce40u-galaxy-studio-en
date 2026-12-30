@@ -537,20 +537,27 @@ function mountStudioShell() {
   let calGuideDetail = null;
   let calTabBtns = [];
 
+  let lastCalKey = '';
   const renderCalGuide = () => {
     if (!calWrap) return;
+    const nextKey = `${selectedModel}|${calMode}|${calIndex}`;
+    if (nextKey === lastCalKey) return;
+    lastCalKey = nextKey;
     if (calSubLabel) {
       const name = selectedModel === 'ZDU01' ? 'Ultimate Legend ZDU01' : 'Classic Equation CE40U';
-      calSubLabel.textContent = `${name} · Connect your controller to start calibration.`;
+      const nextSub = `${name} · Connect your controller to start calibration.`;
+      if (calSubLabel.textContent !== nextSub) calSubLabel.textContent = nextSub;
     }
     calTabBtns.forEach(btn => {
       const active = btn.dataset.calMode === calMode;
-      btn.setAttribute('aria-pressed', String(active));
-      btn.classList.toggle('is-active', active);
+      const str = String(active);
+      if (btn.getAttribute('aria-pressed') !== str) btn.setAttribute('aria-pressed', str);
+      if (btn.classList.contains('is-active') !== active) btn.classList.toggle('is-active', active);
     });
     if (calGuideList) {
       calGuideList.querySelectorAll('button').forEach((btn, i) => {
-        btn.setAttribute('aria-pressed', String(i === calIndex));
+        const str = String(i === calIndex);
+        if (btn.getAttribute('aria-pressed') !== str) btn.setAttribute('aria-pressed', str);
       });
     }
     if (calGuideDetail) {
@@ -569,8 +576,12 @@ function mountStudioShell() {
       });
     }
     const calPanel = calWrap.querySelector('#studioCalGuide');
-    if (calPanel) calPanel.hidden = calMode !== 'guide';
-    if (outerTestEl) outerTestEl.classList.toggle('studio-cal-hidden', calMode === 'guide');
+    const hideGuide = calMode !== 'guide';
+    if (calPanel && calPanel.hidden !== hideGuide) calPanel.hidden = hideGuide;
+    const hideOuter = calMode === 'guide';
+    if (outerTestEl && outerTestEl.classList.contains('studio-cal-hidden') !== hideOuter) {
+      outerTestEl.classList.toggle('studio-cal-hidden', hideOuter);
+    }
   };
 
   if (outerTestEl && outerTestEl.parentElement) {
@@ -622,6 +633,7 @@ function mountStudioShell() {
 
   // Keep nav highlight, repair button (+ its ? badge), preview note, and JSON backup buttons synced
   let syncing = false;
+  let observer = null;
   const syncState = () => {
     if (syncing) return;
     syncing = true;
@@ -644,10 +656,19 @@ function mountStudioShell() {
       const showOfflineCal = isOfflinePreview && page === 'outerTest';
       if (calWrap) {
         if (calWrap.hidden === showOfflineCal) calWrap.hidden = !showOfflineCal;
-        document.body.classList.toggle('studio-cal-offline', showOfflineCal);
+        if (document.body.classList.contains('studio-cal-offline') !== showOfflineCal) {
+          document.body.classList.toggle('studio-cal-offline', showOfflineCal);
+        }
         if (showOfflineCal) {
           renderCalGuide();
-        } else if (outerTestEl) {
+          const calPanel = calWrap.querySelector('#studioCalGuide');
+          const hideGuide = calMode !== 'guide';
+          if (calPanel && calPanel.hidden !== hideGuide) calPanel.hidden = hideGuide;
+          const hideOuter = calMode === 'guide';
+          if (outerTestEl && outerTestEl.classList.contains('studio-cal-hidden') !== hideOuter) {
+            outerTestEl.classList.toggle('studio-cal-hidden', hideOuter);
+          }
+        } else if (outerTestEl && outerTestEl.classList.contains('studio-cal-hidden')) {
           outerTestEl.classList.remove('studio-cal-hidden');
         }
       }
@@ -675,12 +696,13 @@ function mountStudioShell() {
         setActiveNav('overview');
       }
     } finally {
+      if (observer) observer.takeRecords();
       syncing = false;
     }
   };
 
+  observer = new MutationObserver(() => syncState());
   syncState();
-  const observer = new MutationObserver(() => syncState());
   observer.observe(main, { attributes: true, subtree: true, attributeFilter: ['hidden', 'disabled', 'class', 'aria-selected', 'aria-current', 'data-studio-page'] });
   observer.observe(document.body, { attributes: true, attributeFilter: ['data-studio-page', 'class'] });
 }

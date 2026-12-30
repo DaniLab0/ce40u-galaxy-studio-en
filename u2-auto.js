@@ -1,7 +1,7 @@
 // Automated comparisons for Lab 0.9 through 0.16. Only F6 RAM tuning and F8 recordings.
-import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=37';
-import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=37';
-import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=37';
+import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=38';
+import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=38';
+import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=38';
 import {assertWritable} from './safety.js';
 
 const modes=['Off','Light','Adaptive','Strong'];
