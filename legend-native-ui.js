@@ -1,6 +1,6 @@
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS, nativeCapabilities, onWireStep, triangleDefault } from './legend-native-protocol.js';
 import { rearShapes } from './legend-rear.js';
-import { LEGEND_DRIVER_VERSION, legendBridgeFamily } from './u2-codec.js?v=42';
+import { LEGEND_DRIVER_VERSION, legendBridgeFamily } from './u2-codec.js?v=43';
 import { guardWrite } from './safety.js';
 
 const image = new URL('./legend-zdu.svg', import.meta.url).href;
@@ -172,7 +172,7 @@ const template = `
       <input type="range" min="1" max="30" step="1" data-el="turboRate" aria-label="Turbo speed slider">
       <button type="button" data-act="rate" data-id="-1" aria-label="Decrease turbo rate">−</button>
       <input type="number" min="1" max="30" step="1" data-el="turboNumber" aria-label="Presses per second">
-      <button type="button" data-act="rate" data-id="1" aria-label="Increase turbo rate">＋</button>
+      <button type="button" data-act="rate" data-id="1" aria-label="Increase turbo rate">+</button>
       <span>/ sec</span>
     </div>
   </div>
@@ -612,7 +612,7 @@ export function mountLegendNativeMapping(root, execute) {
       choice.turbo = {...turbo};
       syncTurbo(turbo.rate);
     } else if (d.kind === 'ordinary' && capabilities().turboWrite)
-      el('pickerNote').textContent = 'Valid turbo settings were not read. Saving updates only the button mapping.';
+      el('pickerNote').textContent = 'Could not read current turbo settings. Saving updates only the button mapping.';
     el('sectionDirect').hidden = d.kind !== 'simple';
     if (d.kind === 'simple') {
       stageRestore(false);
@@ -697,7 +697,7 @@ export function mountLegendNativeMapping(root, execute) {
         <label>Hold <input type="number" data-field="duration" min="2" max="30000" step="2" value="${step.durationMs}"> ms</label>
         <label><span data-gap-label>${combo?'Overlap':'Gap'}</span> <input type="number" data-field="gap" min="0" max="${combo ? step.durationMs : 30000}" step="2" value="${gap}"> ms</label>
         <label><input type="checkbox" data-field="combo"${combo ? ' checked' : ''}> Combo</label>
-        <div class="lno-step-tools"><button type="button" data-act="insert" data-id="${i}" aria-label="Insert after step ${i+1}">＋</button>
+        <div class="lno-step-tools"><button type="button" data-act="insert" data-id="${i}" aria-label="Insert after step ${i+1}">+</button>
         <button type="button" data-act="delete" data-id="${i}" aria-label="Delete step ${i+1}">×</button></div></div>`;
     }).join('') : '<p class="lno-empty">' + icon('macro') + emptyText + '</p>';
     changed('record', draft.steps.length >= LIMIT_STEPS || !!recording || draft.readOnly, !!recording || draft.readOnly);

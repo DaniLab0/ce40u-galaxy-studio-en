@@ -1,7 +1,7 @@
 // Automated comparisons for Lab 0.9 through 0.16. Only F6 RAM tuning and F8 recordings.
-import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=42';
-import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=42';
-import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=42';
+import {batchesPerMs,USB_RATES,tuningVersion,decodeSettings,encodeSettings,sameSettings} from './u2-codec.js?v=43';
+import {readShape,sameShape,capture07,transfer,freshRate} from './u2-lab07.js?v=43';
+import {checkCapture,FULL,median,stationary} from './u2-analysis.js?v=43';
 import {assertWritable} from './safety.js';
 
 const modes=['Off','Light','Adaptive','Strong'];
@@ -87,7 +87,7 @@ function microStats(c,side) {
   let high=0;
   for(const x of positions) {
     high=Math.max(high,x);
-    need(high-x<=0.015*FULL,'Stick moved backward mid-stroke — keep pushing outward');
+    need(high-x<=0.015*FULL,'Stick pulled back midway — keep pushing smoothly outward');
   }
   function changes(key) {
     return c.frames.slice(1).map((f,i)=>sign*(f[key][axis]-c.frames[i][key][axis]));
@@ -95,7 +95,7 @@ function microStats(c,side) {
   const input=changes('before'),output=changes('after');
   const nonzero=values=>values.map(Math.abs).filter(Boolean);
   const raw=nonzero(input),steps=nonzero(output);
-  need(raw.length>=8 && steps.length>=8,'Too few valid changes — keep pushing slowly');
+  need(raw.length>=8 && steps.length>=8,'Not enough data points — keep pushing slowly');
   const net=c.frames.slice(8).map((f,i)=>sign*(f.after[axis]-c.frames[i].after[axis]));
   return {micro_backward:output.filter(x=>x<0).length,micro_forward_ms_pct:percentage(net.filter(x=>x>0).length/net.length),
     micro_median_ms:median(net),direction:sign>0?'Up':'Down',from_pct:percentage(start/FULL),to_pct:percentage(end/FULL),
@@ -135,7 +135,7 @@ export function analyzeTrial(task,c) {
     const outer=c.frames.filter(f=>[0,2].every(i=>Math.hypot(f.before[i],f.before[i+1])>=0.9*FULL)).length;
     const t=c.timing;
     return {...result,dual_outer_pct:percentage(outer/512),dual_waited:t.waited,dual_recovered:t.recovered,
-      dual_jumps:t.jumps,dual_age_us:t.meanAge,note:outer<256?'Short time with both sticks on the outer rim':''};
+      dual_jumps:t.jumps,dual_age_us:t.meanAge,note:outer<256?'Keep both sticks held on the outer rim a bit longer':''};
   }
   need(ms===2,'Sampling interval does not match the selected test');
   const {direction,axis,anchor,input,output}=throwAxis(c.frames,side,kind==='step'?0.10:0.45,ms);
@@ -195,7 +195,7 @@ export function analyzeTrial(task,c) {
       result['reverse_'+pct+'_delay_ms']=a<0||b<0?null:(b-a)*ms;
     }
     result.reverse_delay_ms=result.reverse_70_delay_ms;
-    if(result.reverse_delay_ms===null)notes.push('Did not reach 70% in reverse (left blank)');
+    if(result.reverse_delay_ms===null)notes.push('Did not reach 70% on the return push (skipped)');
     const loss=level=>{
       const at=first(input,level);
       const end=at<0?stop:at+1;

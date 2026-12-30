@@ -1,9 +1,9 @@
-import {sourceName,withLayers} from './center041.js?v=42';
-import {batchesPerMs} from './u2-codec.js?v=42';
-import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=42';
-import {writeShape as writeLegend} from './legend-shape.js?v=42';
-import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=42';
-import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=42';
+import {sourceName,withLayers} from './center041.js?v=43';
+import {batchesPerMs} from './u2-codec.js?v=43';
+import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=43';
+import {writeShape as writeLegend} from './legend-shape.js?v=43';
+import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=43';
+import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=43';
 
 const steps=[
   {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},
@@ -260,7 +260,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
       const center=draft.center.slice(2*i,2*i+2);
       const source=draft.layers ? ' ('+sourceName(draft,i)+(draft.layers.manual[i] && draft.layers.advanced[i] ? '; Advanced backup X '+signed(draft.layers.advanced[i].xy[0])+', Y '+signed(draft.layers.advanced[i].xy[1]) : '')+')' : '';
       p.textContent='Center X '+signed(center[0])+', Y '+signed(center[1])+source+
-        '\n'+draft.rim[i].map((value,j)=>DIRECTIONS[j]+' '+percent(value)).join('　');
+        '\n'+draft.rim[i].map((value,j)=>DIRECTIONS[j]+' '+percent(value)).join('  ');
     });
   }
 

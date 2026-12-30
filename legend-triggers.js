@@ -1,5 +1,5 @@
-import {snapshotT1} from './legend-trigger-t1.js?v=42';
-import {validTriggers, readExtension, applyTriggers} from './legend-extension.js?v=42';
+import {snapshotT1} from './legend-trigger-t1.js?v=43';
+import {validTriggers, readExtension, applyTriggers} from './legend-extension.js?v=43';
 import {guardWrite} from './safety.js';
 
 export function mountTriggers(root, withDevice) {
@@ -114,7 +114,7 @@ export function mountTriggers(root, withDevice) {
       status.textContent = save
         ? 'Verified both triggers and saved to Profile ' + result.savedSlot + '.'
         : write
-          ? 'Verified by double readback (not yet saved for power-off).'
+          ? 'Applied and verified (save your profile to keep after unplugging).'
           : 'Read both trigger settings.';
     } catch (e) {
       if (id === generation) { current = null; status.textContent = e.message; }

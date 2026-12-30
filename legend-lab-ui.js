@@ -1,27 +1,27 @@
-import {batchesPerMs} from './legend-codec.js?v=42';
-import {LEGACY_HZ} from './legend-codec.js?v=42';
-import {captureRest,capturePresses} from './u2-triggers.js?v=42';
-import {changeProfile,readProfiles} from './legend-profiles.js?v=42';
+import {batchesPerMs} from './legend-codec.js?v=43';
+import {LEGACY_HZ} from './legend-codec.js?v=43';
+import {captureRest,capturePresses} from './u2-triggers.js?v=43';
+import {changeProfile,readProfiles} from './legend-profiles.js?v=43';
 import {captureCircles} from './legend-circle.js';
 import {captureFactory, cardinal, checkFactorySettings, covered, factoryShape, pendingTravel} from './legend-factory.js';
-import {calibrationReady} from './legend-extension.js?v=42';
+import {calibrationReady} from './legend-extension.js?v=43';
 import {mountLatency} from './u2-latency.js';
-import {mountAuto} from './u2-auto.js?v=42';
-import { wideCenter, nativeShape, defaultShape, sameShape, validShape, readShape, writeShape, capture07, captureTimeline, freshRate } from './legend-shape.js?v=42';
-import { analyzeCalibration, axisSteps } from './u2-analysis.js?v=42';
-import { analyzeCalibration08, calibrationProgress08 } from './u2-analysis08.js?v=42';
+import {mountAuto} from './u2-auto.js?v=43';
+import { wideCenter, nativeShape, defaultShape, sameShape, validShape, readShape, writeShape, capture07, captureTimeline, freshRate } from './legend-shape.js?v=43';
+import { analyzeCalibration, axisSteps } from './u2-analysis.js?v=43';
+import { analyzeCalibration08, calibrationProgress08 } from './u2-analysis08.js?v=43';
 import {guardWrite, confirmDestructive} from './safety.js';
 
 const steps07=[
-  ['center','Resting Center',4,'Set the controller flat. After clicking Capture, take your hands off the sticks until readback starts.'],
+  ['center','Resting Center',4,'Set the controller flat. After clicking Capture, take your hands off the sticks until reading finishes.'],
   ['release','4-Way Recenter',32,'Push both sticks fully up, down, left, and right, holding 0.2 s then releasing. Wait 0.5 s between directions; both sticks can move together.'],
-  ['rim','Outer Rim Travel',16,'Keep both sticks pressed firmly against the outer rim and rotate slowly for two full laps through cardinal and diagonal angles. You may release during readback.']
+  ['rim','Outer Rim Travel',16,'Keep both sticks pressed firmly against the outer rim and rotate slowly for two full circles covering all directions. You may release once reading finishes.']
 ];
 const steps08=[
   steps07[0],
-  ['release','4-Way Recenter',32,'Move both sticks together to right, up, left, and down. Hold each for ~0.5 s, release fully for 1 s, and wait until both sticks pass before switching directions.'],
+  ['release','4-Way Recenter',32,'Move both sticks together to right, up, left, and down. Hold each for ~0.5 s, release fully for 1 s, and wait until both directions turn green before moving on.'],
   ['endpoint','4-Way Endpoints',32,'Move both sticks together to pure right, up, left, and down. Hold steady against the rim for at least 0.5 s in each direction before switching.'],
-  ['rim','Outer Rim Travel',16,'Keep both sticks firmly against the outer rim and rotate steadily for two slow laps through cardinal and diagonal angles. Release once capture completes.']
+  ['rim','Outer Rim Travel',16,'Keep both sticks firmly against the outer rim and rotate steadily for two slow circles covering all directions. Release once capture completes.']
 ];
 const switches=[
   ['Center Offset Calibration','Reduces resting drift'],

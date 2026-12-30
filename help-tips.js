@@ -57,14 +57,14 @@ const TRIGGER_OPTS = {
 };
 
 const STRIDE_OPTS = {
-  '1': 'Saves every single sample batch. Highest detail, shortest recording.',
-  '2': 'Saves every 2nd batch. Twice as long, half the detail.',
-  '4': 'Saves every 4th batch.',
-  '8': 'Saves every 8th batch.',
-  '16': 'Saves every 16th batch. Good for slow circles.',
-  '32': 'Saves every 32nd batch.',
-  '64': 'Saves every 64th batch.',
-  '128': 'Saves every 128th batch. Longest recording, lowest detail.'
+  '1': 'Saves every single sample. Highest detail, shortest recording.',
+  '2': 'Saves every 2nd sample. Twice as long, half the detail.',
+  '4': 'Saves every 4th sample.',
+  '8': 'Saves every 8th sample.',
+  '16': 'Saves every 16th sample. Good for slow circles.',
+  '32': 'Saves every 32nd sample.',
+  '64': 'Saves every 64th sample.',
+  '128': 'Saves every 128th sample. Longest recording, lowest detail.'
 };
 
 const AUTO_KIND_OPTS = {

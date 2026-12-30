@@ -1,11 +1,11 @@
-import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=42';
-import {mountFactory, factoryBusy} from './calibration-ui.js?v=42';
-import {mountAdvanced} from './advanced-calibration.js?v=42';
-import {mountCustomCenter} from './center-calibration.js?v=42';
+import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=43';
+import {mountFactory, factoryBusy} from './calibration-ui.js?v=43';
+import {mountAdvanced} from './advanced-calibration.js?v=43';
+import {mountCustomCenter} from './center-calibration.js?v=43';
 import {mountLatency} from './u2-latency.js';
-import {mountAuto} from './u2-auto.js?v=42';
-import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=42';
-import {axisSteps} from './u2-analysis.js?v=42';
+import {mountAuto} from './u2-auto.js?v=43';
+import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=43';
+import {axisSteps} from './u2-analysis.js?v=43';
 
 const axes = ['Left X', 'Left Y', 'Right X', 'Right Y'];
 const fmt = n => n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(2) + ' s';
@@ -30,7 +30,7 @@ const layout = `
         <option value="16384">Any axis &gt; 50%</option><option value="26214">Any axis &gt; 80%</option>
       </select></label>
       <label>Sample Interval<select id="labStride">
-        ${[1, 2, 4, 8, 16, 32, 64, 128].map(n => `<option value="${n}">${n === 1 ? 'Every batch' : 'Every ' + n + ' batches'}</option>`).join('')}
+        ${[1, 2, 4, 8, 16, 32, 64, 128].map(n => `<option value="${n}">${n === 1 ? 'Every sample' : 'Every ' + n + ' samples'}</option>`).join('')}
       </select></label>
       <button class="button button-accent" id="labRecord">Start Recording</button>
     </div>
@@ -48,7 +48,7 @@ const layout = `
       <button class="button button-outline" id="labSave">Export 512-Frame CSV</button>
     </div>
     <p id="labResultInfo"></p>
-    <div class="tune-row lab-key"><span><i></i>Before　<i></i>After</span>
+    <div class="tune-row lab-key"><span><i></i>Before &nbsp;<i></i>After</span>
       <div role="group" aria-label="View recorded axis">${axes.map((name, i) => `<button data-lab-axis="${i}">${name}</button>`).join('')}</div>
     </div>
     <p id="labStepsInfo"></p>
@@ -170,8 +170,8 @@ export function mountLab07(root, base, measure, profiles, run, runFactory, legen
     const steps = axisSteps(c.frames, axis);
     const mode = steps.mode === null ? 'tie' : steps.mode + ' counts (' + steps.frequency + '×)';
     const delta = steps.changes ? steps.changes + ' changes · min nonzero step ' + steps.minimum + ' counts · most common ' + mode : 'no changes';
-    info.textContent = axes[axis] + ' · consecutive output delta · ' + delta +
-      (c.stride > 1 ? '. Select "Every batch" to inspect batch by batch.' : '') + (c.drops ? ' Dropped batches detected — retest.' : '');
+    info.textContent = axes[axis] + ' · step-to-step change · ' + delta +
+      (c.stride > 1 ? '. Select "Every sample" to inspect sample by sample.' : '') + (c.drops ? ' Dropped samples detected — retest.' : '');
   }
   function results(name = 'High-Speed Recording') {
     const c = last.capture;
@@ -219,7 +219,7 @@ export function mountLab07(root, base, measure, profiles, run, runFactory, legen
     el('Record').disabled = lock || !!reason;
     el('Trigger').disabled = el('Stride').disabled = lock;
     el('ETA').textContent = 'At ' + rate + ' kHz/axis, estimated capture is ' + fmt(512 * Number(el('Stride').value) / batchesPerMs(rate)) +
-      '. ' + (+el('Trigger').value ? 'Waits up to 10 s for trigger on pre-filter coordinates.' : 'Starts immediately when clicked.');
+      '. ' + (+el('Trigger').value ? 'Waits up to 10 s for raw stick movement before recording.' : 'Starts immediately when clicked.');
     el('Guard').hidden = tab !== 1 || !reason;
     el('Guard').textContent = reason;
     el('Note').hidden = tab !== 1 || !el('Note').textContent;

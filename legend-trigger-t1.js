@@ -1,10 +1,10 @@
 import {decodeTrace06} from './lab-trace.js';
-import {numberedReport} from './u2-codec.js?v=42';
-import {transfer} from './u2-lab07.js?v=42';
-import {decodeExtension,triggerRequest} from './legend-extension.js?v=42';
-import {readProfiles} from './legend-profiles.js?v=42';
+import {numberedReport} from './u2-codec.js?v=43';
+import {transfer} from './u2-lab07.js?v=43';
+import {decodeExtension,triggerRequest} from './legend-extension.js?v=43';
+import {readProfiles} from './legend-profiles.js?v=43';
 import {assertWritable} from './safety.js';
-import {diagnostic} from './legend-save-diagnostics.js?v=42';
+import {diagnostic} from './legend-save-diagnostics.js?v=43';
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const sides=[0,1];
@@ -31,7 +31,7 @@ export async function readT1(device,signal) {
   throw diagnostic('TR-103','No valid trigger input received yet. Release all buttons and retry.');
 }
 export const describeT1=limits=>limits.some(Boolean)?
-  ['LT','RT'].map((side,i)=>side+' '+limits[2*i]+' → '+limits[2*i+1]).join('　'):'Auto-detect travel';
+  ['LT','RT'].map((side,i)=>side+' '+limits[2*i]+' → '+limits[2*i+1]).join('  '):'Auto-detect travel';
 export async function snapshotT1(device,signal) {
   const state=await readT1(device,signal);
   const {revision}=await readProfiles(device,signal,true);

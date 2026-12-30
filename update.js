@@ -1,5 +1,5 @@
-import {CLASSIC, LEGEND, MODEL_NAMES, GROUP, IAP_DEVICE, factoryInstallIssue, installFirmware, isFactory, verifyCatalog, versionOrder} from './u2-iap-update.js?v=42';
-import {FIRMWARE_NAME} from './u2-codec.js?v=42';
+import {CLASSIC, LEGEND, MODEL_NAMES, GROUP, IAP_DEVICE, factoryInstallIssue, installFirmware, isFactory, verifyCatalog, versionOrder} from './u2-iap-update.js?v=43';
+import {FIRMWARE_NAME} from './u2-codec.js?v=43';
 import {stage2Filter, readInfo as readSecureInfo, transfer as secureTransfer} from './stage2-relay.js';
 import {assertWritable} from './safety.js';
 
@@ -222,7 +222,7 @@ export function mountUpdates({publicKey, getKind, getModel, getVersion, getCompa
       title.textContent = mandatory ? 'Update Required to Continue' : first ? 'Factory Firmware Detected' : current ? 'Firmware Manager' : 'Manual Install & Recovery';
       const label = original() ? 'Factory ' : FIRMWARE_NAME + ' ';
       find('current').textContent = legendFactory ? 'Factory version will be verified after entering update mode.' :
-        !current ? 'Manual install' : current === '未知' ? 'Unknown firmware version' :
+        !current ? 'Manual install' : current === 'unknown' ? 'Unknown firmware version' :
         label + current + (mandatory && item ? '  →  ' + releaseLabel(item) : first && !blocked && item ? '  →  ' + releaseLabel(item) : '');
       find('notes').textContent = mandatory ? `Current version is too old. Update to ${item?.version || 'latest'} to continue.` :
         first && model === CLASSIC ? 'Install to unlock Stick Feel tuning, response curves, and Turbo (Hold-to-Repeat).' : item?.notes || '';
@@ -468,8 +468,8 @@ export function mountUpdates({publicKey, getKind, getModel, getVersion, getCompa
     const info = await reconnect(false, isFactory(target), model);
     if (!confirmed(info)) {
       if (isFactory(target) && model === LEGEND)
-        return status('Factory Ultimate Legend controller not detected yet. Replug and connect again.', true);
-      status('Have not detected ' + target.version + ' yet. Replug this controller and connect again.', true);
+        return status('Factory Ultimate Legend controller not detected yet. Unplug, reconnect, and try again.', true);
+      status('Firmware ' + target.version + ' not detected yet. Unplug, reconnect the controller, and try again.', true);
       return;
     }
     finish();
@@ -480,7 +480,7 @@ export function mountUpdates({publicKey, getKind, getModel, getVersion, getCompa
     if (isFactory(target)) {
       const tip = model === LEGEND ? 'Recalibrate per factory instructions.' : 'Reset the controller, then recalibrate sticks and triggers.';
       status('Restored Factory ' + target.version + '. ' + tip);
-    } else status('Update complete. For first-time installation, click Go to Calibration and rotate both sticks as prompted.');
+    } else status('Update complete. For a first-time install, open Calibration and rotate both sticks as prompted.');
   }
   action.onclick = async () => {
     if (busy || action.disabled) return;

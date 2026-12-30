@@ -1,13 +1,13 @@
-import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=42';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=42';
-import { factoryBusy } from './calibration-ui.js?v=42';
+import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=43';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=43';
+import { factoryBusy } from './calibration-ui.js?v=43';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=42';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=42';
-import { mountLab07 } from './u2-lab-ui.js?v=42';
-import { writeTune } from './u2-auto.js?v=42';
-import { readTriggers } from './u2-triggers.js?v=42';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=42';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=43';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=43';
+import { mountLab07 } from './u2-lab-ui.js?v=43';
+import { writeTune } from './u2-auto.js?v=43';
+import { readTriggers } from './u2-triggers.js?v=43';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=43';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];
@@ -506,7 +506,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   undo.onclick=()=>replaceTune((session?.edits || session?.previous)?.config || active.config);
   const showStats=mountLiveMetrics(el);
 
-  const offline='Connect the controller via USB, then click "Connect Controller" in the top right.';
+  const offline='Connect the controller via USB, then click "Connect Controller" on Device Overview.';
   async function stop(reason) {
     const old=session;
     if (!old) return;

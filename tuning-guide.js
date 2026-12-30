@@ -214,7 +214,7 @@ const DRAWER_HTML = `
           <p>Opens a link to <code>ce40u.michong.vip</code> for official firmware flashing or Factory 1.09 / 1.24 recovery. Static and offline copies never flash firmware.</p>
         </div>
         <div class="tg-item">
-          <div class="tg-item-top"><strong>Download Site (ZIP)</strong><span class="tg-pill">ZIP ~2.1 MB</span></div>
+          <div class="tg-item-top"><strong>Download Site (ZIP)</strong><span class="tg-pill">ZIP ~2.3 MB</span></div>
           <p>Downloads this site as plain HTML, CSS, JS, images, and small local server scripts so you can run it without internet.</p>
         </div>
         <div class="tg-item tg-item-row-new">
@@ -481,7 +481,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Capture Stride / Record Stride</strong><span class="tg-pill">1&ndash;128</span></div>
-          <p>Every recording holds 512 snapshots. <code>1</code> saves every sample batch (highest detail, shortest clip); <code>16&ndash;32</code> works well for slow circles; <code>128</code> skips batches to record the longest time span.</p>
+          <p>Every recording holds 512 snapshots. <code>1</code> saves every sample (highest detail, shortest clip); <code>16&ndash;32</code> works well for slow circles; <code>128</code> skips samples to record the longest time span.</p>
         </div>
         <div class="tg-item">
           <div class="tg-item-top"><strong>Session Recordings History</strong><span class="tg-pill">Dropdown</span></div>
