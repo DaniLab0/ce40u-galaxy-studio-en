@@ -1,15 +1,15 @@
 // Device adapter connecting Share Codes to CE40U (U2 & classic) and Ultimate Legend (Galaxy & stock ZDU01).
 // Never exports or writes calibration data (center offsets, 8-dir rim, rest noise, trigger travel).
 
-import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=38';
-import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=38';
-import { readShape as readLegendShape } from './legend-shape.js?v=38';
-import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=38';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=38';
-import { readExtension, applyTriggers } from './legend-extension.js?v=38';
-import { isTen, decodeTen, resample } from './u2-curves.js?v=38';
+import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=39';
+import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=39';
+import { readShape as readLegendShape } from './legend-shape.js?v=39';
+import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=39';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=39';
+import { readExtension, applyTriggers } from './legend-extension.js?v=39';
+import { isTen, decodeTen, resample } from './u2-curves.js?v=39';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=38';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=39';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -54,7 +54,8 @@ async function writeTuneCompat(device, base, config, signal) {
   const token = random === base.token ? ((random + 1) >>> 0) || 1 : random;
   const fastSampling = isLegend || config.rate === 128 || base.config.rate === 128;
   const supportsAxisFlip = !!base.supportsAxisFlip;
-  const payload = encodeSettings(config, token, base.revision, tuningVersion(base), fastSampling, supportsAxisFlip);
+  const payload = encodeSettings(config, token, base.revision, tuningVersion(base), fastSampling, supportsAxisFlip,
+    !!base.supportsLowLatency, !!base.supportsShift);
   await transfer(() => device.sendFeatureReport(6, payload), signal);
   const expectedRev = (base.revision + 1) >>> 0;
   for (let i = 0; i < 35; i++) {

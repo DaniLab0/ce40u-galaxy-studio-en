@@ -1,8 +1,8 @@
-import {decodeSettings} from './u2-codec.js?v=38';
-import {readShape, sameShape, transfer} from './u2-lab07.js?v=38';
-import {changeProfile, readProfiles, REFERENCE_CHANGED} from './u2-profiles.js?v=38';
-import {captureRest, capturePresses, limitsWithDeadzone, readTriggers} from './u2-triggers.js?v=38';
-import {CLEAR_T1, describeT1, captureT1, prepareT1, readT1} from './legend-trigger-t1.js?v=38';
+import {decodeSettings} from './u2-codec.js?v=39';
+import {readShape, sameShape, transfer} from './u2-lab07.js?v=39';
+import {changeProfile, readProfiles, REFERENCE_CHANGED} from './u2-profiles.js?v=39';
+import {captureRest, capturePresses, limitsWithDeadzone, readTriggers} from './u2-triggers.js?v=39';
+import {CLEAR_T1, describeT1, captureT1, prepareT1, readT1} from './legend-trigger-t1.js?v=39';
 import {assertWritable} from './safety.js';
 
 const same = (a, b) => a.length === b.length && a.every((n, i) => n === b[i]);
