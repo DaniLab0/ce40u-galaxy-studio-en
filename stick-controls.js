@@ -1,4 +1,4 @@
-import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=30';
+import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=31';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.
 // Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.

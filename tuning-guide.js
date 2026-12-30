@@ -43,43 +43,74 @@ const DRAWER_HTML = `
 
       <div class="tg-card">
         <h3>Quick Diff: 0.4 to 0.41</h3>
-        <table class="tg-diff-table">
-          <thead>
-            <tr><th>Area</th><th>0.4</th><th>0.41</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Advanced Calibration</td>
-              <td>Single shared center layer</td>
-              <td>Expanded to <strong>&plusmn;15% per axis</strong> with independent sampling</td>
-            </tr>
-            <tr>
-              <td>Custom Center Priority</td>
-              <td>Single saved offset layer</td>
-              <td><strong>Two layers</strong> per profile: Custom Center takes priority; clearing restores Advanced Center</td>
-            </tr>
-            <tr>
-              <td>Factory Calibration Reset</td>
-              <td>Resets current calibration</td>
-              <td>Resets Custom Center, Advanced Center, and measured outer rim across <strong>all 4 profiles</strong></td>
-            </tr>
-            <tr>
-              <td>Onboard Profile Slots</td>
-              <td>Basic slot save/switch</td>
-              <td><strong>Legend:</strong> linked onboard slots (on supported 0.41 builds) + rename/delete saved profiles; <strong>CE40U:</strong> button/paddle slot sync</td>
-            </tr>
-            <tr>
-              <td>Back Paddles &amp; Macros</td>
-              <td>Standard Legend macros</td>
-              <td><strong>CE40U 0.41:</strong> up to 20-step macros on back paddles &amp; extra shoulder buttons</td>
-            </tr>
-            <tr>
-              <td>Save Diagnostics &amp; Lighting</td>
-              <td>Generic save errors</td>
-              <td>Detailed save error codes with <strong>Copy Error Details</strong> + smarter lighting power/brightness handling</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="tg-diff-list">
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Advanced Calibration</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Single shared center layer</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span>Expanded to <strong>&plusmn;15% per axis</strong> with independent sampling</span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Custom Center Priority</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Single saved offset layer</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span><strong>Two layers</strong> per profile: Custom Center takes priority; clearing restores Advanced Center</span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Factory Calibration Reset</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Resets current calibration</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span>Resets Custom Center, Advanced Center, and measured outer rim across <strong>all 4 profiles</strong></span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Onboard Profile Slots</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Basic slot save/switch</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span><strong>Legend:</strong> linked onboard slots (on supported 0.41 builds) + rename/delete saved profiles<br><strong>CE40U:</strong> button/paddle slot sync</span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Back Paddles &amp; Macros</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Standard Legend macros</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span><strong>CE40U 0.41:</strong> up to 20-step macros on back paddles &amp; extra shoulder buttons</span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Save Diagnostics &amp; Lighting</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>Generic save errors</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span>Detailed save error codes with <strong>Copy Error Details</strong> + smarter lighting power/brightness handling</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="tg-card">
