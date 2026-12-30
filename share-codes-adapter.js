@@ -1,16 +1,16 @@
 // Device adapter connecting Share Codes to CE40U (U2 & classic) and Ultimate Legend (Galaxy & stock ZDU01).
 // Never exports or writes calibration data (center offsets, 8-dir rim, rest noise, trigger travel).
 
-import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=40';
-import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=40';
-import { readShape as readLegendShape } from './legend-shape.js?v=40';
-import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=40';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=40';
-import { readExtension, applyTriggers } from './legend-extension.js?v=40';
-import { isTen, decodeTen, resample } from './u2-curves.js?v=40';
+import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=41';
+import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=41';
+import { readShape as readLegendShape } from './legend-shape.js?v=41';
+import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=41';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=41';
+import { readExtension, applyTriggers } from './legend-extension.js?v=41';
+import { isTen, decodeTen, resample } from './u2-curves.js?v=41';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=40';
-import { linkedProfiles, linkProfile } from './legend-light.js?v=40';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=41';
+import { linkedProfiles, linkProfile } from './legend-light.js?v=41';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));

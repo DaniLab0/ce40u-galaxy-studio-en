@@ -1768,9 +1768,17 @@ body[data-ui="light"] #mappingTools button,
 body[data-ui="light"] #mappingTools select,
 body[data-ui="light"] .button-test-toolbar select,
 body[data-ui="light"] .button-test-toolbar .button {
-  background: var(--studio-control) !important;
+  background: var(--studio-field) !important;
   border: 1px solid var(--studio-edge) !important;
   color: var(--studio-text) !important;
+}
+
+body[data-ui="light"] .binding-panel button:not(.pad-key):not(.button-accent):hover:enabled,
+body[data-ui="light"] .binding-grid button:hover:enabled,
+body[data-ui="light"] #mappingTools button:hover:enabled,
+body[data-ui="light"] .button-test-toolbar .button:hover:enabled {
+  background: var(--studio-hover) !important;
+  border-color: var(--studio-blue) !important;
 }
 
 body[data-ui="light"] .binding-panel button:disabled,
@@ -1782,14 +1790,19 @@ body[data-ui="light"] .button-test-toolbar select:disabled {
 }
 
 body[data-ui="light"] #mappingPage .binding-key {
-  background: var(--studio-control) !important;
+  background: var(--studio-field) !important;
   border-color: var(--studio-edge) !important;
   color: var(--studio-text) !important;
 }
 
+body[data-ui="light"] #mappingPage .binding-key:hover:enabled {
+  background: var(--studio-hover) !important;
+  border-color: var(--studio-blue) !important;
+}
+
 body[data-ui="light"] #mappingPage .binding-key strong {
   color: var(--studio-text) !important;
-  background: var(--studio-field) !important;
+  background: var(--studio-card) !important;
   border: 1px solid var(--studio-line) !important;
 }
 
@@ -2979,6 +2992,49 @@ body[data-ui="dark"] .binding-grid [data-output="15"] {
 }
 
 /* Legend Native Mapping harmonized to CN tokens */
+body[data-ui="light"] #legendKeys.legend-native {
+  --lno-fill: var(--studio-field);
+  --lno-card: var(--studio-card);
+  --lno-edge: var(--studio-edge);
+  --lno-ink: var(--studio-text);
+  --lno-muted: var(--studio-note);
+  --lno-mint: var(--studio-blue);
+  --lno-dark: #ffffff;
+  --lno-red: var(--studio-danger);
+  --lno-blue: var(--studio-active);
+}
+
+body[data-ui="light"] #legendKeys button,
+body[data-ui="light"] #legendKeys select,
+body[data-ui="light"] #legendKeys input[type=number] {
+  background: var(--studio-field) !important;
+  color: var(--studio-text) !important;
+  border-color: var(--studio-edge) !important;
+}
+
+body[data-ui="light"] #legendKeys button:hover:enabled {
+  background: var(--studio-hover) !important;
+  border-color: var(--studio-blue) !important;
+}
+
+body[data-ui="light"] #legendKeys button[aria-pressed=true],
+body[data-ui="light"] #legendKeys .lno-primary {
+  background: var(--studio-blue) !important;
+  color: #ffffff !important;
+  border-color: var(--studio-blue) !important;
+}
+
+body[data-ui="light"] #legendKeys .lno-readout {
+  background: var(--studio-card) !important;
+  border: 1px solid var(--studio-line) !important;
+}
+
+body[data-ui="light"] #legendKeys :is(.lno-views,.lno-choice-tabs) button[aria-pressed=true] {
+  color: var(--studio-active) !important;
+  background: var(--studio-selected) !important;
+  box-shadow: inset 0 0 0 1px var(--studio-soft-blue-border) !important;
+}
+
 body[data-ui="dark"] #legendKeys.legend-native {
   --lno-fill: var(--studio-field);
   --lno-card: var(--studio-card);
