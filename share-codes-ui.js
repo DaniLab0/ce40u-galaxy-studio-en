@@ -2,7 +2,7 @@ import {
   SHARE_SCHEMA, MODEL_LABELS, SUPPORTED_MAX_FW,
   encodeShareCode, decodeShareCode, planShareImport,
   summarizeStickFeel, summarizeStickResponse, summarizeCurves, summarizeTriggers, summarizeMappings
-} from './share-codes.js?v=39';
+} from './share-codes.js?v=40';
 import { guardWrite, confirmDestructive } from './safety.js';
 
 const SECTION_DEFS = [
@@ -175,7 +175,10 @@ export function mountShareCodes(root, adapter) {
   }
 
   function populateSlots(slotsInfo, supportsSlots) {
-    const prev = targetSelect.value || 'live';
+    const initialized = targetSelect.dataset.initialized === '1';
+    const prev = initialized
+      ? (targetSelect.value || 'live')
+      : (supportsSlots && slotsInfo?.boot ? String(slotsInfo.boot) : 'live');
     targetSelect.replaceChildren();
     const liveOpt = document.createElement('option');
     liveOpt.value = 'live';
@@ -192,6 +195,7 @@ export function mountShareCodes(root, adapter) {
         targetSelect.append(opt);
       }
     }
+    targetSelect.dataset.initialized = '1';
     if ([...targetSelect.options].some(o => o.value === prev)) targetSelect.value = prev;
   }
 

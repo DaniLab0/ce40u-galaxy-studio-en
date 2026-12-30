@@ -1,18 +1,18 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, sampleName, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, chooseGrade, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=39';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, sampleName, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, chooseGrade, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=40';
 export { stickModes };
-import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=39';
+import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=40';
 import { decodeTrace06 } from './lab-trace.js';
-import { sourceFrame } from './legend-extension.js?v=39';
-import { legendBridgeFamily } from './u2-codec.js?v=39';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=39';
-import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=39';
-import { mountMotors } from './legend-motors.js?v=39';
-import { mountLab07 } from './u2-lab-ui.js?v=39';
-import { factoryBusy } from './calibration-ui.js?v=39';
-import { linkedProfiles, linkProfile, currentProfile } from './legend-light.js?v=39';
-import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=39';
-import { readT1, verifyT1 } from './legend-trigger-t1.js?v=39';
-import { diagnostic, saveFailure, saveNotice } from './legend-save-diagnostics.js?v=39';
+import { sourceFrame } from './legend-extension.js?v=40';
+import { legendBridgeFamily } from './u2-codec.js?v=40';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=40';
+import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=40';
+import { mountMotors } from './legend-motors.js?v=40';
+import { mountLab07 } from './u2-lab-ui.js?v=40';
+import { factoryBusy } from './calibration-ui.js?v=40';
+import { linkedProfiles, linkProfile, currentProfile } from './legend-light.js?v=40';
+import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=40';
+import { readT1, verifyT1 } from './legend-trigger-t1.js?v=40';
+import { diagnostic, saveFailure, saveNotice } from './legend-save-diagnostics.js?v=40';
 import { guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window', 'Threshold', 'Radial', 'Turn'];
@@ -1286,6 +1286,33 @@ export function mountU2Tune(root, { onDisconnect, onLock, openFactoryCalibration
     withDevice(task, control = new AbortController(), writes = false, operation) {
       const progress = writes === true && operation && session ? { ...operation, slot: slotOf(session) } : null;
       return exclusive(task, control, writes, false, progress);
+    },
+    withShareImport(task, control = new AbortController()) {
+      const s = session;
+      if (s && (s.edits || s.action || s.job || s.write))
+        return Promise.reject(new Error('Wait for the current profile save to finish first.'));
+      if (s && protectedSlot(s)) return Promise.reject(new Error(guardText));
+      if (s?.device.legend && !s.device.writable)
+        return Promise.reject(new Error('Read-only connection cannot send tuning commands.'));
+      return exclusive(async device => {
+        const data = await task(device);
+        if (session !== s) return data;
+        if (data?.state) s.profiles = data.state;
+        if (data?.tune) active = { ...data.tune, ...(s.latency ? { latency: true } : {}), ...(s.device?.galaxy ? { firmware: s.device.galaxyVersion } : {}) };
+        if (data?.shape) s.shape = data.shape;
+        if (data?.savedSlot) {
+          s.activeSlot = data.savedSlot;
+          s.unsavedProfile = false;
+          s.profileSaveFailed = false;
+          if (s.protectedSlot === data.savedSlot) s.protectedSlot = 0;
+          s.uncertainSlot = 0;
+          rememberConfirmed({ state: data.state, tune: data.tune, shape: data.shape }, data.savedSlot);
+          savedTo(s, data.savedSlot);
+        }
+        s.checked = 0;
+        measure.reset();
+        return data;
+      }, control, false);
     }
   };
 }

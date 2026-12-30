@@ -1,15 +1,16 @@
 // Device adapter connecting Share Codes to CE40U (U2 & classic) and Ultimate Legend (Galaxy & stock ZDU01).
 // Never exports or writes calibration data (center offsets, 8-dir rim, rest noise, trigger travel).
 
-import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=39';
-import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=39';
-import { readShape as readLegendShape } from './legend-shape.js?v=39';
-import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=39';
-import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=39';
-import { readExtension, applyTriggers } from './legend-extension.js?v=39';
-import { isTen, decodeTen, resample } from './u2-curves.js?v=39';
+import { decodeSettings, encodeSettings, sameSettings, tuningVersion, legendBridgeFamily } from './u2-codec.js?v=40';
+import { readShape as readU2Shape, transfer } from './u2-lab07.js?v=40';
+import { readShape as readLegendShape } from './legend-shape.js?v=40';
+import { readProfiles as readU2Profiles, changeProfile as changeU2Profile } from './u2-profiles.js?v=40';
+import { readProfiles as readLegendProfiles, changeProfile as changeLegendProfile } from './legend-profiles.js?v=40';
+import { readExtension, applyTriggers } from './legend-extension.js?v=40';
+import { isTen, decodeTen, resample } from './u2-curves.js?v=40';
 import { createLegendMappingPort, nativeCapabilities, SOURCES, SLOTS } from './legend-native-protocol.js';
-import { rowToStickBase, compareVersions } from './share-codes.js?v=39';
+import { rowToStickBase, compareVersions } from './share-codes.js?v=40';
+import { linkedProfiles, linkProfile } from './legend-light.js?v=40';
 import { assertWritable } from './safety.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -189,7 +190,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
         connected: true,
         model: 'ZDU01',
         fw: leg.galaxyVersion || '0.29.3',
-        profileFormat: 27,
+        profileFormat: compareVersions(leg.galaxyVersion || '0.29.3', '0.29') < 0 ? 16 : 27,
         labVersion: 16,
         fastSampling: !!ext.arc128,
         supportsAxisFlip: !!leg.snapshot?.settings?.supportsAxisFlip,
@@ -364,7 +365,8 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
       );
 
       if (needTuneWork) {
-        await tune.withDevice(async device => {
+        const runTune = tune.withShareImport ? tune.withShareImport.bind(tune) : tune.withDevice.bind(tune);
+        await runTune(async device => {
           const sig = AbortSignal.timeout(15000);
           let f6 = decodeSettings(await transfer(() => device.receiveFeatureReport(6), sig), isLegend);
           let bank = (isLegend || state.tuning >= 15) ? await readProf(device, sig) : null;
@@ -452,6 +454,9 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
             if (wantsName && normalized.name === '' && (bank.names?.[targetSlot - 1] || '') !== '') {
               await changeProf(device, bank, shape.revision, 6, targetSlot, '', sig);
             }
+            if (isLegend && linkedProfiles(device)) {
+              await linkProfile(device, targetSlot, true, sig);
+            }
             notes.push(`Saved to Profile ${targetSlot}.`);
           } else if (bank && normalized.name !== undefined && bank.profileVersion >= 27 && bank.boot) {
             if ((bank.names?.[bank.boot - 1] || '') !== normalized.name) {
@@ -465,6 +470,7 @@ export function createShareAdapter({ state, getLegendLink, getStockMapping, getT
             notes.push(`Updated ${res.stdCount} button(s) and ${res.slotCount} macro(s).`);
             if (res.skippedSlots) notes.push(`Skipped ${res.skippedSlots} triangle slot(s) (M3/M4 require LC7/0.3 bridge).`);
           }
+          return { state: bank, tune: f6, shape, ...(targetSlot ? { savedSlot: targetSlot } : {}) };
         });
       }
 
