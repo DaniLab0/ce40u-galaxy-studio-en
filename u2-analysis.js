@@ -1,7 +1,7 @@
 // Analyze only pre-correction coordinates. A second capture must not feed an
 // already corrected position back into the user's center or rim parameters.
-import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=31';
-import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=31';
+import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=32';
+import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=32';
 
 const FULL = 32767;
 const SIDES = ['Left Stick','Right Stick'];
@@ -123,21 +123,21 @@ export function scanReturns(points,ms,early=null,threshold=0.7,limit=CENTER_LIMI
     candidate=-1;
     count=0;
     if (armed<0 || (i-pulledAt)*ms>1000) continue;
-    if (Math.max(Math.abs(x),Math.abs(y))>CENTER_LIMIT) { quiet=0; continue; }
+    if (Math.max(Math.abs(x),Math.abs(y))>limit) { quiet=0; continue; }
     ++quiet;
     if (quiet<settle+window && !(early && quiet===settle+window-1 && early(points,i,ms,threshold))) continue;
     const recent=points.slice(i+1-window,i+1);
     const center=location(recent);
     if (!stable(recent,center)) continue;
     groups[armed].push(center);
-    if (center.every(c=>Math.abs(c)<=CENTER_LIMIT)) progress[armed]=2;
+    if (center.every(c=>Math.abs(c)<=limit)) progress[armed]=2;
     armed=-1;
   }
   return {groups,progress};
 }
 
-export function returnEstimate(side,groups,linear=false) {
-  for (const centers of groups) for (const center of centers) checkCenter(side,center);
+export function returnEstimate(side,groups,linear=false,limit=CENTER_LIMIT) {
+  for (const centers of groups) for (const center of centers) checkCenter(side,center,limit);
   const missing=groups.flatMap((list,i)=>list.length ? [] : [DIRECTIONS[2*i]]);
   if (missing.length && !linear)
     throw new Error(side+' is missing a stable recenter after pushing '+missing.join(', ')+'. Retest all 4 directions: push past 70%, hold ~0.2 s, release and settle for at least 0.5 s.');
@@ -145,7 +145,7 @@ export function returnEstimate(side,groups,linear=false) {
     throw new Error(side+' is missing a stable recenter after pushing '+missing.join(', ')+'. Push straight to the rim, hold ~0.5 s, then release fully and wait 1 s.');
   const returns=groups.map(location);
   const center=[0,1].map(axis=>round(returns.reduce((n,p)=>n+p[axis],0)/4));
-  checkCenter(side,center);
+  checkCenter(side,center,limit);
   const spread=round(Math.max(...returns.map(p=>Math.hypot(shifted(p[0],center[0],linear),shifted(p[1],center[1],linear)))));
   if (spread>983)
     throw new Error(side+' recenter spread across directions exceeds 3%. Fully release and retest.');

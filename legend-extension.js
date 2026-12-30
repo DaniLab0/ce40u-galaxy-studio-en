@@ -1,16 +1,18 @@
-import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=31';
-import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=31';
+import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=32';
+import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=32';
 import {decodeTrace06} from './lab-trace.js';
-import {KEYBOARD_OUTPUTS} from './protocol.js?v=31';
+import {KEYBOARD_OUTPUTS} from './protocol.js?v=32';
 import {assertWritable} from './safety.js';
 
 export function decodeExtension(report){
   const d=numberedReport(report,11);
   const bytes=new Uint8Array(d.buffer,d.byteOffset,64);
   const tag=String.fromCharCode(...bytes.slice(29,32));
-  const macroBridge=tag==='LMA';
+  const family=legendBridgeFamily(tag);
+  const fullBridge=['LC5','LC6','LC7'].includes(family);
+  const macroBridge=fullBridge||tag==='LC4'||tag==='LMA';
   const firmware=legendFirmwareVersion(d);
-  const nativeKeys=legendBridgeFamily(tag)==='LC7' || ['0.29','0.29.2','0.29.3'].includes(firmware);
+  const nativeKeys=family==='LC7' || ['0.29','0.29.2','0.29.3'].includes(firmware);
   const version=nativeKeys?LEGEND_LAYOUT:tag;
   const galaxyVersion=nativeKeys?firmware:null;
   if(version!==LEGEND_LAYOUT)
@@ -26,7 +28,10 @@ export function decodeExtension(report){
     ...(tag==='L30' && bytes[28]===89 ? {sample033:true,sample034:true}:{}),
     ...(tag==='L30' && bytes[28]===90 ? {sample033:true,precision:true}:{}),
     ...(tag==='L30' && [80,84].includes(bytes[28]) ? {sample033:true,precision:true,defaultPrecision:true,...(bytes[28]===84?{triggerT1:true}:{})}:{}),
-    ...(nativeKeys?{nativeKeys:true}:{}),...(macroBridge?{macroBridge:true}:{}),...(macroBridge&&bytes[61]&8?{persistent:true}:{}),...(arc128?{arc128,triggers}:{}),...(bytes[61]&16?{cal72:true}:{}),token:d.getUint32(32,true),...(bytes[61]&64?{lights:true}:{}),...(keyboard?{keyboard:true}:{}),...(directMarkers?{directMarkers:true}:{} )};
+    ...(nativeKeys?{nativeKeys:true}:{}),
+    ...(macroBridge?{macroBridge:true,fullBridge}:{}),
+    ...(tag==='LMA'&&bytes[61]&8?{persistent:true}:{}),
+    ...(arc128?{arc128,triggers}:{}),...(bytes[61]&16?{cal72:true}:{}),token:d.getUint32(32,true),...(bytes[61]&64?{lights:true}:{}),...(keyboard?{keyboard:true}:{}),...(directMarkers?{directMarkers:true}:{} )};
 }
 export async function readExtension(raw){
   return decodeExtension(await transfer(()=>raw.receiveFeatureReport(11)));

@@ -1,0 +1,489 @@
+// Galaxy Studio 0.41 — CN-aligned shell enhancement (Light/Dark, sidebar, orbital cards, Quick-Tune)
+// Wraps existing DOM controls non-destructively so all mirror features and safety guards keep working.
+
+const THEME_KEY = 'galaxy-studio-theme';
+const MODEL_KEY = 'galaxy-studio-model';
+
+const ICONS = {
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="2.2"/></svg>',
+  curve: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 16 4-5 4 2 5-7"/></svg>',
+  feel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/></svg>',
+  pad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4m-2-2v4m7-2h.01m3-2h.01"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6m-5 4h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2Z"/></svg>',
+  test: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 7-6-14-3 7H2"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  fw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>',
+  zip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+  panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'
+};
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {}
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme, lightBtn, darkBtn) {
+  document.body.dataset.ui = theme;
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  if (lightBtn) lightBtn.setAttribute('aria-pressed', String(theme === 'light'));
+  if (darkBtn) darkBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+}
+
+function mountStudioShell() {
+  if (document.body.dataset.studioMounted) return;
+  document.body.dataset.studioMounted = '1';
+  document.body.classList.add('studio-has-rail');
+
+  const appShell = document.querySelector('.app-shell');
+  const main = appShell?.querySelector('main');
+  const connectPanel = document.getElementById('connectPanel');
+  if (!appShell || !main || !connectPanel) return;
+
+  // Ambient backdrop FX
+  const fx = document.createElement('div');
+  fx.className = 'studio-backdrop-fx';
+  fx.setAttribute('aria-hidden', 'true');
+  document.body.prepend(fx);
+
+  // Mobile rail backdrop
+  const mobileBackdrop = document.createElement('div');
+  mobileBackdrop.className = 'studio-rail-backdrop';
+  mobileBackdrop.hidden = true;
+  document.body.append(mobileBackdrop);
+
+  // Sidebar
+  const rail = document.createElement('aside');
+  rail.className = 'studio-rail';
+  rail.setAttribute('aria-label', 'Galaxy Studio Navigation');
+  rail.innerHTML = `
+    <button type="button" class="studio-brand" id="studioHomeBrand" aria-label="Galaxy Studio Overview">
+      <img src="galaxy-logo.svg" width="38" height="38" alt="">
+      <span class="studio-brand-text">Galaxy <b>Studio</b></span>
+      <span class="studio-brand-ver">0.41</span>
+    </button>
+    <nav class="studio-nav" aria-label="Sections">
+      <button type="button" class="studio-nav-btn" data-studio-nav="overview" aria-current="page">
+        ${ICONS.grid}<span class="studio-nav-label">Device Overview</span>
+      </button>
+      <span class="studio-nav-section">Controller Tuning</span>
+      <button type="button" class="studio-nav-btn" data-studio-nav="calibration">
+        ${ICONS.cal}<span class="studio-nav-label">Calibration</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-studio-nav="sticks">
+        ${ICONS.curve}<span class="studio-nav-label">Deadzone &amp; Curves</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-studio-nav="performance">
+        ${ICONS.feel}<span class="studio-nav-label">Stick Feel</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-studio-nav="buttons">
+        ${ICONS.pad}<span class="studio-nav-label">Buttons</span>
+      </button>
+      <span class="studio-nav-section">Device Tools</span>
+      <button type="button" class="studio-nav-btn" data-studio-nav="lighting">
+        ${ICONS.light}<span class="studio-nav-label">Lighting</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-studio-nav="test">
+        ${ICONS.test}<span class="studio-nav-label">Input Test</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-studio-nav="share">
+        ${ICONS.share}<span class="studio-nav-label">Share &amp; Backup</span>
+      </button>
+    </nav>
+    <div class="studio-rail-foot">
+      <button type="button" class="studio-foot-btn" data-studio-proxy="whatsNewToggle">
+        ${ICONS.spark}<span class="studio-rail-foot-label">What&apos;s New</span>
+      </button>
+      <button type="button" class="studio-foot-btn" data-studio-proxy="allSettingsToggle">
+        ${ICONS.list}<span class="studio-rail-foot-label">All Settings</span>
+      </button>
+      <button type="button" class="studio-foot-btn" data-studio-proxy="tuningGuideToggle">
+        ${ICONS.book}<span class="studio-rail-foot-label">Tuning Guide</span>
+      </button>
+      <button type="button" class="studio-foot-btn is-accent" data-studio-proxy="externalFirmwareButton">
+        ${ICONS.fw}<span class="studio-rail-foot-label">Official Updater &#8599;</span>
+      </button>
+      <button type="button" class="studio-foot-btn" data-studio-proxy="offlineDownloadButton">
+        ${ICONS.zip}<span class="studio-rail-foot-label">Download Site (ZIP)</span>
+      </button>
+      <div class="studio-rail-footer-brand">Galaxy <span>&times;</span> Ralmia</div>
+    </div>
+  `;
+  document.body.prepend(rail);
+
+  // Sticky top header
+  const topbar = document.createElement('header');
+  topbar.className = 'studio-topbar';
+  topbar.innerHTML = `
+    <div class="studio-top-left">
+      <button type="button" class="studio-icon-btn studio-mobile-menu" id="studioMobileMenu" aria-label="Open navigation">${ICONS.menu}</button>
+      <button type="button" class="studio-icon-btn studio-collapse-btn" id="studioCollapseBtn" aria-label="Toggle sidebar">${ICONS.panel}</button>
+      <span class="studio-vdiv"></span>
+      <button type="button" class="studio-model-switch" id="studioModelSwitch" title="Switch selected controller model">
+        ${ICONS.pad}<span id="studioModelLabel">CE40U</span>
+      </button>
+      <span class="studio-vdiv"></span>
+      <div class="studio-profiles-bar" id="studioProfilesBar">
+        <span>Profile</span>
+        <div class="studio-profile-pills" role="group" aria-label="Profile slot">
+          <button type="button" data-studio-slot="1" aria-pressed="true">1</button>
+          <button type="button" data-studio-slot="2" aria-pressed="false">2</button>
+          <button type="button" data-studio-slot="3" aria-pressed="false">3</button>
+          <button type="button" data-studio-slot="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+    </div>
+    <div class="studio-top-right" id="studioTopRight">
+      <div class="studio-theme-toggle" role="group" aria-label="Color theme">
+        <button type="button" id="studioThemeLight" aria-label="Light mode" aria-pressed="true">${ICONS.sun}</button>
+        <button type="button" id="studioThemeDark" aria-label="Dark mode" aria-pressed="false">${ICONS.moon}</button>
+      </div>
+    </div>
+  `;
+  main.prepend(topbar);
+
+  // Move live statusBadge & readOnlyLockButton into topbar (preserving all listeners)
+  const topRight = topbar.querySelector('#studioTopRight');
+  const statusBadge = document.getElementById('statusBadge');
+  const lockBtn = document.getElementById('readOnlyLockButton');
+  const restoreBtn = document.getElementById('restoreDefaults');
+  const themeToggle = topbar.querySelector('#studioThemeLight').parentElement;
+  if (restoreBtn) topRight.insertBefore(restoreBtn, themeToggle);
+  if (statusBadge) topRight.insertBefore(statusBadge, themeToggle);
+  if (lockBtn) topRight.insertBefore(lockBtn, themeToggle);
+
+  // Theme setup
+  const lightBtn = topbar.querySelector('#studioThemeLight');
+  const darkBtn = topbar.querySelector('#studioThemeDark');
+  applyTheme(getInitialTheme(), lightBtn, darkBtn);
+  lightBtn.onclick = () => applyTheme('light', lightBtn, darkBtn);
+  darkBtn.onclick = () => applyTheme('dark', lightBtn, darkBtn);
+
+  // Sidebar collapse & mobile drawer
+  const closeMobile = () => {
+    document.body.classList.remove('studio-mobile-open');
+    mobileBackdrop.hidden = true;
+  };
+  topbar.querySelector('#studioCollapseBtn').onclick = () => {
+    document.body.classList.toggle('studio-collapsed');
+  };
+  topbar.querySelector('#studioMobileMenu').onclick = () => {
+    const open = document.body.classList.toggle('studio-mobile-open');
+    mobileBackdrop.hidden = !open;
+  };
+  mobileBackdrop.onclick = closeMobile;
+
+  // Proxy footer actions straight to the existing mirror buttons
+  rail.querySelectorAll('[data-studio-proxy]').forEach(btn => {
+    btn.onclick = () => {
+      closeMobile();
+      document.getElementById(btn.dataset.studioProxy)?.click();
+    };
+  });
+
+  // Model selection state (CE40U / ZDU01)
+  let selectedModel = 'CE40U';
+  try {
+    const saved = localStorage.getItem(MODEL_KEY);
+    if (saved === 'CE40U' || saved === 'ZDU01') selectedModel = saved;
+  } catch {}
+  const modelLabel = topbar.querySelector('#studioModelLabel');
+
+  // Enhance #connectPanel into CN's Overview layout (without breaking any IDs)
+  const cards = Array.from(connectPanel.querySelectorAll('.pad-card'));
+  const steps = document.getElementById('connectSteps');
+  const hint = connectPanel.querySelector('[data-hint]');
+  const offlineTest = document.getElementById('offlineTest');
+  const offlineShare = document.getElementById('offlineShareCodes');
+
+  const head = document.createElement('div');
+  head.className = 'studio-overview-head';
+  head.innerHTML = `
+    <div>
+      <h1>Device Overview</h1>
+      <p id="studioOverviewSub">Switch to <strong>XBOX mode</strong>, connect via USB data cable, and select your controller. Unlock Read-Only Lock before applying changes.</p>
+    </div>
+    <div class="studio-device-actions">
+      <button type="button" class="studio-pill-btn" data-ov-proxy="externalFirmwareButton">${ICONS.fw} Official Updater &#8599;</button>
+      <button type="button" class="studio-pill-btn" data-ov-proxy="offlineDownloadButton">${ICONS.zip} Download Site (ZIP)</button>
+    </div>
+  `;
+  head.querySelectorAll('[data-ov-proxy]').forEach(btn => {
+    btn.onclick = () => document.getElementById(btn.dataset.ovProxy)?.click();
+  });
+  if (steps) steps.hidden = true;
+
+  const pair = document.createElement('div');
+  pair.className = 'studio-pair';
+
+  cards.forEach((card, idx) => {
+    const isLegend = idx === 1 || card.querySelector('#legendTitle');
+    const code = isLegend ? 'ZDU01' : 'CE40U';
+    card.dataset.model = code;
+    const img = card.querySelector('img');
+    const h1 = card.querySelector('h1');
+
+    const cardHead = document.createElement('div');
+    cardHead.className = 'studio-card-head';
+    const titleWrap = document.createElement('div');
+    if (h1) titleWrap.append(h1);
+    const codeEl = document.createElement('span');
+    codeEl.className = 'studio-model-code';
+    codeEl.textContent = code;
+    titleWrap.append(codeEl);
+
+    const dot = document.createElement('span');
+    dot.className = 'studio-choice-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    dot.innerHTML = ICONS.check;
+    cardHead.append(titleWrap, dot);
+
+    const scene = document.createElement('div');
+    scene.className = 'studio-scene';
+    const outerOrbit = document.createElement('span');
+    outerOrbit.className = 'studio-orbit is-outer';
+    outerOrbit.setAttribute('aria-hidden', 'true');
+    const innerOrbit = document.createElement('span');
+    innerOrbit.className = 'studio-orbit';
+    innerOrbit.setAttribute('aria-hidden', 'true');
+    scene.append(outerOrbit, innerOrbit);
+    if (img) scene.append(img);
+
+    card.prepend(scene);
+    card.prepend(cardHead);
+    card.addEventListener('click', ev => {
+      if (ev.target.closest('button')) return;
+      setSelectedModel(code);
+    });
+    pair.append(card);
+  });
+
+  const extras = document.createElement('div');
+  extras.className = 'studio-overview-extras';
+  if (offlineTest) extras.append(offlineTest);
+  if (offlineShare) extras.append(offlineShare);
+
+  const quickTitle = document.createElement('h2');
+  quickTitle.className = 'studio-quick-title';
+  quickTitle.textContent = 'Quick Tune';
+
+  const quick = document.createElement('div');
+  quick.className = 'studio-quick';
+  quick.innerHTML = `
+    <button type="button" class="studio-quick-card" data-studio-quick="performance">
+      <span class="studio-quick-icon">${ICONS.feel}</span>
+      <span class="studio-quick-body">
+        <strong>Stick Feel</strong>
+        <small>Grades A–H, sampling &amp; anti-snapback</small>
+      </span>
+      <span class="studio-quick-chev">${ICONS.chev}</span>
+    </button>
+    <button type="button" class="studio-quick-card is-violet" data-studio-quick="buttons">
+      <span class="studio-quick-icon">${ICONS.pad}</span>
+      <span class="studio-quick-body">
+        <strong>Button Mapping</strong>
+        <small>Remaps, combos, macros &amp; turbo</small>
+      </span>
+      <span class="studio-quick-chev">${ICONS.chev}</span>
+    </button>
+    <button type="button" class="studio-quick-card is-green" data-studio-quick="share">
+      <span class="studio-quick-icon">${ICONS.share}</span>
+      <span class="studio-quick-body">
+        <strong>Share Codes &amp; Backup</strong>
+        <small>GS1- share codes &amp; .json config files</small>
+      </span>
+      <span class="studio-quick-chev">${ICONS.chev}</span>
+    </button>
+  `;
+
+  connectPanel.prepend(quick);
+  connectPanel.prepend(quickTitle);
+  connectPanel.prepend(extras);
+  if (hint) connectPanel.prepend(hint);
+  connectPanel.prepend(pair);
+  connectPanel.prepend(head);
+
+  function setSelectedModel(code) {
+    selectedModel = code;
+    try { localStorage.setItem(MODEL_KEY, code); } catch {}
+    modelLabel.textContent = code === 'ZDU01' ? 'Ultimate Legend' : 'Classic Equation';
+    cards.forEach(card => card.classList.toggle('is-selected', card.dataset.model === code));
+  }
+  setSelectedModel(selectedModel);
+
+  topbar.querySelector('#studioModelSwitch').onclick = () => {
+    setSelectedModel(selectedModel === 'CE40U' ? 'ZDU01' : 'CE40U');
+  };
+
+  // Profile 1–4 topbar switcher proxies into active #u2Profiles slot buttons when present
+  const slotBtns = Array.from(topbar.querySelectorAll('[data-studio-slot]'));
+  slotBtns.forEach(btn => {
+    btn.onclick = () => {
+      const slot = btn.dataset.studioSlot;
+      const real = document.querySelector(`#u2Profiles [data-slot="${slot}"], #u2Profiles .slot-grid button:nth-child(${slot})`);
+      if (real && !real.disabled) real.click();
+      else navigate('performance');
+    };
+  });
+
+  // Sync navigation between sidebar & real workbench-tabs
+  function setActiveNav(key) {
+    rail.querySelectorAll('.studio-nav-btn').forEach(btn => {
+      const isCur = btn.dataset.studioNav === key;
+      if (isCur && btn.getAttribute('aria-current') !== 'page') btn.setAttribute('aria-current', 'page');
+      else if (!isCur && btn.hasAttribute('aria-current')) btn.removeAttribute('aria-current');
+    });
+  }
+
+  function showHintNote(msg) {
+    const toast = document.getElementById('toast');
+    if (toast) {
+      toast.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(showHintNote._t);
+      showHintNote._t = setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+  }
+
+  function navigate(target) {
+    closeMobile();
+    const awaiting = document.body.classList.contains('awaiting-pad');
+    if (target === 'overview') {
+      if (connectPanel.hidden) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      setActiveNav('overview');
+      return;
+    }
+    if (target === 'test') {
+      if (awaiting && offlineTest && !offlineTest.hidden) {
+        offlineTest.click();
+        setActiveNav('test');
+        return;
+      }
+      if (!awaiting) {
+        document.querySelector('[data-workbench-page="buttons"]')?.click();
+        document.querySelector('[data-page="buttonTest"]')?.click();
+        setActiveNav('test');
+        return;
+      }
+      showHintNote('Connect a controller above to open Input Test.');
+      return;
+    }
+    if (target === 'share' && awaiting && offlineShare) {
+      offlineShare.click();
+      setActiveNav('share');
+      return;
+    }
+    if (awaiting) {
+      const labels = {
+        calibration: 'Calibration',
+        sticks: 'Deadzone & Curves',
+        performance: 'Stick Feel',
+        buttons: 'Buttons',
+        lighting: 'Lighting'
+      };
+      showHintNote(`Connect your ${selectedModel === 'ZDU01' ? 'Ultimate Legend' : 'CE40U'} above to open ${labels[target] || 'this tab'}.`);
+      const targetCard = connectPanel.querySelector(`.pad-card[data-model="${selectedModel}"]`);
+      targetCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const tab = document.querySelector(`[data-workbench-page="${target}"]`);
+    if (tab) {
+      tab.click();
+      setActiveNav(target);
+    }
+  }
+
+  rail.querySelector('#studioHomeBrand').onclick = () => navigate('overview');
+  rail.querySelectorAll('.studio-nav-btn').forEach(btn => {
+    btn.onclick = () => navigate(btn.dataset.studioNav);
+  });
+  quick.querySelectorAll('[data-studio-quick]').forEach(btn => {
+    btn.onclick = () => navigate(btn.dataset.studioQuick);
+  });
+
+  // Wire Share Codes JSON Config Backup proxies to real #importButton / #exportButton / My Presets
+  function bindJsonProxies() {
+    const jImp = document.getElementById('scJsonImportBtn');
+    const jExp = document.getElementById('scJsonExportBtn');
+    const jPre = document.getElementById('scOpenPresetsBtn');
+    const realImp = document.getElementById('importButton');
+    const realExp = document.getElementById('exportButton');
+    if (jImp && realImp && !jImp.dataset.bound) {
+      jImp.dataset.bound = '1';
+      jImp.onclick = () => realImp.click();
+    }
+    if (jExp && realExp && !jExp.dataset.bound) {
+      jExp.dataset.bound = '1';
+      jExp.onclick = () => realExp.click();
+    }
+    if (jPre && !jPre.dataset.bound) {
+      jPre.dataset.bound = '1';
+      jPre.onclick = () => {
+        document.querySelector('[data-workbench-page="buttons"]')?.click();
+        document.querySelector('[data-page="personal"]')?.click();
+      };
+    }
+    if (jImp && realImp && jImp.disabled !== realImp.disabled) jImp.disabled = realImp.disabled;
+    if (jExp && realExp && jExp.disabled !== realExp.disabled) jExp.disabled = realExp.disabled;
+  }
+
+  // Keep nav highlight, repair button location, and JSON backup buttons synced with app.js state
+  let syncing = false;
+  const syncState = () => {
+    if (syncing) return;
+    syncing = true;
+    try {
+      bindJsonProxies();
+      // Move #repairConnection into overview actions once mounted
+      const repairBtn = document.getElementById('repairConnection');
+      const actions = head.querySelector('.studio-device-actions');
+      if (repairBtn && actions && repairBtn.parentElement !== actions) {
+        actions.append(repairBtn);
+      }
+      // Keep profile slot bar visible only when #u2Profiles exists and is rendered
+      const profilesBar = topbar.querySelector('#studioProfilesBar');
+      const slotButtons = Array.from(document.querySelectorAll('#u2Profiles [data-slot]'));
+      if (profilesBar) {
+        slotBtns.forEach(btn => {
+          const idx = btn.dataset.studioSlot;
+          const match = slotButtons.find(el => el.dataset.slot === idx);
+          const pressed = match ? match.getAttribute('aria-pressed') === 'true' || match.classList.contains('is-active') : idx === '1';
+          if (btn.getAttribute('aria-pressed') !== String(pressed)) btn.setAttribute('aria-pressed', String(pressed));
+        });
+      }
+      // Sync active sidebar button from workbench tabs when connected
+      if (connectPanel.hidden) {
+        const selectedTab = document.querySelector('.workbench-tabs button.selected, .workbench-tabs button[aria-selected="true"]');
+        const activeKey = selectedTab?.dataset.workbenchPage;
+        if (activeKey) setActiveNav(activeKey);
+      } else {
+        setActiveNav('overview');
+      }
+    } finally {
+      syncing = false;
+    }
+  };
+
+  syncState();
+  const observer = new MutationObserver(() => syncState());
+  observer.observe(main, { attributes: true, subtree: true, attributeFilter: ['hidden', 'disabled', 'class', 'aria-selected'] });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', mountStudioShell, { once: true });
+} else {
+  mountStudioShell();
+}

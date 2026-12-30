@@ -1,9 +1,9 @@
-import {batchesPerMs} from './legend-codec.js?v=31';
-import {decodeSettings, sameSettings, tuningVersion} from './legend-codec.js?v=31';
-import {wideCenter,CENTER_LIMIT,nativeShape, capture07, readShape, sameShape, transfer, validShape} from './legend-shape.js?v=31';
-import {FULL, SIDES, checkCapture, stationary, shifted, rimSamples, rimEstimate, median} from './u2-analysis.js?v=31';
-import {sweepEndpoint} from './u2-analysis08.js?v=31';
-import {calibrationReady} from './legend-extension.js?v=31';
+import {batchesPerMs} from './legend-codec.js?v=32';
+import {decodeSettings, sameSettings, tuningVersion} from './legend-codec.js?v=32';
+import {wideCenter,CENTER_LIMIT,nativeShape, capture07, readShape, sameShape, transfer, validShape} from './legend-shape.js?v=32';
+import {FULL, SIDES, checkCapture, stationary, shifted, rimSamples, rimEstimate, median} from './u2-analysis.js?v=32';
+import {sweepEndpoint} from './u2-analysis08.js?v=32';
+import {calibrationReady} from './legend-extension.js?v=32';
 
 const SWEEP_MS=16;
 const SETTLE_MS=640;

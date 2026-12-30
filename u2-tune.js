@@ -1,13 +1,13 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=31';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=31';
-import { factoryBusy } from './calibration-ui.js?v=31';
+import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=32';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=32';
+import { factoryBusy } from './calibration-ui.js?v=32';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=31';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=31';
-import { mountLab07 } from './u2-lab-ui.js?v=31';
-import { writeTune } from './u2-auto.js?v=31';
-import { readTriggers } from './u2-triggers.js?v=31';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=31';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=32';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=32';
+import { mountLab07 } from './u2-lab-ui.js?v=32';
+import { writeTune } from './u2-auto.js?v=32';
+import { readTriggers } from './u2-triggers.js?v=32';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=32';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];
@@ -57,11 +57,11 @@ function editor(side, name=names[side], shift=false) {
         <small id="${side}SnapHint">${snapHint} Too strong slows direction reversals.</small>
       </div>
     </div>
-    <div class="axis-flips" role="group" aria-label="${name} orientation" hidden>
+    ${shift ? '' : `<div class="axis-flips" role="group" aria-label="${name} orientation" hidden>
       <label class="axis-flip"><input id="${side}FlipX" type="checkbox" disabled><span>X-Axis Flip (Left/Right)</span></label>
       <label class="axis-flip"><input id="${side}FlipY" type="checkbox" disabled><span>Y-Axis Flip (Up/Down)</span></label>
       <small>Saved with the active profile.</small>
-    </div>`}
+    </div>`}`}
   </section>`;
 }
 function shiftLayerEditor() {
@@ -142,6 +142,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       refresh(true,true);
       return;
     }
+    normalizeSampleSelection(draft);
     if (s?.profiles) {
       s.edits ??= {slot:s.profiles.boot||1,base:s.profiles,config:active.config};
       s.edits.deadline=performance.now()+saveDelay;
@@ -471,14 +472,14 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     if (active?.filterTest && !b.disabled) { draft.batchFilter=b.dataset.batchFilter==='1'; edited(); }
   };
   for (const b of all('[data-sample-algorithm]')) b.onclick=()=>{
-    if (!b.disabled && selectSample(draft,b)) edited();
+    if (hasSample033() && !b.disabled && selectSample(draft,b)) edited();
   };
   for(const b of all('[data-usb-hz]')) b.onclick=()=>{draft.usbHz=+b.dataset.usbHz;edited();};
   for(const b of all('[data-khz]')) b.onclick=()=>{
-    if (changeRate(draft,+b.dataset.khz,hasPresets032()||hasSample033(),fillFilters)) edited();
+    if (!b.disabled && changeRate(draft,+b.dataset.khz,hasPresets032()||hasSample033(),fillFilters)) edited();
   };
   for(const b of all('[data-u2side]')) b.onclick=()=>{
-    if (draft[b.dataset.u2side]!==b.dataset.grade) { draft[b.dataset.u2side]=b.dataset.grade; edited(); }
+    if (!b.disabled && chooseGrade(draft,b.dataset.u2side,b.dataset.grade)) edited();
   };
   for(const side of editSides) {
     const w=el(side+'Window'),t=el(side+'Threshold');
@@ -552,13 +553,18 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
   }
   async function processJob(s) {
     const job=s.job;
+    let started=false;
     try {
       if (job.control.signal.aborted) throw new DOMException('Canceled','AbortError');
       if (job.tuneRevision!==active.revision || job.revision!==s.shape.revision)
         throw new Error('Controller settings changed. Please retry.');
+      started=true;
       const data=await job.task(s.device);
       if (session!==s) return;
-      if (job.writes) {
+      if (job.writes==='ram') {
+        s.shape=data;
+        measure.reset();
+      } else if (job.writes) {
         if (data.state) acceptProfile(s,data);
         else {
           s.shape=data;
@@ -575,7 +581,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       job.resolve(data);
     } catch (err) {
       job.reject(err);
-      if (job.writes && session===s && !err.readOnlyBlocked)
+      if (started && job.writes && !err.rejected && session===s && !err.readOnlyBlocked)
         stop('Calibration apply could not be confirmed. '+err.message+' Reconnect to verify.');
     } finally {
       if (session===s) {
@@ -588,7 +594,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
         s.checked=0;
         s.changed=performance.now();
         refresh();
-        s.timer=setTimeout(()=>poll(s),20);
+        s.timer=setTimeout(()=>poll(s),job.writes==='ram'?0:20);
         schedule(s,0);
       }
     }
@@ -644,7 +650,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     try {
       const w=s.write;
       // Sample input between normal settings polls, in the same USB queue.
-      if (!w && active && (testingButtons() || lab.factoryOpen) && performance.now()-s.settingsAt<150) {
+      if (!w && active && (testingButtons() || lab.factoryOpen || lab.centerOpen) && performance.now()-s.settingsAt<150) {
         await readTrace(s,active.mode);
         return;
       }
@@ -690,7 +696,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       if (s.latency) v.latency=true;
       const now=performance.now();
       let factoryChanged=false;
-      if (s.factory && lab.calibrationOpen && !s.job && !w) {
+      if (s.factory && (lab.calibrationOpen || factoryBusy(s.factory.state)) && !s.job && !w) {
         const status=await readTriggers(s.device);
         if (session!==s) return;
         factoryChanged=updateFactory(s,status,v.mode);
@@ -812,9 +818,12 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
     const baseDef=active?.config.leftRadial!==undefined?DEFAULTS18:version>=11?DEFAULTS11:version>=9?DEFAULTS09:DEFAULTS;
     const defaults=defaultFeel(baseDef,hasSample033());
     if (active?.supportsAxisFlip) Object.assign(defaults,FLIP_DEFAULTS);
-    if (active?.supportsShift) Object.assign(defaults,SHIFT_DEFAULTS);
+    if (active?.supportsShift) Object.assign(defaults,SHIFT_DEFAULTS,active.customShift?{}:{shiftTrigger:'LB'});
+    normalizeSampleSelection(defaults);
+    if (active?.supportsLowLatency) defaults[active.filterTest?'batchFilter':'lowLatency']=false;
     if (s?.profiles) return replaceTune(restore?defaults:draft);
     const config={...(restore?defaults:draft)};
+    normalizeSampleSelection(config);
     if (!s || !active || s.write || s.job || measuring || !validSettings(config,tuningVersion(active),s.fastSampling,!!active.supportsAxisFlip,!!active.supportsLowLatency,!!active.supportsShift)) return;
     const token=(crypto.getRandomValues(new Uint32Array(1))[0] || 1);
     s.write={config,reset:restore,token:token===active.token ? (token+1)>>>0 || 1 : token,
@@ -876,12 +885,15 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       return session.trace;
     },
     get supportsTurbo() { return session?.profiles?.profileVersion>=22; },
-    get triggerCalibration() { return !!session?.triggerCalibration; },
+    get triggerCalibration() { return !!session?.triggerCalibration && session.profiles?.profileVersion>=25; },
     get factoryBuild() { return session?.shape?.factoryOnly; },
     get legacyModule() { return session?.shape?.moduleCalibration; },
     get locked() { return locked; },
     get saving() { return saving; },
     select: lab.select,
-    withDevice(task,control=new AbortController(),writes=false) { return exclusive(task,control,writes); }
+    withDevice(task,control=new AbortController(),writes=false) {
+      if (writes && (session?.edits || session?.action)) return Promise.reject(new Error('Wait for the current profile save to finish first.'));
+      return exclusive(task,control,writes);
+    }
   };
 }

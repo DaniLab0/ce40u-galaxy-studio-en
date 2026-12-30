@@ -1,12 +1,12 @@
-import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=31';
-import {jointReport,readTriggers} from './u2-triggers.js?v=31';
-import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=31';
-import {validateCurve} from './protocol.js?v=31';
+import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=32';
+import {jointReport,readTriggers} from './u2-triggers.js?v=32';
+import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=32';
+import {validateCurve} from './protocol.js?v=32';
 import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
   curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse, unpackCurve,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=31';
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=32';
 import {assertWritable, guardWrite, confirmDestructive, isReadOnlyLocked} from './safety.js';
-import {diagnostic, firmwareFailure, saveFailure} from './legend-save-diagnostics.js?v=31';
+import {diagnostic, firmwareFailure, saveFailure} from './legend-save-diagnostics.js?v=32';
 
 const REJECTED=2, REFERENCE_CHANGED=6;
 const axes=['Left Stick','Right Stick'];

@@ -1,4 +1,4 @@
-import { IAP_DEVICE } from './u2-iap-update.js?v=31';
+import { IAP_DEVICE } from './u2-iap-update.js?v=32';
 
 // Both controllers share their USB IDs. Never forget unrelated gamepads or
 // upgrade interfaces, even if the user previously allowed them on this site.
@@ -124,7 +124,10 @@ export function mountConnectionRepair({isBoard, available, reset, connect}) {
     if (!available() || dialog.open) return;
     pickOnly = false;
     missing.hidden = true;
-    status.textContent = 'Connect only one controller in XBOX mode. Continuing clears this site’s saved USB permission for it so you can re-select it cleanly.';
+    retry.hidden = !navigator.hid;
+    status.textContent = navigator.hid
+      ? 'Connect only one controller in XBOX mode. Continuing clears this site’s saved USB permission for it so you can re-select it cleanly.'
+      : 'This browser does not support WebHID. Open Galaxy Studio in Chrome or Edge on desktop to reconnect your controller.';
     retry.textContent = 'Clear Permission & Reconnect';
     dialog.showModal();
   };

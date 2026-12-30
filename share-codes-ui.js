@@ -2,7 +2,7 @@ import {
   SHARE_SCHEMA, MODEL_LABELS, SUPPORTED_MAX_FW,
   encodeShareCode, decodeShareCode, planShareImport,
   summarizeStickFeel, summarizeStickResponse, summarizeCurves, summarizeTriggers, summarizeMappings
-} from './share-codes.js?v=31';
+} from './share-codes.js?v=32';
 import { guardWrite, confirmDestructive } from './safety.js';
 
 const SECTION_DEFS = [
@@ -103,6 +103,20 @@ export function mountShareCodes(root, adapter) {
       </div>
 
       <p class="sc-status" id="scImportStatus" role="status"></p>
+    </article>
+
+    <article class="sc-card" aria-labelledby="scJsonTitle">
+      <div class="sc-head">
+        <h2 id="scJsonTitle">JSON Config Backup (.json)</h2>
+        <span class="sc-pill">Full File · Local</span>
+      </div>
+      <p class="sc-sub">Upstream Galaxy Studio&rsquo;s <code>.json</code> config format (<code>ce40u-studio-draft</code> v3). Unlike compact <code>GS1-</code> Share Codes above, <code>.json</code> files are meant for full local backups on factory / legacy CE40U sessions rather than cross-controller sharing. Also check <strong>My Presets</strong> for local browser preset export.</p>
+      <div class="sc-actions">
+        <button type="button" class="button button-outline" id="scJsonImportBtn" disabled>&uarr; Import .json</button>
+        <button type="button" class="button button-outline" id="scJsonExportBtn" disabled>&darr; Export .json</button>
+        <button type="button" class="button button-ghost" id="scOpenPresetsBtn">Open My Presets</button>
+      </div>
+      <p class="sc-note" id="scJsonHint">Buttons automatically unlock when a compatible controller state is connected and Read-Only Lock is OFF (for import).</p>
     </article>
   `;
 

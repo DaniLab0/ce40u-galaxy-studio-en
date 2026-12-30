@@ -1,18 +1,18 @@
-import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, sampleName, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, chooseGrade, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=31';
+import { defaultFeel, normalizeSampleSelection, selectSample, syncSampleChoice, sampleName, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, chooseGrade, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=32';
 export { stickModes };
-import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=31';
+import { pulsePacket, batchesPerMs, FIRMWARE_NAME, firmwareVersion, readKeyboardVersion, tuningVersion, ratesFor, BANDS, BANDS11, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './legend-codec.js?v=32';
 import { decodeTrace06 } from './lab-trace.js';
-import { sourceFrame } from './legend-extension.js?v=31';
-import { legendBridgeFamily } from './u2-codec.js?v=31';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=31';
-import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=31';
-import { mountMotors } from './legend-motors.js?v=31';
-import { mountLab07 } from './u2-lab-ui.js?v=31';
-import { factoryBusy } from './calibration-ui.js?v=31';
-import { linkedProfiles, linkProfile, currentProfile } from './legend-light.js?v=31';
-import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=31';
-import { readT1, verifyT1 } from './legend-trigger-t1.js?v=31';
-import { diagnostic, saveFailure, saveNotice } from './legend-save-diagnostics.js?v=31';
+import { sourceFrame } from './legend-extension.js?v=32';
+import { legendBridgeFamily } from './u2-codec.js?v=32';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=32';
+import { readShape, sameShape, supportsLatency, requestFactory, transfer } from './legend-shape.js?v=32';
+import { mountMotors } from './legend-motors.js?v=32';
+import { mountLab07 } from './u2-lab-ui.js?v=32';
+import { factoryBusy } from './calibration-ui.js?v=32';
+import { linkedProfiles, linkProfile, currentProfile } from './legend-light.js?v=32';
+import { mountProfiles, readProfiles, changeProfile, applyBoundary } from './legend-profiles.js?v=32';
+import { readT1, verifyT1 } from './legend-trigger-t1.js?v=32';
+import { diagnostic, saveFailure, saveNotice } from './legend-save-diagnostics.js?v=32';
 import { guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window', 'Threshold', 'Radial', 'Turn'];
@@ -970,7 +970,7 @@ export function mountU2Tune(root, { onDisconnect, onLock, openFactoryCalibration
     const lc7 = s.device.legend && legendBridgeFamily(s.device.snapshot.extension.tag) === 'LC7';
     if (!lc7) s.outputTrace = trace;
     if (s.device.legend && (watchKeys?.() || (lc7 && testingButtons())) && !s.job && !s.write) {
-      const source = sourceFrame(await s.device.receiveFeatureReport(11));
+      const source = sourceFrame(await s.device.receiveFeatureReport(11), true);
       if (session !== s) return null;
       if (source && (source.version !== s.device.snapshot.extension.version || source.tag !== s.device.snapshot.extension.tag))
         throw Error('Button firmware changed. Please reconnect.');

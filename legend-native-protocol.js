@@ -1,6 +1,6 @@
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=31';
-import { readExtension } from './legend-extension.js?v=31';
-import { LEGEND_M4_TAG, LEGEND_RESET_TAGS, legendBridgeFamily } from './u2-codec.js?v=31';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=32';
+import { readExtension } from './legend-extension.js?v=32';
+import { LEGEND_M4_TAG, LEGEND_RESET_TAGS, legendBridgeFamily } from './u2-codec.js?v=32';
 import { assertWritable } from './safety.js';
 
 // ZDU01 original U1 configuration transport.
