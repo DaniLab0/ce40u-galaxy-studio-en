@@ -1,8 +1,8 @@
-import {decodeSettings} from './u2-codec.js?v=20';
-import {readShape, sameShape, transfer} from './u2-lab07.js?v=20';
-import {changeProfile, readProfiles, REFERENCE_CHANGED} from './u2-profiles.js?v=20';
-import {captureRest, capturePresses, limitsWithDeadzone, readTriggers} from './u2-triggers.js';
-import {CLEAR_T1, describeT1, captureT1, prepareT1, readT1} from './legend-trigger-t1.js?v=20';
+import {decodeSettings} from './u2-codec.js?v=29';
+import {readShape, sameShape, transfer} from './u2-lab07.js?v=29';
+import {changeProfile, readProfiles, REFERENCE_CHANGED} from './u2-profiles.js?v=29';
+import {captureRest, capturePresses, limitsWithDeadzone, readTriggers} from './u2-triggers.js?v=29';
+import {CLEAR_T1, describeT1, captureT1, prepareT1, readT1} from './legend-trigger-t1.js?v=29';
 import {assertWritable} from './safety.js';
 
 const same = (a, b) => a.length === b.length && a.every((n, i) => n === b[i]);
@@ -11,7 +11,7 @@ const same = (a, b) => a.length === b.length && a.every((n, i) => n === b[i]);
 // center and rim enabled. A disabled, all-zero center is already an identity
 // transform. Never activate stored nonzero offsets or a disabled rim.
 function jointShape(shape) {
-  if ((shape.flags & 5) === 5) return shape;
+  if (shape.layers || (shape.flags & 5) === 5) return shape;
   if ((shape.flags & 4) && shape.center.every(n => n === 0)) return {...shape, flags: shape.flags | 1};
   throw new Error('Current stick calibration cannot be preserved as-is. Trigger calibration stopped — check stick calibration first.');
 }
@@ -204,7 +204,7 @@ export function mountTriggerCalibration(root, run) {
     render();
     status('Clearing and verifying calibration…');
     try {
-      await run(d => prepareT1(d, null, CLEAR_T1, current.control.signal), current.control, true);
+      await run(d => prepareT1(d, null, CLEAR_T1, current.control.signal), current.control, true, 'Restore Trigger Auto-Detect');
       if (job === current) {
         q('record').textContent = 'Current travel  Auto-detect travel';
         status('Cleared. Release both triggers, replug the controller, and press each fully once.');

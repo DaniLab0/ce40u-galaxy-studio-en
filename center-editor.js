@@ -1,4 +1,5 @@
-import {isTen, decodeTen} from './u2-curves.js?v=20';
+import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=29';
+import {isTen, decodeTen} from './u2-curves.js?v=29';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];
@@ -124,6 +125,21 @@ export function makeCenterShape(old, draft, legend, goals = []) {
   }
   const before = effective(old), moved = [0, 1].filter(i => !eq(segment(before, i), segment(draft, i)));
   const shape = { ...old, center: [...old.center], soft: [...old.soft], rim: old.rim.map(a => [...a]) };
+  if (old.layers) {
+    const manual = old.layers.manual.slice();
+    const changed = [];
+    for (const i of [0, 1]) {
+      const prior = manual[i];
+      if (goals[i] === false) manual[i] = null;
+      else if (goals[i] || moved.includes(i)) manual[i] = segment(draft, i);
+      if (String(prior) !== String(manual[i])) changed.push(i);
+    }
+    if (!changed.length) return { shape: old, changed, custom: [] };
+    for (const i of moved) shape.rim[i].fill(29439);
+    const next = withLayers(shape, { manual });
+    if (!(next.flags & 5)) next.flags |= 4;
+    return { shape: next, changed, custom: moved.filter(i => old.rim[i].some(x => x !== 29439)) };
+  }
   const changed = [0, 1].filter(i => moved.includes(i) || !!(goals[i] && old.soft[i]));
   if (moved.length) {
     shape.center = [...draft];
@@ -452,9 +468,13 @@ export function createCenterEditor(root, opts = {}) {
     $('[data-unreachable]').hidden = !missed;
     $('[data-unreachable]').textContent = missed ? 'Current offset range, deadzone, or response curve limits this target. Check predicted and live output before saving.' : '';
     $('[data-align]').disabled = blocked || !can;
-    $('[data-zero]').disabled = blocked || (!center.some(Boolean) && !goals[side] && !base.soft[side]);
+    const preview = makeCenterShape(base, draft, legend, goals).shape;
+    const zero = $('[data-zero]');
+    zero.lastChild.textContent = base.layers ? 'Clear Custom Center' : 'Clear Center Offset';
+    zero.disabled = blocked || (base.layers ? !preview.layers.manual[side] : !center.some(Boolean) && !goals[side] && !base.soft[side]);
+    if (base.layers) $('[data-info]').textContent += '  /  ' + SIDES[side] + ' · ' + sourceName(preview, side);
     const confirmed = actual ? effective(actual) : effective(base);
-    const synced = !sending && !failed && eq(confirmed, draft) && (!actual || eq(actual.soft, makeCenterShape(base, draft, legend, goals).shape.soft));
+    const synced = !sending && !failed && eq(confirmed, draft) && (!actual || (sameLayers(actual, preview) && eq(actual.soft, preview.soft)));
     $('[data-confirmed]').textContent = rest ? pairText(c, signed) : 'Waiting';
     showZones();
     $('[data-quick]').disabled = $('[data-sample]').disabled = blocked || (!demo && !synced);
@@ -486,6 +506,10 @@ export function createCenterEditor(root, opts = {}) {
       else if (custom.length) note.textContent = 'Outer rim for ' + custom.map(i => SIDES[i]).join(', ') + ' will reset to default. Use Restore Previous to undo.';
       else if (changed.length) note.textContent = 'Saved values persist after power off.';
       else if (sample) note.textContent = 'Auto-Zero will re-sample ' + SIDES[side] + '.';
+      if (base.layers && !pending && !failed && !lock) {
+        const fallback = sourceName(withLayers(preview, { manual: [null, null] }), side);
+        note.textContent += ' Clearing custom uses ' + fallback + '.';
+      }
     }
     $('[data-table]').innerHTML = '<table><thead><tr><th>Axis</th><th>Before (Q15)</th><th>' + (demo ? 'Draft' : 'Readback') + ' (Q15)</th><th>Resting (Q15)</th></tr></thead><tbody>' + AXES.map((axis, i) => `<tr><td>${axis}</td><td>${effective(base)[i]}</td><td>${demo ? draft[i] : confirmed[i]}</td><td>${sample ? sample.mid[i] : '—'}</td></tr>`).join('') + '</tbody></table>';
     root.classList.toggle('cm-locked', blocked || !can);
@@ -495,15 +519,16 @@ export function createCenterEditor(root, opts = {}) {
     if (lock || pending || !base) return false;
     const info = pointInfo();
     if (!clear && !info.can) return false;
-    const goal = clear ? (info.model?.output([0, 0]) || [0, 0]) : pair.map(v => clamp(iround(v)));
-    const p = clear ? [0, 0] : info.model.solve(goal);
-    if (eq(p, info.center) && goals[side] && eq(goals[side], goal)) return false;
+    const fallback = base.layers ? advancedPair(base, side) : [0, 0];
+    const goal = clear ? (info.model?.output(fallback) || [0, 0]) : pair.map(v => clamp(iround(v)));
+    const p = clear ? fallback : info.model.solve(goal);
+    if (!clear && eq(p, info.center) && goals[side] && eq(goals[side], goal)) return false;
     if (record) { history.push({ side, center: [...draft], goals: goals.slice() }); if (history.length > 100) history.shift(); }
     if (!drag && goal.some(n => Math.abs(n) > scale() + .5)) {
       zoom = base.center50 ? 50 : 10;
       $('[data-zoom]').value = String(zoom);
     }
-    goals[side] = goal; draft.splice(side * 2, 2, ...p); message(); success = false;
+    goals[side] = clear && base.layers ? false : goal; draft.splice(side * 2, 2, ...p); message(); success = false;
     render(); publish(); return true;
   }
   function nudge(i, d) {
@@ -603,16 +628,16 @@ export function createCenterEditor(root, opts = {}) {
     const prefix = demo ? 'this preview' : 'Profile ' + slot;
     const inactive = !(base.flags & 1) && base.center.some(Boolean);
     const large = changed.some(i => segment(draft, i).some(v => Math.abs(v) > (legend ? 3276 : 1638)));
-    const singleZero = changed.length === 1 && goals[side]?.every(v => v === 0) && changed[0] === side;
+    const singleZero = changed.length === 1 && goals[side] && goals[side].every(v => v === 0) && changed[0] === side;
     if (!demo && singleZero && !inactive && !large && !custom.length && !base.soft[side]) {
       opts.apply?.(shape);
       return;
     }
-    $('[data-review]').innerHTML = changed.map(i => `<div><b>${SIDES[i]}</b>  ${sample && goals[i] ? 'Target output ' + pairText(goals[i], signed) : 'Clear center offset'}</div>`).join('') +
-      `<div>${custom.length ? 'Outer rim table for ' + custom.map(i => SIDES[i]).join(', ') + ' will reset to default and needs re-measuring. ' : ''}Legacy return damping will be cleared for the adjusted stick; factory calibration and other feel settings stay untouched.</div><div>${demo ? 'Updates this preview only; resets on refresh.' : 'Saves to ' + prefix + ' and persists after power off.'}</div>`;
+    $('[data-review]').innerHTML = changed.map(i => `<div><b>${SIDES[i]}</b>  ${sample && goals[i] ? 'Target output ' + pairText(goals[i], signed) : shape.layers ? 'Clear custom, restore ' + sourceName(shape, i) : 'Clear center offset'}</div>`).join('') +
+      `<div>${custom.length ? 'Outer rim table for ' + custom.map(i => SIDES[i]).join(', ') + ' will reset to default and needs re-measuring. ' : ''}Factory calibration and other feel settings stay untouched.</div><div>${demo ? 'Updates this preview only; resets on refresh.' : 'Saves to ' + prefix + ' and persists after power off.'}</div>`;
     if (!demo && large) {
       const caution = document.createElement('div');
-      caution.textContent = 'Large offsets can cause resting input and keep opposite-direction travel from reaching 100%. Clear and save oversized offsets on each slot before rolling back firmware.';
+      caution.textContent = 'Large offsets can cause resting input and keep opposite-direction travel from reaching 100%. Clear and save custom and advanced center offsets on each slot before rolling back firmware.';
       $('[data-review]').append(caution);
     }
     if (inactive) {
@@ -672,7 +697,8 @@ export function createCenterEditor(root, opts = {}) {
     },
     applied(shape, saved = true) {
       actual = base = shape; draft = effective(shape); history.length = 0; success = saved; failed = sending = false;
-      if (!saved) { needsCheck = true; goals = [null, null]; }
+      if (!saved) needsCheck = true;
+      if (!saved || shape.layers) goals = [null, null];
       if (saved && demo) reference(sample.points, null, base);
       message(saved ? '' : 'Previous center and outer rim restored.'); render(); showRuns(); warn();
     },

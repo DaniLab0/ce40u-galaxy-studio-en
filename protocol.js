@@ -1,5 +1,5 @@
-import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=20';
-import {transfer} from './u2-lab07.js?v=20';
+import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=29';
+import {transfer} from './u2-lab07.js?v=29';
 import {assertWritable} from './safety.js';
 
 // Original implementation based on the public CE40U WebHID wire format.
@@ -587,7 +587,7 @@ export class ControllerClient {
             const webVersion = classicWebVersion(featureFlags, detected);
             const webCalibration = !!webVersion;
             if (webVersion) this.info.rightVersion = webVersion;
-            this.info.capabilities = { keysOnly: true, keyboard, homeLight, triggerZones, webCalibration, extraPair: ['0.26','0.27','0.28','0.29','0.3'].includes(detected), vibration: false, stickStep: false, rates: [] };
+            this.info.capabilities = { keysOnly: true, keyboard, homeLight, triggerZones, webCalibration, extraPair: ['0.26','0.27','0.28','0.29','0.3','0.4','0.41'].includes(detected), vibration: false, stickStep: false, rates: [] };
           }
           this.onLog(`Identified ${this.info.name}, active profile ${this.info.mode + 1}`);
           return copy(this.info);

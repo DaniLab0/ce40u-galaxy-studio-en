@@ -1,7 +1,7 @@
 // Analyze only pre-correction coordinates. A second capture must not feed an
 // already corrected position back into the user's center or rim parameters.
-import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=20';
-import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=20';
+import { batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ } from './u2-codec.js?v=29';
+import { CENTER_LIMIT, validShape } from './u2-lab07.js?v=29';
 
 const FULL = 32767;
 const SIDES = ['Left Stick','Right Stick'];
@@ -66,6 +66,7 @@ function checkCapture(capture) {
 // Mirror the firmware's piecewise center mapping in oriented Q15 coordinates.
 function shifted(value,center,linear=false) {
   if(linear)return value-center;
+  center=Math.max(-2048,Math.min(2047,center));
   const delta=value-center;
   const span=delta<0 ? FULL+center : FULL-center;
   return Math.sign(delta)*Math.floor((Math.abs(delta)*FULL+Math.floor(span/2))/span);
@@ -82,14 +83,14 @@ function stable(points,center) {
   });
 }
 
-function checkCenter(side,center) {
-  if (center.some(v=>Math.abs(v)>CENTER_LIMIT))
-    throw new Error(side+' center offset exceeds the ±10% per-axis calibration range. Make sure the stick is fully released and recapture.');
+function checkCenter(side,center,limit=CENTER_LIMIT) {
+  if (center.some(v=>Math.abs(v)>limit))
+    throw new Error(side+' center offset exceeds the ±'+Math.round(limit*100/FULL)+'% per-axis calibration range. Make sure the stick is fully released and recapture.');
 }
 
-function stationary(side,points) {
+function stationary(side,points,limit=CENTER_LIMIT) {
   const center=location(points);
-  checkCenter(side,center);
+  checkCenter(side,center,limit);
   if (!stable(points,center))
     throw new Error(side+' moved or drifted too much while resting. Place the controller flat, release both sticks, and recapture.');
   return center;
@@ -98,7 +99,7 @@ function stationary(side,points) {
 // A pull earns one return sample only after a sustained cardinal excursion,
 // a settling interval, then a quiet window near zero. Holding still for much
 // longer or repeating one direction must not give it more weight.
-export function scanReturns(points,ms,early=null,threshold=0.7) {
+export function scanReturns(points,ms,early=null,threshold=0.7,limit=CENTER_LIMIT) {
   const groups=[[],[],[],[]];
   const progress=[0,0,0,0];
   const hold=Math.ceil(100/ms), settle=Math.ceil(100/ms), window=Math.ceil(250/ms);

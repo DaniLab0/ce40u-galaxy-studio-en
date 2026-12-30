@@ -1,16 +1,17 @@
-import {mountU2Tune} from './legend-tune.js?v=28';
+import {mountU2Tune} from './legend-tune.js?v=29';
 import {mountKeys, testLayout} from './legend-keys.js';
-import {mountLights} from './legend-light.js';
-import {mountTriggers} from './legend-triggers.js?v=20';
+import {mountLights} from './legend-light.js?v=29';
+import {mountTriggers} from './legend-triggers.js?v=29';
 
-export {checkedLink} from './legend-link.js?v=20';
+export {checkedLink} from './legend-link.js?v=29';
 
 // The two editors share DOM IDs. Only the selected editor is attached to the page.
 export function mountLegend(root, options, currentPage) {
   const run = task => tune.withDevice(task);
   const keys = mountKeys(document.getElementById('legendKeys'), run);
   const lights = mountLights(document.getElementById('legendLights'), run);
-  const triggers = mountTriggers(document.getElementById('legendTriggers'), (task, writes) => tune.withDevice(task, new AbortController(), writes));
+  const triggers = mountTriggers(document.getElementById('legendTriggers'), (task, writes) =>
+    tune.withDevice(task, new AbortController(), writes, {action: 'Trigger Deadzone', phase: 'TR-110'}));
   const tune = mountU2Tune(root, {
     ...options,
     watchKeys: () => currentPage() === 'legendKeys' && !document.hidden,

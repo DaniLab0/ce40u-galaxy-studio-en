@@ -33,6 +33,7 @@ export function mountFactory(root, legend, run) {
       <p id="labUpgrade" hidden>Install Galaxy Firmware with factory calibration support from Firmware Updates first.</p>
       <div id="labFactoryGuide">
         <p id="labFactoryTip"></p>
+        <p id="labFactoryReset" hidden>After Factory Calibration succeeds, Custom Center, Advanced Center, and measured outer rim values are reset across all four profiles.</p>
         <div class="factory-actions">
           <button type="button" class="button button-accent" id="labFactoryStart">Start Calibration</button>
           <button type="button" class="button button-outline" id="labFactoryCancel" hidden>Cancel</button>
@@ -102,13 +103,14 @@ export function mountFactory(root, legend, run) {
   cancel.onclick = () => send('cancel');
   return {
     showInput,
-    sync(next, busy, changed) {
+    sync(next, busy, changed, layered = false) {
       if (hardware?.state !== next?.state) error = '';
       if (!next) {
         pending = null;
         error = '';
         showInput(null);
       }
+      find('FactoryReset').hidden = !layered;
       hardware = next;
       locked = busy;
       dirty = changed;

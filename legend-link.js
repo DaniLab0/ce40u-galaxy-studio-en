@@ -1,9 +1,10 @@
-import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=20';
+import {linkedProfiles,linkProfile} from './legend-light.js?v=29';
+import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=29';
 import {decodeTrace06} from './lab-trace.js';
-import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=20';
-import {readProfiles} from './legend-profiles.js?v=20';
-import {readExtension, triggerRequest} from './legend-extension.js?v=20';
-import {validT1} from './legend-trigger-t1.js?v=20';
+import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=29';
+import {readProfiles} from './legend-profiles.js?v=29';
+import {readExtension, triggerRequest} from './legend-extension.js?v=29';
+import {validT1} from './legend-trigger-t1.js?v=29';
 import {assertWritable} from './safety.js';
 
 export async function checkedLink(raw) {
@@ -24,7 +25,7 @@ export async function checkedLink(raw) {
         shape.labVersion !== 16 || profiles.profileVersion !== 16 || profiles.revision !== settings.revision) {
       throw Error('Input status, version, or profile revision mismatch. Tuning stopped.');
     }
-    return {settings, trace, shape, profiles};
+    const dev = {settings, trace, shape, profiles};
   }
   let a, b, initial;
   try {
@@ -41,7 +42,7 @@ export async function checkedLink(raw) {
         a.settings.persistentShift !== b.settings.persistentShift || a.settings.supportsAxisFlip !== b.settings.supportsAxisFlip || a.settings.persistentAxisFlip !== b.settings.persistentAxisFlip ||
         a.settings.revision !== b.settings.revision || !sameSettings(a.settings.config, b.settings.config) ||
         a.shape.revision !== b.shape.revision || a.shape.moduleCalibration !== b.shape.moduleCalibration ||
-        a.shape.buildVersion !== b.shape.buildVersion ||
+        a.shape.buildVersion !== b.shape.buildVersion || a.shape.linkedProfiles !== b.shape.linkedProfiles ||
         a.shape.shape.center50 !== b.shape.shape.center50 || a.shape.factoryOnly !== b.shape.factoryOnly || (a.shape.factoryState === undefined) !== (b.shape.factoryState === undefined) ||
         !sameShape(a.shape.shape, b.shape.shape) ||
         JSON.stringify(a.profiles) !== JSON.stringify(b.profiles)) {
@@ -62,6 +63,7 @@ export async function checkedLink(raw) {
       throw Error('Sampling algorithm does not match firmware version.');
     }
     b.extension = initial;
+    if (b.shape.linkedProfiles && !initial.fullBridge) throw Error('Onboard slot linking does not match button firmware capabilities.');
     if (b.shape.shape.center50 && !initial.triggerT1) throw Error('Center and trigger firmware flags disagree. Check firmware.');
     if (!validShapeReadback(b.shape.shape)) throw Error('8-Direction Rim Calibration data is invalid. Please recalibrate.');
   } catch (e) {
@@ -133,7 +135,7 @@ export async function checkedLink(raw) {
               !(b.settings.filterTest && b.extension.sample033 && g >= 97 && g <= 104) &&
               !(b.settings.filterTest && b.extension.sample034 && g >= 81 && g <= 88)) || !validShift(packet))) ||
           (id === 7 && (packet[5] !== 0 || packet[7] !== 0 || packet[60] !== 16 || packet[61] || !packet.subarray(8, 12).some(Boolean))) ||
-          (id === 8 && ![1, 2, 3, 4, 5].includes(packet[5])) ||
+          (id === 8 && ![1, 2, 3, 4, 5].includes(packet[5]) && !(b.shape.shape.layers && packet[5] === 6)) ||
           (id === 10 && ![1, 2, 3].includes(packet[5])) ||
           crc16(packet.subarray(0, 62)) !== (packet[62] | packet[63] << 8)) {
         throw Error('Configuration report does not match the Ultimate Legend tuning protocol.');
@@ -141,4 +143,13 @@ export async function checkedLink(raw) {
       return raw.sendFeatureReport(id, payload);
     }
   };
+  if (linkedProfiles(dev)) {
+    // Connecting never changes U1. A blank U2 starts on the physical slot.
+    const link = await linkProfile(dev, b.profiles.boot || 1).catch(() => null);
+    if (link && !b.profiles.mask && !b.profiles.boot) {
+      link.slot = link.actual;
+      link.confirmed = true;
+    }
+  }
+  return dev;
 }

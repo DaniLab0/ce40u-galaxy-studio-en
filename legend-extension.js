@@ -1,7 +1,7 @@
-import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=20';
-import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=20';
+import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=29';
+import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=29';
 import {decodeTrace06} from './lab-trace.js';
-import {KEYBOARD_OUTPUTS} from './protocol.js?v=20';
+import {KEYBOARD_OUTPUTS} from './protocol.js?v=29';
 import {assertWritable} from './safety.js';
 
 export function decodeExtension(report){

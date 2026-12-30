@@ -1,9 +1,9 @@
-import {batchesPerMs} from './u2-codec.js?v=20';
-import {capture07, sameShape, validFormat, writeShape, readShape} from './u2-lab07.js?v=20';
-import {writeShape as writeLegend, readShape as readLegend} from './legend-shape.js?v=20';
-import {checkCapture} from './u2-analysis.js?v=20';
-import {bindPlotZoom, createCenterEditor} from './center-editor.js?v=20';
-import {newSweep, sampleSweep, drawSweep} from './outer-test.js?v=20';
+import {batchesPerMs} from './u2-codec.js?v=29';
+import {capture07, sameShape, validFormat, writeShape, readShape} from './u2-lab07.js?v=29';
+import {writeShape as writeLegend, readShape as readLegend} from './legend-shape.js?v=29';
+import {checkCapture} from './u2-analysis.js?v=29';
+import {bindPlotZoom, createCenterEditor} from './center-editor.js?v=29';
+import {newSweep, sampleSweep, drawSweep} from './outer-test.js?v=29';
 import {usbGamepad} from './button-test-ui.js';
 import {assertWritable} from './safety.js';
 
@@ -20,7 +20,7 @@ export function mountCustomCenter(root, run, legend) {
   let profile, tune, slot, job, locked = true, reason = '', baseline = null;
   let queued = null, timer = null, lastWrite = 0, failed = false, visible = false;
   const supported = () => profile?.labVersion === 16 && !profile.factoryOnly && !!slot &&
-    (tune?.firmware === '0.3' || (legend && profile.factoryState !== undefined) ||
+    (profile.shape.layers || tune?.firmware === '0.3' || (legend && profile.factoryState !== undefined) ||
       profile.shape.rim.flat().every(v => v === 29439));
   const equal = (a, b) => sameShape(a, b, legend);
   const matches = (a, b) => a.revision === b.revision && a.labVersion === b.labVersion &&
@@ -99,6 +99,7 @@ export function mountCustomCenter(root, run, legend) {
         return capture07(device, {
           rate, stride: 4 * batchesPerMs(rate), revision: source.revision,
           tuneRevision: settings.revision, labVersion: source.labVersion, signal,
+          isolated: !!source.shape.layers,
           onProgress: (phase, count) => {
             if (job === task && !signal.aborted) {
               editor.message((phase === 'reading' ? 'Reading resting capture' : 'Hands off sticks') + ' · ' + count + ' / 512');

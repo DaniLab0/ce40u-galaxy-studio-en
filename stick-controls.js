@@ -1,4 +1,4 @@
-import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=20';
+import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=29';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.
 // Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.
@@ -102,6 +102,19 @@ export function syncSampleChoice(el, active, draft, enabled, locked, side = 'rig
     button.setAttribute('aria-pressed', String(enabled && button.dataset.sampleAlgorithm === selection));
   }
   el(side + 'SampleActual').textContent = enabled ? 'Active: ' + sampleName(active.config[side + 'Sample']) : '';
+  // Only Precision sampling gives G and H distinct feel on the Right Stick.
+  const standard = enabled && !draft[side + 'Sample'];
+  const panel = box.closest('.tune-side');
+  if (panel) {
+    for (const button of panel.querySelectorAll('[data-stick-mode]')) {
+      const mode = stickModes[button.dataset.stickMode];
+      if (!mode || (mode.grade !== 'G' && mode.grade !== 'H')) continue;
+      const hint = button.querySelector('small');
+      if (!hint) continue;
+      const text = standard ? 'Same on Standard' : mode.right;
+      if (hint.textContent !== text) hint.textContent = text;
+    }
+  }
 }
 
 export const sampleName = value => value === 'inc' ? 'Legacy' : value ? 'Precision' : 'Standard';

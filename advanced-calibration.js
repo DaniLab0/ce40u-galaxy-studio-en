@@ -1,8 +1,9 @@
-import {batchesPerMs} from './u2-codec.js?v=20';
-import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=20';
-import {writeShape as writeLegend} from './legend-shape.js?v=20';
-import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=20';
-import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=20';
+import {sourceName,withLayers} from './center041.js?v=29';
+import {batchesPerMs} from './u2-codec.js?v=29';
+import {capture07, defaultShape, sameShape, validFormat, writeShape} from './u2-lab07.js?v=29';
+import {writeShape as writeLegend} from './legend-shape.js?v=29';
+import {DIRECTIONS, SIDES, signed, percent} from './u2-analysis.js?v=29';
+import {analyzeCalibration08, calibrationProgress08} from './u2-analysis08.js?v=29';
 
 const steps=[
   {kind:'center',name:'Resting Center',ms:4,title:'Release both sticks',tip:'Set the controller flat on a table and leave it still for 2 seconds after starting.'},
@@ -34,11 +35,12 @@ export function mountAdvanced(root,run,legend,showRecord) {
     <div id="labAdvancedGuide">
       <dialog id="labAdvancedNotice" class="cal-notice" aria-labelledby="labAdvancedNoticeTitle" aria-describedby="labAdvancedNoticeText labAdvancedNoticeTip">
         <h2 id="labAdvancedNoticeTitle">Advanced Calibration: first two steps are enough</h2>
-        <p id="labAdvancedNoticeText">Advanced Calibration is very picky about stick hardware — some sticks pass every step, and some don't, which is normal.</p>
+        <p id="labAdvancedNoticeText">Let both sticks return naturally while resting. If 4-Way Recenter doesn't pass, you can recapture it or apply the passing Resting Center first.</p>
         <p id="labAdvancedNoticeTip">Once <strong>Resting Center</strong> and <strong>4-Way Recenter</strong> pass, you can click <strong>Apply Calibration</strong>. The last two steps (<strong>4-Way Endpoint</strong> and <strong>8-Way Rim</strong>) are optional.</p>
         <form method="dialog"><button class="button button-accent" autofocus>Got it</button></form>
       </dialog>
       <div class="tune-row"><h3>Advanced Calibration</h3><span id="labChanges"></span></div>
+      <p id="labCenterInfo" hidden></p>
       <div class="cal-steps" role="group" aria-label="Calibration steps">
         ${steps.map(step=>`<button type="button" aria-pressed="false">
           <span class="cal-number" aria-hidden="true"></span><span>${step.name}<small></small></span>
@@ -166,6 +168,10 @@ export function mountAdvanced(root,run,legend,showRecord) {
     }
     cue(step.title,step.tip);
   }
+  function resetValues() {
+    const clean=defaults(factoryGain);
+    return draft?.layers ? withLayers(clean,{manual:draft.layers.manual,advanced:[null,null],enabled:true}) : clean;
+  }
   function hasChanges() {
     return !sameShape(profile.shape,draft,legend);
   }
@@ -216,17 +222,44 @@ export function mountAdvanced(root,run,legend,showRecord) {
       profile.labVersion>=15?'Saves to Profile '+slot+' and loads automatically on boot.':'Resets after power off.';
     const legacySoft=!!(profile.shape.flags&2);
     if (legacySoft) el('SaveTip').textContent+=' Applying will remove legacy Return Damping on both sticks.';
+    const layered=!!draft.layers;
+    el('CenterInfo').hidden=!layered;
+    if (layered) {
+      const manualSides=SIDES.filter((_,i)=>draft.layers.manual[i]);
+      el('CenterInfo').textContent=manualSides.length
+        ? 'Active center uses Custom Center on '+manualSides.join(', ')+'. Advanced Calibration results stay saved underneath and return if Custom Center is cleared.'
+        : 'Two-layer center active (±15% per axis). Custom Center takes priority if set; clearing it restores Advanced Calibration center.';
+    }
+    el('Reset').textContent=layered?'Clear Advanced Center':'Restore Default';
     el('Apply').disabled=!canApply();
     el('Undo').disabled=busy || (!changed && !completed.size);
-    el('Reset').disabled=busy || (!completed.size && sameShape(draft,defaults(factoryGain),legend));
+    el('Reset').disabled=busy || (!completed.size && sameShape(draft,resetValues(),legend));
     bits.forEach((bit,index)=>{
       const i=switchBits[index];
-      bit.checked=!!(draft.flags&(1<<i));
-      bit.disabled=busy || (i===2 && (pending || (!hasRim && !bit.checked)));
+      const hasAdv=layered && draft.layers.advanced.some(Boolean);
+      const label=bit.parentElement?.querySelector('span');
+      if (i===0 && layered) {
+        bit.checked=draft.layers.enabled && hasAdv;
+        bit.disabled=busy || !hasAdv;
+        if (label) {
+          label.firstChild.textContent='Advanced Center Offset';
+          const small=label.querySelector('small');
+          if (small) small.textContent=hasAdv?'Restored automatically if Custom Center is cleared':'Run Resting Center or 4-Way Recenter first';
+        }
+      } else {
+        bit.checked=!!(draft.flags&(1<<i));
+        bit.disabled=busy || (i===2 && (pending || (!hasRim && !bit.checked)));
+        if (i===0 && label) {
+          label.firstChild.textContent=switches[0][0];
+          const small=label.querySelector('small');
+          if (small) small.textContent=switches[0][1];
+        }
+      }
     });
     values.forEach((p,i)=>{
       const center=draft.center.slice(2*i,2*i+2);
-      p.textContent='Center X '+signed(center[0])+', Y '+signed(center[1])+
+      const source=draft.layers ? ' ('+sourceName(draft,i)+(draft.layers.manual[i] && draft.layers.advanced[i] ? '; Advanced backup X '+signed(draft.layers.advanced[i].xy[0])+', Y '+signed(draft.layers.advanced[i].xy[1]) : '')+')' : '';
+      p.textContent='Center X '+signed(center[0])+', Y '+signed(center[1])+source+
         '\n'+draft.rim[i].map((value,j)=>DIRECTIONS[j]+' '+percent(value)).join('　');
     });
   }
@@ -244,7 +277,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
         next.flags|=4;
       }
     }
-    if (!legend && next.center.some(n=>Math.abs(n)>1638))
+    if (!legend && !next.layers && next.center.some(n=>Math.abs(n)>1638))
       throw Error('Classic CE40U center offset exceeds 5%. Run Factory Calibration first.');
     if (!validFormat(next,profile.labVersion,legend))
       throw Error('Measured travel is outside the supported range. Run Factory Calibration first.');
@@ -253,7 +286,9 @@ export function mountAdvanced(root,run,legend,showRecord) {
     draft=next;
     if (stage<steps.length-1) {
       stage++;
-      if (step.kind==='release' && completed.has('center'))
+      if (next.layers && stage<=2 && next.layers.manual.some(Boolean))
+        note(step.name+' captured under Custom Center. Clear Custom Center to use the Advanced Center immediately, or click Apply Calibration to store it.');
+      else if (step.kind==='release' && completed.has('center'))
         note('4-Way Recenter captured. First two steps are done — you can click Apply Calibration now, or continue to adjust the outer rim.');
       else note(step.name+' captured. Proceed to '+steps[stage].name+'.');
     } else note();
@@ -301,7 +336,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
       const data=await run(device=>writes ?
         write(device,requested,current.revision,signal,current.labVersion) :
         capture07(device,{rate,stride,revision:current.revision,tuneRevision:settings.revision,
-          labVersion:current.labVersion,signal,onProgress,onFrames}),job.control,writes);
+          labVersion:current.labVersion,isolated:!!current.shape.layers,signal,onProgress,onFrames}),job.control,writes);
       if (operation!==job) return;
       signal.throwIfAborted();
       if (writes) {
@@ -320,7 +355,9 @@ export function mountAdvanced(root,run,legend,showRecord) {
         note(error.message,true);
         return error.message;
       } else {
-        note(completed.has(step.kind)?'Kept the previous successful capture.':'');
+        note(current.shape.layers && step.kind==='release' && completed.has('center')
+          ? '4-Way Recenter did not pass — you can retry, or apply the passing Resting Center.'
+          : completed.has(step.kind)?'Kept the previous successful capture.':'');
         failed={message:error.message,coverage:job.coverage};
       }
     } finally {
@@ -337,7 +374,11 @@ export function mountAdvanced(root,run,legend,showRecord) {
   });
   bits.forEach((bit,index)=>bit.onchange=()=>{
     const i=switchBits[index];
-    draft.flags=bit.checked ? draft.flags|(1<<i) : draft.flags&~(1<<i);
+    if (i===0 && draft.layers) {
+      draft=withLayers(draft,{enabled:bit.checked});
+    } else {
+      draft.flags=bit.checked ? draft.flags|(1<<i) : draft.flags&~(1<<i);
+    }
     if (i===0) {
       clearFrom(2);
       draft.rim=defaults(factoryGain).rim;
@@ -354,7 +395,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
     render();
   }
   el('Undo').onclick=undo;
-  el('Reset').onclick=()=>{reset(defaults(factoryGain));render();};
+  el('Reset').onclick=()=>{reset(resetValues());render();};
   el('Start').onclick=()=>operate(false);
   el('Apply').onclick=()=>operate(true);
   el('Stop').onclick=()=>{operation?.control.abort();render();};
@@ -374,7 +415,7 @@ export function mountAdvanced(root,run,legend,showRecord) {
       slot=targetSlot;
       locked=busy;
       reason=guard;
-      factoryGain=tune.firmware==='0.3' || (legend && profile.factoryState!==undefined) ||
+      factoryGain=!!profile.shape.layers || tune.firmware==='0.3' || (legend && profile.factoryState!==undefined) ||
         profile.shape.rim.flat().every(v=>v===factoryEdge);
       if (changed || calibrating) {
         if (operation && !operation.writes) operation.control.abort();

@@ -1,24 +1,24 @@
 import { liveSync } from './live-sync.js';
 import { mountOutputPicker, pickKeyboard } from './bindings.js';
-import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=20';
+import { ControllerClient, STICK_CALIBRATION_AXES, USB_RATES, U2_PROCESSING_PROFILES, GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS, isSupportedMapping } from './protocol.js?v=29';
 import { mountAdvanced } from './advanced-ui.js';
 import { mountPersonal } from './personal-ui.js';
 import { mountButtonTest } from './button-test-ui.js';
-import { mountOuterTest } from './outer-test.js?v=20';
-import { isBoard, mountU2Tune } from './u2-tune.js?v=28';
-import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=20';
-import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=20';
+import { mountOuterTest } from './outer-test.js?v=29';
+import { isBoard, mountU2Tune } from './u2-tune.js?v=29';
+import { FIRMWARE_NAME, LEGEND_RESET_TAGS, hasButtonReport, keyboardVersion, legendFirmwareVersion, readFirmwareReport } from './u2-codec.js?v=29';
+import { CLASSIC, LEGEND, MODEL_NAMES, factoryInstallIssue } from './u2-iap-update.js?v=29';
 import { setupShortcut } from './shortcut.js';
 import { mountLight } from './light.js';
-import { mountTriggerCalibration } from './trigger-calibration.js?v=20';
+import { mountTriggerCalibration } from './trigger-calibration.js?v=29';
 import { mountReadOnlyLock, guardWrite, confirmDestructive, readOnlyError } from './safety.js';
-import { mountTuningGuide } from './tuning-guide.js?v=28';
-import { mountHelpTips } from './help-tips.js?v=28';
-import { mountShareCodes } from './share-codes-ui.js?v=20';
-import { createShareAdapter } from './share-codes-adapter.js?v=20';
+import { mountTuningGuide } from './tuning-guide.js?v=29';
+import { mountHelpTips } from './help-tips.js?v=29';
+import { mountShareCodes } from './share-codes-ui.js?v=29';
+import { createShareAdapter } from './share-codes-adapter.js?v=29';
 
-import { transfer } from './u2-lab07.js?v=20';
-import { mountConnectionRepair } from './connection-repair.js?v=20';
+import { transfer } from './u2-lab07.js?v=29';
+import { mountConnectionRepair } from './connection-repair.js?v=29';
 
 let updates;
 let legend;
@@ -182,9 +182,14 @@ function showToast(message) {
   $('toast').hidden = false;
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4200);
 }
-function showError(title, message) {
+function showError(title, message, diagnostic = false) {
   $('errorTitle').textContent = title;
   $('errorText').textContent = message;
+  const copyBtn = $('copyDiagnostic');
+  if (copyBtn) {
+    copyBtn.hidden = !diagnostic;
+    copyBtn.textContent = 'Copy Error Details';
+  }
   $('errorPanel').hidden = false;
 }
 function dismissError() { $('errorPanel').hidden = true; }
@@ -257,13 +262,13 @@ function availablePage(page) {
   if (legendPages.has(page)) return false;
   if (page === 'lighting') return state.kind === 'connected';
   if (page === 'trigger' && instantMapping())
-    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3','0.4'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
+    return ['0.27', '0.28', '0.29', '0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision'].includes(state.tuning ? tune.firmwareLabel() : state.info.rightVersion);
   if (['buttonTest', 'shortcut', 'shareCodes'].includes(page)) return true;
   if (state.tuning) {
     if (page === 'mapping') return state.tuning >= 16;
     if (page === 'tuneResponse') return state.tuning >= 15;
     if (page === 'tuneTurbo') return tune.supportsTurbo;
-    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3','0.4'].includes(tune.firmwareLabel());
+    if (page === 'tuneLatency') return ['0.19', '0.20', '0.21', '0.22', '0.23', '0.24','0.25','0.26','0.27','0.28','0.29','0.29.2','0.29.3','0.29.4','0.3','0.4','0.41','0.41 Revision'].includes(tune.firmwareLabel());
     if (page === 'tuneAuto') return autoStart && state.tuning >= 9;
     if (page === 'tuneRecord' || page === 'tuneMeasure') return autoStart && state.tuning >= 7;
     return page === 'u2Tune' || (state.tuning >= 7 && tunePages.has(page));
@@ -473,7 +478,7 @@ function render() {
     pending ? 'Working…' : !state.known ? 'Please reload' : dirty() ? 'Syncing…' : 'Synced';
   const deviceLabel = MODEL_NAMES[activeModel()];
   $('deviceName').textContent = appearance.nickname ? `${appearance.nickname} · ${deviceLabel}` : deviceLabel;
-  const suffix = tune.centerT2 ? '' : (tune.firmwareSuffix || '');
+  const suffix = tune.centerT2 ? (isBetaFirmware() ? ' Beta' : '') : (tune.firmwareSuffix || '');
   const rawVersion = state.tuning ? (tune.displayVersion || tune.firmwareLabel()) : '';
   const shownVersion = activeModel() === CLASSIC && rawVersion === '0.4' && !tune.supportsAxisFlip ? '0.4 (Original)' : rawVersion;
   const version = state.tuning ? shownVersion + suffix : state.info?.rightVersion || '—';
@@ -1148,7 +1153,7 @@ async function boardModel(device) {
 }
 
 async function openLegend(device, epoch) {
-  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=28');
+  const {mountLegend, checkedLink} = await import('./legend-workspace.js?v=29');
   if (epoch !== state.epoch) return;
   legend ??= mountLegend(classicRoot.cloneNode(false), tuneOptions, () => state.page);
   const link = await checkedLink(device);
@@ -1168,6 +1173,7 @@ async function connectOrDisconnect(event, authorizedDevice, requestedModel = CLA
   if (state.busy || tune.locked || tune.saving) return;
   dismissError();
   if (state.kind === 'connected') {
+    if (tune.unsavedChanges && !confirm('You still have unsaved changes. Disconnect anyway?')) return;
     const connectedEpoch = state.epoch;
     await finishPage();
     if (connectedEpoch !== state.epoch || state.busy || tune.locked || tune.saving) return;
@@ -1609,7 +1615,7 @@ $('legendStockKeys').addEventListener('click', async () => {
   let openedHere = false;
   try {
     const [{ mountLegend }, { createLegendMappingPort }] = await Promise.all([
-      import('./legend-workspace.js?v=28'), import('./legend-native-protocol.js')
+      import('./legend-workspace.js?v=29'), import('./legend-native-protocol.js')
     ]);
     if (state.epoch !== epoch) return;
     if (raw.opened) throw Error('Close other controller utilities first.');
@@ -1704,7 +1710,19 @@ $('mappingDialog').addEventListener('keydown', event => {
   }
 });
 $('dismissError').addEventListener('click', dismissError);
-window.addEventListener('beforeunload', () => { if (state.kind === 'connected' && !state.tuning) client.disconnect().catch(() => {}); });
+$('copyDiagnostic')?.addEventListener('click', async () => {
+  const text = $('errorTitle').textContent + '\n' + $('errorText').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copyDiagnostic').textContent = 'Copied';
+  } catch {
+    $('copyDiagnostic').textContent = 'Copy failed — please screenshot';
+  }
+});
+window.addEventListener('beforeunload', event => {
+  if (state.kind === 'connected' && tune.centerDirty) { event.preventDefault(); event.returnValue = ''; return; }
+  if (state.kind === 'connected' && !state.tuning) client.disconnect().catch(() => {});
+});
 advanced = mountAdvanced({
   client: {
     readExtras: () => withButtons(() => client.readExtras()),
@@ -1754,19 +1772,19 @@ const tuneOptions = {
     if (!guardWrite()) return Promise.reject(readOnlyError());
     return useController(device, () => client.setStickCalibration(action));
   },
-  testingButtons: () => state.kind === 'connected' && (showingInput() || state.page === 'outerTest') && !document.hidden,
-  onDisconnect(reason) {
+  testingButtons: () => state.kind === 'connected' && (showingInput() || outerTest.running) && !document.hidden,
+  onDisconnect(reason, title) {
     state.epoch++;
     client.disconnect();
     setOffline();
-    showError('Controller Disconnected', reason);
+    showError(title || 'Controller Disconnected', reason, !!title);
   }
 };
 const classicTune = mountU2Tune(classicRoot, tuneOptions);
 let tune = classicTune;
 const outerTest = mountOuterTest($('outerTest'), () => state.tuning ? tune.buttonTrace : undefined);
 const triggerCalibration = mountTriggerCalibration($('triggerCalibration'),
-  (task,control,writes)=>tune.withDevice(task,control,writes));
+  (task, control, writes, action) => tune.withDevice(task, control, writes, { action: action || 'Trigger Calibration', phase: 'TR-100' }));
 function triggerCalibrationKind() {
   if (legendLink?.snapshot.extension.arc128) return legendLink.snapshot.extension.triggerT1 ? 'legend' : 'legacyLegend';
   return tune.triggerCalibration ? 'classic' : null;
@@ -1802,6 +1820,9 @@ mountHelpTips();
 render();
 // Server-only firmware catalog checks (/api/releases, /api/transfer/) are disabled on this local mirror.
 // Firmware flashing and Factory 1.09 recovery link externally to https://ce40u.michong.vip/.
+function isBetaFirmware() {
+  return state.kind === 'connected' && !!state.tuning && tune.centerT2 && !['0.4', '0.41', '0.41 Revision'].includes(tune.displayVersion);
+}
 function _getVersionSentinel() {
   if (state.kind !== 'connected') return '';
   if (state.tuning) return tune.firmwareLabel();

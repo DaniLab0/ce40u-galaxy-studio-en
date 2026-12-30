@@ -66,6 +66,9 @@ export function factoryInstallIssue(version, companion) {
   return `Initial installation requires factory ${FACTORY_VERSION} and companion ${FACTORY_COMPANION}. Current companion version is ${companion || 'unknown'} — please update using the official factory tool first.`;
 }
 
+// The 0.41 calibration extension occupies part of the 21st group.
+const applicationLimit = item => item.family === 'performance' && item.version === '0.41' ? 42508 : LIMIT;
+
 function validTarget(item) {
   if (item.start !== APP || !Number.isInteger(item.size) ||
       APP + Math.ceil(item.size / GROUP) * GROUP > PROFILE_START) return false;
@@ -77,7 +80,7 @@ function validTarget(item) {
   }
   return (item.family === 'performance' || (item.model === CLASSIC && item.family === undefined)) &&
     /^0\.[1-9]\d{0,2}(?:\.\d{1,3})?$/.test(item.version) &&
-    item.size >= 17 * GROUP && item.size <= LIMIT;
+    item.size >= 17 * GROUP && item.size <= applicationLimit(item);
 }
 
 function validCRC(value) {
@@ -113,7 +116,7 @@ function validPreviousBuilds(item) {
   if (item.previousBuilds === undefined) return true;
   return item.family === 'performance' && Array.isArray(item.previousBuilds) &&
     item.previousBuilds.every(build => build && Number.isInteger(build.size) &&
-      build.size >= 17 * GROUP && build.size <= LIMIT &&
+      build.size >= 17 * GROUP && build.size <= applicationLimit(item) &&
       Array.isArray(build.blockCrcs) && validChecksums(build));
 }
 

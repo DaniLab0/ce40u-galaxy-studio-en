@@ -1,13 +1,14 @@
-import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=20';
-import {jointReport,readTriggers} from './u2-triggers.js';
-import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=20';
-import {validateCurve} from './protocol.js?v=20';
+import {crc16, numberedReport, decodeSettings} from './legend-codec.js?v=29';
+import {jointReport,readTriggers} from './u2-triggers.js?v=29';
+import {readShape,sameShape,transfer,writeShape,validShape,nativeShape,CENTER_LIMIT} from './legend-shape.js?v=29';
+import {validateCurve} from './protocol.js?v=29';
 import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
   curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse, unpackCurve,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=20';
-import {assertWritable, guardWrite, confirmDestructive} from './safety.js';
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=29';
+import {assertWritable, guardWrite, confirmDestructive, isReadOnlyLocked} from './safety.js';
+import {diagnostic, firmwareFailure, saveFailure} from './legend-save-diagnostics.js?v=29';
 
-const REJECTED=2, WRITE_FAILED=5, REFERENCE_CHANGED=6;
+const REJECTED=2, REFERENCE_CHANGED=6;
 const axes=['Left Stick','Right Stick'];
 const fields=[
   ['Inner Deadzone',99],['Outer Deadzone',99],['Anti-Deadzone',99],['X Sensitivity',200],['Y Sensitivity',200],
@@ -228,12 +229,13 @@ function profileReport(current,shapeRevision,operation,slot,values,token) {
   return b;
 }
 
-export async function changeProfile(device,current,shapeRevision,operation,slot,values,signal) {
+export async function changeProfile(device,current,shapeRevision,operation,slot,values,signal,progress={}) {
   assertWritable();
-  const send=state=>sendProfile(device,state,shapeRevision,operation,slot,values,signal);
+  const send=state=>sendProfile(device,state,shapeRevision,operation,slot,values,signal,progress);
   try {
     return await send(current);
   } catch (error) {
+    if (operation===2) throw saveFailure(error,progress.phase||'PF-100');
     // A LOAD has no Flash side effects. Retry only a confirmed refusal with
     // unchanged live settings, never a SAVE, a timeout or an ambiguous reply.
     if (error.loadFailure?.result!==REJECTED) throw error;
@@ -241,7 +243,7 @@ export async function changeProfile(device,current,shapeRevision,operation,slot,
   }
 }
 
-async function sendProfile(device,current,shapeRevision,operation,slot,values,signal) {
+async function sendProfile(device,current,shapeRevision,operation,slot,values,signal,progress={}) {
   let token=crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   if (token===current.token) token=(token+1)>>>0 || 1;
   const format=current.profileVersion??current.labVersion;
@@ -257,20 +259,26 @@ async function sendProfile(device,current,shapeRevision,operation,slot,values,si
   } else if (operation===6 || (operation===2 && format>=27 && packet[20])) {
     expectedNames[slot-1]=values.trim();
   }
+  progress.phase='PF-110';
   await transfer(()=>device.sendFeatureReport(packet[0],packet.subarray(1)),signal);
   const deadline=performance.now()+2200;
+  let acknowledged=false;
   while (!signal.aborted && performance.now()<deadline) {
+    progress.phase='PF-120';
     await new Promise(resolve=>setTimeout(resolve,25));
     const state=await readProfiles(device,signal);
     if (state.token!==token) continue;
+    acknowledged=true;
     if (state.result!==1) {
       const refused=['','Controller did not apply deadzones and curves. Check settings and retry.',
         'Controller did not save Profile '+slot+'. Please retry.','Controller could not load Profile '+slot+'.'];
+      const writeHint=operation===2?'.':' (error code 5). Note your current settings, replug USB, and verify the loaded profile.';
       const errors=['','',refused[operation] || 'Controller did not apply settings. Please retry.',
         'Settings changed — please read again.','No profile saved in this slot.',
-        'Save failed. Please reconnect and retry.','Current calibration does not match the saved profile.','Please use a High-Speed USB connection.'];
-      const error=new Error(errors[state.result] || 'Operation did not complete.');
-      error.result=state.result;
+        (slot?'Profile '+slot+' ':'Controller settings ')+'save failed'+writeHint,
+        'Current calibration does not match the saved profile.','Please use a High-Speed USB connection.'];
+      const reason=errors[state.result] || 'Operation did not complete.';
+      const error=operation===2 ? firmwareFailure(state.result,reason) : Object.assign(new Error(reason),{result:state.result});
       error.rejected=state.revision===current.revision && state.mask===current.mask && state.boot===current.boot &&
         state.profileVersion===format && same(state.values,current.values);
       if (operation===3 && error.rejected && [REJECTED,REFERENCE_CHANGED].includes(state.result)) {
@@ -287,19 +295,34 @@ async function sendProfile(device,current,shapeRevision,operation,slot,values,si
       error.calibrationMismatch=operation===3 && state.result===REFERENCE_CHANGED && error.rejected;
       throw error;
     }
-    if (state.revision!==((current.revision+1)>>>0) || state.mask!==expectedMask ||
-        state.boot!==boot || (format>=27 && !same(state.names,expectedNames)) ||
+    const revision=(current.revision+1)>>>0;
+    const stateMismatch=state.revision!==revision || state.mask!==expectedMask || state.boot!==boot;
+    if (stateMismatch || (format>=27 && !same(state.names,expectedNames)) ||
         (operation!==3 && !same(state.values,operation===1 ? values : current.values)) ||
-        (operation!==3 && state.turbo!==(operation===4 ? values : current.turbo)))
+        (operation!==3 && state.turbo!==(operation===4 ? values : current.turbo))) {
+      if (operation===2 && stateMismatch)
+        throw diagnostic('PF-122','Profile readback mismatch. Expected rev/boot/mask '+[revision,boot,expectedMask].join('/')+
+          ', got '+[state.revision,state.boot,state.mask].join('/')+'.');
+      if (operation===2) throw diagnostic('PF-123','Profile contents changed from what was saved.');
       throw new Error('Settings were not confirmed. Please reconnect and verify.');
+    }
+    progress.phase='PF-130';
     const tune=decodeSettings(await transfer(()=>device.receiveFeatureReport(6),signal));
     // The main loop publishes F10 before its matching F6 snapshot.
     if (tune.revision===current.revision) continue;
+    progress.phase='PF-140';
     const shape=await readShape(device,signal);
     const expectedShape=operation===3 || joint ? (shapeRevision+1)>>>0 : shapeRevision;
-    if (tune.labVersion!==current.labVersion || shape.labVersion!==current.labVersion ||
-        state.profileVersion!==format || state.labVersion!==current.labVersion || tune.revision!==state.revision ||
-        tune.token!==token || tune.result!==1 || (operation!==1 && shape.revision!==expectedShape))
+    progress.phase='PF-150';
+    const settingsMismatch=tune.labVersion!==current.labVersion || state.profileVersion!==format ||
+      state.labVersion!==current.labVersion || tune.revision!==state.revision || tune.token!==token || tune.result!==1;
+    const shapeMismatch=shape.labVersion!==current.labVersion || (operation!==1 && shape.revision!==expectedShape);
+    if (operation===2 && settingsMismatch)
+      throw diagnostic('PF-132','Feel snapshot mismatch after save. Feel rev '+tune.revision+', profile rev '+state.revision+
+        ', token '+(tune.token===token?'match':'mismatch')+', feel result '+tune.result+'.');
+    if (operation===2 && shapeMismatch)
+      throw diagnostic('PF-141','Stick calibration snapshot mismatch. Expected rev '+expectedShape+', got '+shape.revision+'.');
+    if (settingsMismatch || shapeMismatch)
       throw new Error('Controller changed during the operation. Please reconnect.');
     if (joint) {
       if (tune.mode!==values.mode || !sameShape(values.shape,shape.shape))
@@ -309,6 +332,11 @@ async function sendProfile(device,current,shapeRevision,operation,slot,values,si
       if (!saved.ready || !same(saved.limits,values.limits)) continue;
     }
     return {state,tune,shape};
+  }
+  if (operation===2) {
+    signal.throwIfAborted();
+    if (acknowledged) throw diagnostic('PF-131','Save acknowledged, but feel snapshot update timed out.');
+    throw diagnostic('PF-121','Timed out waiting for save confirmation. Write result unknown.');
   }
   throw new Error('Save result not confirmed. Please reconnect and verify.');
 }
@@ -329,6 +357,8 @@ export async function applyBoundary(device,bank,profile,values,signal) {
   const current=await readShape(device,signal);
   if(current.revision!==profile.revision || !sameShape(profile.shape,current.shape))
     throw Error('Calibration changed. Please read again.');
+  if(!current.shape.center50 && [7,30].some(i=>isTen(values.slice(i,i+16))))
+    throw Error('10-point curves require T2 firmware.');
   validate(values,bank.curveVersion??bank.profileVersion,bank.galaxy28);
   const mapChanged=!same(values,bank.values);
   const next=defaultRim(current.shape,current.factoryState!==undefined || current.moduleCalibration);
@@ -775,7 +805,7 @@ const turboEditor=`<section data-turbo-editor hidden>
   </div>
 </section>`;
 
-export function mountProfiles(root,command,openFactoryCalibration) {
+export function mountProfiles(root,command,openFactoryCalibration,onEditing=()=>{}) {
   root.innerHTML=`<div data-editor>
     <div class="tune-row response-toolbar">
       <div class="response-switch" role="group" aria-label="Select stick">
@@ -789,6 +819,8 @@ export function mountProfiles(root,command,openFactoryCalibration) {
     '<button class="button button-accent" data-op="1">Apply Settings</button></div></div></div>'+
     turboEditor+
     '<section class="tune-rate"><div class="tune-row"><h3>Controller Profiles</h3><span data-boot></span></div>'+
+    '<div data-native-link hidden><p data-native-status role="status"></p>'+
+    '<button class="button button-outline" data-native-sync hidden>Sync Onboard Slot</button></div>'+
     '<div class="tune-choices slot-choices" role="group" aria-label="Select profile">'+
     slots.map(i=>'<button data-slot="'+i+'"><strong></strong><small></small></button>').join('')+'</div>'+
     '<div class="slot-edit" hidden><label for="slotName">Profile Name</label>'+
@@ -797,7 +829,8 @@ export function mountProfiles(root,command,openFactoryCalibration) {
     '<button class="response-link" data-op="7">Delete Profile</button></div>'+
     '<p id="slotHint" role="status" hidden></p>'+
     '<p data-save-hint></p><p class="tune-invalid" data-profile-warning role="status" hidden></p>'+
-    '<div class="tune-actions tune-footer"><button class="button button-outline" data-op="3">Load Profile</button>'+
+    '<div class="tune-actions tune-footer"><button class="button button-outline" data-op="3">Reload Current Profile</button>'+
+    '<button class="button button-outline" data-replace-slot hidden></button>'+
     '<button class="button button-accent" data-op="2">Save to Controller</button>'+
     '<button class="button button-outline" data-profile-calibrate hidden>Go to Factory Calibration</button></div>'+
     '<p data-reply role="status"></p></section>';
@@ -808,26 +841,27 @@ export function mountProfiles(root,command,openFactoryCalibration) {
   const keys=[...root.querySelectorAll('[data-turbo-key]')];
   const speeds=[...root.querySelectorAll('[data-turbo-speed]')];
   let turbo=0;
-  let state,selected=1,locked=false,baseDirty=false,side=0,axisShape=null,preserveRim=false,calibrationDirty=false;
-  let hasTriggers=false,saveFlip=false,feelQueued=false,live=false,sending=false,generation=0,composing=false;
-  let skippedBoot=0,lastCalibration,activeTurboSlot=0;
-  const failedLoads=new Set();
+  let state,selected=1,locked=false,baseDirty=false,side=0,axisShape=null;
+  let preserveRim=false,lastCalibration,composing=false;
+  let timer,pending=false,sending=false,generation=0;
+  let bootFailure,failedLoad,queuedSlot=0,switching=false;
+  let slotInfo={},feedback;
   const nameInput=find('[data-slot-name]');
   const nameHint=find('#slotHint');
   const rename=find('[data-op="6"]');
   const remove=find('[data-op="7"]');
-  const warning=find('[data-profile-warning]');
   const calibrate=find('[data-profile-calibrate]');
-  const reply=find('[data-reply]');
+  const warning=find('[data-profile-warning]');
+  const replace=find('[data-replace-slot]');
   const slotLabel=n=>state.names[n-1] ? 'Profile '+n+' "'+state.names[n-1]+'"' : 'Profile '+n;
-  let tenReady=false, protectedSlot=0;
-  const localCenter=()=>axisShape?.center.some(value=>Math.abs(value)>CENTER_LIMIT);
+  const localCenter=()=>axisShape?.center.some(value=>Math.abs(value)>(axisShape.center50?16384:CENTER_LIMIT));
   const localWarning='Center offset exceeds ±10%. Please recalibrate before saving this profile.';
   function selectSlot(n) {
     selected=n;
     nameInput.placeholder='Profile '+n;
     nameInput.value=state.names[n-1] || '';
   }
+  let tenReady=false;
   const values=()=>rows.flatMap(row=>{
     const bezier=row.classList.contains('is-bezier');
     const list=Array.from({length:7},(_,i)=>row.querySelector('[data-param="'+i+'"]').valueAsNumber);
@@ -856,23 +890,23 @@ export function mountProfiles(root,command,openFactoryCalibration) {
   }
   function render() {
     if (!state) return;
-    const editorLocked=(locked && !sending) || calibrationDirty || baseDirty;
+    const editorLocked=locked && !sending;
     const v=values();
     const mapDirty=!same(v,state.values);
+    onEditing(pending || sending || switching || !!queuedSlot,baseDirty || mapDirty);
     const baseline=axisShape && defaultRim(axisShape,preserveRim);
     const enable=baseline!==axisShape;
     const dirty=mapDirty||enable;
     let error='';
     try { validate(v,state.curveVersion??state.profileVersion,state.galaxy28); } catch (e) { error=e.message; }
     const info=find('[data-validation]');
-    info.textContent=error || (calibrationDirty?'Finish or discard calibration draft first':baseDirty?'Finish or undo Stick Feel changes first':
-      enable?'Applying will enable 8-Direction Rim Calibration; each stick controls its own boundary shape.':
+    info.textContent=error || (baseDirty?'Finish or undo Stick Feel changes first':
+      enable?'Applying will use existing rim calibration; each stick controls its own boundary shape.':
       axisShape?'Current: Left '+boundName(state.values[5])+' · Right '+boundName(state.values[28])+(mapDirty?' · unapplied changes':''):
-      mapDirty?'Unapplied changes':'In sync');
+      dirty?'Unapplied changes':'In sync');
     info.classList.toggle('tune-invalid',!!error);
-    root.querySelectorAll('button,input,select').forEach(el=>{
-      el.disabled=el.closest('[data-editor],[data-turbo-editor]')?editorLocked:locked;
-    });
+    root.querySelectorAll('button,input,select').forEach(el=>el.disabled=locked);
+    if (sending) find('[data-editor]').querySelectorAll('button,input,select').forEach(el=>el.disabled=false);
     rows.forEach((row,i)=>{
       const data=v.slice(i*23,i*23+23);
       const changed=!same(data,state.values.slice(i*23,i*23+23));
@@ -882,20 +916,18 @@ export function mountProfiles(root,command,openFactoryCalibration) {
       const blend=row.querySelector('[data-bound]').value==='2';
       row.querySelector('.response-bound').hidden=!!axisShape;
       row.querySelector('[data-rim-picker]').hidden=!axisShape;
-      if(axisShape){
+      if (axisShape) {
         const mode=+row.querySelector('[data-bound]').value;
         const percent=Number.isFinite(data[5])?clamp(data[5]-1,0,100):50;
-        if(blend && percent>0 && percent<100)row.dataset.blend=String(percent);
+        if (blend && percent>0 && percent<100) row.dataset.blend=String(percent);
         row.querySelectorAll('[data-rim-mode]').forEach((button,k)=>{
           button.setAttribute('aria-pressed',String(mode===k));
-          if(k===2)button.querySelector('path').setAttribute('d',outline(2,blend?percent:+row.dataset.blend));
+          if (k===2) button.querySelector('path').setAttribute('d',outline(2,blend?percent:+row.dataset.blend));
         });
-        row.querySelector('[data-rim-state]').textContent=axisShape.flags&8?'Legacy Circular Magnitude Cap ON':
-          axisShape.flags&4?'8-Direction Rim Calibration ON':baseline.flags&4?'Rim calibration pending enable':'Rim not calibrated yet';
+        row.querySelector('[data-rim-state]').textContent=boundName(data[5]);
         const detail=['Keeps the natural calibrated rim outline.','Clamps only overshoot beyond the unit circle.',
           'Squareness Blend '+percent+'% — higher reaches closer to corners.','Extends diagonals toward corners while keeping cardinal reach unchanged.'][mode];
-        row.querySelector('[data-rim-hint]').textContent=(baseline.flags&4?detail:'Complete factory stick calibration under "Calibration" first.')+
-          (axisShape.flags&8?' Applying will turn off the legacy dual-stick Circular Magnitude Cap.':'');
+        row.querySelector('[data-rim-hint]').textContent=detail;
       }
       row.querySelector('[data-field="5"]').hidden=!blend;
       row.querySelector('[data-param="5"]').disabled=editorLocked||!blend;
@@ -916,8 +948,9 @@ export function mountProfiles(root,command,openFactoryCalibration) {
         : 'Raise slightly if light pushes feel unresponsive. Center stays at zero.';
       curves[i](data,editorLocked,state.curveVersion??state.profileVersion,state.galaxy28);
     });
-    find('[data-undo]').disabled=editorLocked || !mapDirty;
-    find('[data-op="1"]').disabled=editorLocked || !!error || !dirty;
+    find('[data-undo]').disabled=locked || !!queuedSlot || !mapDirty;
+    find('[data-op="1"]').textContent=enable?'Apply Settings & Rim':'Apply Settings';
+    find('[data-op="1"]').disabled=locked || (pending && !!queuedSlot) || baseDirty || !dirty || !!error;
     const turboDirty=turbo!==state.turbo;
     for (const button of keys)
       button.setAttribute('aria-pressed',String(!!(turbo & (1<<button.dataset.turboKey))));
@@ -926,13 +959,12 @@ export function mountProfiles(root,command,openFactoryCalibration) {
     const names=turboKeys.filter(([bit])=>turbo & (1<<bit)).map(([,name])=>name);
     find('[data-turbo-state]').textContent=baseDirty?'Finish or undo Stick Feel changes first':
       (turboDirty?'Unapplied · ':'')+(names.length ? names.join(', ') : 'Turbo off');
-    find('[data-clear-turbo]').disabled=editorLocked || !names.length;
-    find('[data-turbo-undo]').disabled=editorLocked || !turboDirty;
-    find('[data-turbo-stop]').disabled=editorLocked || (!names.length && !state.turbo);
-    find('[data-op="4"]').disabled=editorLocked || !turboDirty;
-    nameInput.disabled=locked||calibrationDirty||baseDirty;
-    const blockSlots=locked || sending || mapDirty || calibrationDirty || baseDirty || turboDirty;
-    for (const slot of root.querySelectorAll('[data-slot]')) slot.disabled=blockSlots;
+    find('[data-clear-turbo]').disabled=locked || !names.length;
+    find('[data-turbo-undo]').disabled=locked || !turboDirty;
+    const stopTurbo=find('[data-turbo-stop]');
+    if (stopTurbo) stopTurbo.disabled=locked || (!names.length && !state.turbo);
+    find('[data-op="4"]').disabled=locked || baseDirty || !turboDirty || state.profileVersion<22;
+    const blockSlots=locked || sending || pending || mapDirty || baseDirty || turboDirty || switching || !!queuedSlot;
     const named=state.profileVersion>=27;
     const exists=saved(state.mask,selected);
     const changedName=nameInput.value.trim()!==(state.names[selected-1]||'');
@@ -953,34 +985,180 @@ export function mountProfiles(root,command,openFactoryCalibration) {
       exists?'Click Save Name to update only the profile label.':'Optional name (max 24 UTF-8 bytes / 24 ASCII letters).');
     find('[data-op="2"]').disabled=blockSlots || !!nameError || resetName;
     find('[data-op="3"]').disabled=blockSlots || !exists;
-    const skipped=skippedBoot===selected;
-    const failed=failedLoads.has(selected);
-    calibrate.hidden=!skipped || !openFactoryCalibration || !hasTriggers;
+    const bootRejected=bootFailure?.slot===selected && bootFailure.result===REJECTED;
+    const skipped=bootFailure?.slot===selected && !failedLoad;
+    replace.hidden=!failedLoad || failedLoad.slot===selected;
+    replace.disabled=blockSlots;
+    if (!replace.hidden) replace.textContent='Overwrite '+slotLabel(failedLoad.slot);
+    calibrate.hidden=!skipped || bootFailure.result!==REFERENCE_CHANGED || !openFactoryCalibration || !slotInfo.hasTriggers;
     calibrate.disabled=blockSlots;
-    warning.hidden=!skipped && !failed;
+    warning.hidden=!skipped && !failedLoad;
     const free=slots.find(n=>!saved(state.mask,n));
     if (!warning.hidden) {
-      const reason=failed ? slotLabel(selected)+' calibration does not match — switch canceled. Original profile preserved. ' :
-        'Boot loaded feel and curves, but skipped the old stick calibration. Please recalibrate. ';
-      warning.textContent=reason+(free?'You can save current settings to Profile '+free+'.':'All four slots are full — saving will overwrite the selected slot.');
+      const issue=failedLoad || bootFailure;
+      let reason;
+      if (issue.result===REFERENCE_CHANGED) {
+        reason=failedLoad ? slotLabel(issue.slot)+' calibration does not match — switch canceled. Original profile preserved. ' :
+          'Boot loaded feel and curves, but center calibration did not match. Release both sticks and click "Reload Current Profile". ';
+      } else {
+        reason=slotLabel(issue.slot)+' could not be loaded — original profile preserved. ';
+        if (issue.slot!==selected && !bootRejected) reason+='Still using '+slotLabel(selected)+'. ';
+        reason+=issue.slot===selected?'Click "Reload Current Profile" to retry. ':'Click '+slotLabel(issue.slot)+' again to retry. ';
+      }
+      warning.textContent=reason+(free?'You can save current settings to Profile '+free+'.':'All four slots are full.');
     }
     const pendingPage=baseDirty?'Stick Feel':mapDirty?'Deadzones & Curves':turboDirty?'Turbo (Hold-to-Repeat)':'';
-    const contents=saveFlip?'stick settings, X/Y flip, calibration, and trigger deadzones':hasTriggers?'stick settings, calibration, and trigger deadzones':state.profileVersion>=22?'stick settings, calibration, and Turbo':'stick settings and calibration';
+    const applyingFeel=slotInfo.feelPending || slotInfo.writing;
+    const applyingCurve=pending || sending;
+    find('[data-save-hint]').hidden=!warning.hidden && !localCenter() && !pendingPage;
     find('[data-save-hint]').classList.toggle('tune-invalid',!!localCenter());
-    find('[data-save-hint]').textContent=pendingPage?'Apply or undo changes under "'+pendingPage+'" first.':
+    find('[data-save-hint]').textContent=switching || queuedSlot?'Switching profile…':
+      pendingPage && !applyingCurve && !applyingFeel?'Apply or undo changes under "'+pendingPage+'" first.':
       localCenter() ? (state.mask===15?'All four profile slots are occupied. ':'')+localWarning :
-      'Saves applied '+contents+'. The last saved profile loads automatically on power-up.'+(saveFlip?' Use an empty slot for first-time testing.':hasTriggers?' Use an empty slot for testing. Before downgrading firmware, set used profiles back to 64 kHz with trigger deadzones at 0 and save.':'');
-    find('[data-boot]').textContent=state.boot?'Boot profile: '+slotLabel(state.boot):'Boot profile: Defaults';
+      slotInfo.protectedSlot===selected?'Original slot is protected. Click "Reload Current Profile" or save to an empty slot.':
+      slotInfo.autoPersist ? (slotInfo.profileSaveFailed?'Auto-save not confirmed. Reload the current profile to check.':
+        slotInfo.profileSaving?'Auto-saving to '+slotLabel(selected)+'…':
+        slotInfo.profileSaveQueued || slotInfo.unsaved?'Applied — auto-saving to '+slotLabel(selected)+'.':
+        'Changes apply and auto-save to '+slotLabel(selected)+' (when Read-Only Lock is off).') :
+      'Switching profiles saves current feel and curves. Click "Save to Controller" before unplugging.';
+    find('[data-boot]').textContent=bootRejected?'Boot profile not loaded':
+      state.boot?'Boot profile: '+slotLabel(state.boot):'Boot profile: Defaults';
+    const link=slotInfo.link,notice=find('[data-native-status]'),retry=find('[data-native-sync]');
+    find('[data-native-link]').hidden=!link;
+    if (link) {
+      notice.textContent=slotInfo.linkWarning || ('Aligned with onboard slot '+link.actual+
+        '. Switching profiles uses the matching onboard slot for lighting, mappings, macros, and turbo. Empty slots copy Galaxy settings only and keep existing onboard content.');
+      notice.classList.toggle('tune-invalid',!!slotInfo.linkWarning);
+      retry.hidden=!slotInfo.linkWarning;
+      retry.disabled=blockSlots || slotInfo.protectedSlot===selected || (!!state.boot && state.boot!==selected);
+    }
+    const canSwitch=!switching && !queuedSlot && (!locked || sending || slotInfo.writing) &&
+      (!baseDirty || applyingFeel) && (!mapDirty || applyingCurve) &&
+      !turboDirty && !error && !changedName;
     root.querySelectorAll('[data-slot]').forEach(b=>{
       const n=+b.dataset.slot;
       b.querySelector('strong').textContent=state.names[n-1] || 'Profile '+n;
-      b.querySelector('small').textContent=(state.names[n-1]?'Profile '+n+' · ':'')+
-        (saved(state.mask,n)?(state.boot===n?'Boot':'Saved'):'Empty');
+      const label=n===selected ? (bootRejected?'Not loaded':slotInfo.protectedSlot===n?'Needs check':exists?'Active':'Unsaved') :
+        saved(state.mask,n)?'Saved · Click to switch':link?'Copy Galaxy · Slot '+n:'Copy current profile';
+      b.querySelector('small').textContent=(state.names[n-1]?'Profile '+n+' · ':'')+label;
+      b.disabled=!canSwitch;
       b.setAttribute('aria-pressed',String(n===selected));
     });
+    renderReply(!!pendingPage || changedName);
   }
-  function edited() {
-    reply.textContent='';
+  const reply=find('[data-reply]');
+  function setReply(text='',invalid=false) {
+    feedback=text ? {text,invalid} : null;
+    renderReply();
+  }
+  function renderReply(draftChanged=false) {
+    const syncing=pending || sending || slotInfo.writing || (baseDirty && slotInfo.feelPending);
+    const unsaved=state && slotInfo.unsaved && !switching && !queuedSlot;
+    let text=feedback?.text || '';
+    let invalid=!!feedback?.invalid;
+    if (syncing) {
+      text='Syncing…';
+      invalid=false;
+    } else if (draftChanged && !invalid) {
+      text='Unsaved changes.';
+      invalid=true;
+    } else if (unsaved && !text) {
+      text=slotInfo.protectedSlot===selected?'Auto-save paused — original slot preserved.':
+        slotInfo.autoPersist ? (slotInfo.profileSaveFailed?'Auto-save not confirmed. Reload the current profile to check.':
+        slotInfo.profileSaving || slotInfo.profileSaveQueued ?
+        'Applied — auto-saving to '+slotLabel(selected)+'.':'Applied — saving to '+slotLabel(selected)+'.') :
+        'Applied — not saved to '+slotLabel(selected)+' yet.';
+      invalid=!slotInfo.autoPersist;
+    }
+    if (reply.textContent!==text) reply.textContent=text;
+    reply.classList.toggle('tune-invalid',invalid);
+  }
+  // A card click may arrive while F6 or the curve editor is still writing.
+  // Wait for the last readback before saving the outgoing slot.
+  async function switchWhenReady() {
+    if (!queuedSlot || locked || sending || pending || slotInfo.feelPending) return;
+    const slot=queuedSlot;
+    queuedSlot=0;
+    if (isReadOnlyLocked()) {
+      guardWrite();
+      render();
+      return;
+    }
+    if (baseDirty || !same(values(),state.values) || turbo!==state.turbo) {
+      render();
+      return;
+    }
+    const id=generation;
+    const load=saved(state.mask,slot);
+    switching=true;
+    failedLoad=null;
+    setReply();
+    try {
+      if (localCenter()) throw Error(localWarning);
+      const noRetry=slotInfo.profileSaveFailed || bootFailure?.slot===selected || slotInfo.protectedSlot===selected;
+      if (slotInfo.unsaved && noRetry && load)
+        throw Error('Current profile is unconfirmed. Save manually or choose an empty slot.');
+      if (!noRetry && (!state.boot || slotInfo.unsaved)) {
+        await command(2,selected);
+        if (id!==generation) return;
+      }
+      if (load) {
+        await command(3,slot);
+        if (id!==generation) return;
+        bootFailure=null;
+      }
+      // LOAD updates RAM only. Commit the confirmed settings for next boot.
+      if (state.boot!==slot) await command(2,slot);
+      if (id!==generation) return;
+      if (slotInfo.linkWarning) setReply('Galaxy profile saved; onboard slot unconfirmed.',true);
+      else setReply((load?'Loaded ':'Copied to ')+slotLabel(slot)+'.');
+    } catch (error) {
+      if (id!==generation) return;
+      if (error.loadFailure) failedLoad={slot,result:error.loadFailure.result};
+      else {
+        setReply(selected===slot && state.boot!==slot ?
+          'Switched to '+slotLabel(slot)+', but saving boot profile failed. '+error.message : error.message,true);
+      }
+    } finally {
+      if (id===generation) {
+        switching=false;
+        render();
+      }
+    }
+  }
+  function queueLive(delay=38) {
+    if (!slotInfo.live || !state || isReadOnlyLocked()) return;
+    pending=true;
+    clearTimeout(timer);
+    timer=setTimeout(flush,delay);
+  }
+  async function flush() {
+    if (!state || !pending || !slotInfo.live || isReadOnlyLocked()) { pending=false; return; }
+    if (locked || sending || (baseDirty && slotInfo.feelPending)) { timer=setTimeout(flush,45); return; }
+    pending=false;
+    render();
+    if (find('[data-op="1"]').disabled) return switchWhenReady();
+    const id=generation;
+    sending=true;
+    setReply();
+    try {
+      await command(1,0,values());
+    } catch (error) {
+      if (id!==generation) return;
+      clearTimeout(timer);
+      pending=false;
+      queuedSlot=0;
+      setReply(error.message,true);
+    } finally {
+      if (id===generation) {
+        sending=false;
+        render();
+        switchWhenReady();
+      }
+    }
+  }
+  function edited(delay=70) {
+    queueLive(delay);
     render();
   }
   nameInput.oncompositionstart=()=>{composing=true;};
@@ -995,43 +1173,60 @@ export function mountProfiles(root,command,openFactoryCalibration) {
     if (e.target.hasAttribute('data-range')) {
       row.querySelector('[data-param="'+e.target.dataset.range+'"]').value=e.target.value;
     }
-    edited();
+    edited(e.target.type==='number'?220:65);
   };
   root.onclick=async e=>{
     const b=e.target.closest('button');
-    if (!state || !b || (locked&&!sending) || b.disabled) return;
+    if (!state || !b || b.disabled) return;
+    if (b.hasAttribute('data-native-sync')) {
+      if (!guardWrite()) return;
+      const id=generation;
+      try {
+        await slotInfo.retryLink();
+        if (id===generation) setReply('Synced to onboard slot '+selected+'.');
+      } catch (error) { if (id===generation) setReply(error.message,true); }
+      return;
+    }
+    if (b.dataset.slot) {
+      const slot=Number(b.dataset.slot);
+      if (slot===selected) return;
+      if (!guardWrite()) return;
+      queuedSlot=slot;
+      setReply();
+      render();
+      return switchWhenReady();
+    }
+    if (locked && !sending) return;
     if (b.hasAttribute('data-dot')) return;
     if (b.hasAttribute('data-stick-choice')) side=Number(b.dataset.stickChoice);
     const row=rows[side];
-    reply.textContent='';
-    if(b.hasAttribute('data-rim-mode')){
+    if (b.hasAttribute('data-rim-mode')) {
       const mode=b.dataset.rimMode;
       row.querySelector('[data-bound]').value=mode;
       row.querySelector('[data-param="5"]').value=mode==='2'?row.dataset.blend:mode==='3'?100:0;
     }
-    if (b.dataset.slot && selected!==+b.dataset.slot) selectSlot(+b.dataset.slot);
     if (b.hasAttribute('data-turbo-key')) turbo^=1<<b.dataset.turboKey;
     if (b.hasAttribute('data-turbo-speed')) turbo=(turbo&0xcff) | (+b.dataset.turboSpeed<<8);
     if (b.hasAttribute('data-clear-turbo')) turbo&=0x300;
     if (b.hasAttribute('data-turbo-undo')) turbo=state.turbo;
     if (b.hasAttribute('data-reset')) fill(row,defaults);
     if (b.hasAttribute('data-undo')) edit(state.values);
+    if (b.matches('[data-rim-mode],[data-curve],[data-level],[data-adjust],[data-reset]')) queueLive();
+    if (b.hasAttribute('data-undo') || b.dataset.op==='1') { pending=false; clearTimeout(timer); }
     if (b.hasAttribute('data-turbo-stop')) {
       if (!guardWrite()) return;
       turbo&=0x300;
       const id=generation;
       sending=true;
-      reply.textContent='Turning off turbo…';
+      setReply('Turning off turbo…');
       render();
       try {
-        await command(4,activeTurboSlot||selected,turbo);
+        await command(4,selected,turbo);
         if (id!==generation || !state) return;
-        reply.classList.remove('tune-invalid');
-        reply.textContent='All turbo disabled.';
-      } catch(err) {
+        setReply('All turbo disabled.');
+      } catch (err) {
         if (id!==generation || !state) return;
-        reply.classList.add('tune-invalid');
-        reply.textContent=err.message;
+        setReply(err.message,true);
       } finally {
         if (id===generation) { sending=false; render(); }
       }
@@ -1042,101 +1237,105 @@ export function mountProfiles(root,command,openFactoryCalibration) {
       return;
     }
     render();
-    const op=+b.dataset.op;
+    const op=b===replace?2:+b.dataset.op;
+    const target=b===replace?failedLoad.slot:selected;
     if (!op) return;
     if (!guardWrite()) return;
-    if (op===2 && (saved(state.mask,selected)||localCenter()||protectedSlot===selected)) {
-      const action=saved(state.mask,selected)?'overwrite ':'save to ';
-      const caution=failedLoads.has(selected)||skippedBoot===selected||protectedSlot===selected?
+    if (op===3 && slotInfo.unsaved &&
+        !confirmDestructive('Reloading '+slotLabel(target)+' discards unsaved changes. Continue?')) return;
+    if (op===2 && (saved(state.mask,target)||localCenter()||slotInfo.protectedSlot===target)) {
+      const action=saved(state.mask,target)?'overwrite ':'save to ';
+      const caution=failedLoad?.slot===target || bootFailure?.slot===target || slotInfo.protectedSlot===target?
         'This profile was not fully loaded. Overwriting cannot be undone.\n\n':'';
       const centerWarning=localCenter()?localWarning+'\n\n':'';
-      if(!confirmDestructive(caution+centerWarning+'Use current settings to '+action+slotLabel(selected)+' and load it on boot?'))return;
+      if (!confirmDestructive(caution+centerWarning+'Use current settings to '+action+slotLabel(target)+' and load it on boot?')) return;
     }
     if (op===7) {
       const boot=nextBoot(state.boot,state.mask & ~(1<<(selected-1)));
       const after=boot ? slotLabel(boot) : 'defaults';
       if (!confirmDestructive('Delete '+slotLabel(selected)+' from the controller? This cannot be undone. Next boot will load '+after+'.')) return;
     }
-    reply.textContent='Processing…';
+    setReply('Processing…');
     const id=generation;
-    sending=true;
-    render();
     try {
       let payload;
       if (op===1) payload=values();
       if (op===4) payload=turbo;
       if (op===6 || (op===2 && state.profileVersion>=27)) payload=nameInput.value;
-      await command(op,selected,payload);
+      await command(op,target,payload,op===2);
       if (id!==generation || !state) return;
       if (op===2 || op===3) {
-        failedLoads.delete(selected);
-        if (op===3 || skippedBoot===selected) skippedBoot=0;
+        failedLoad=null;
+        bootFailure=null;
       }
       if ([2,3,6,7].includes(op)) {
         selectSlot(selected);
         render();
       }
-      if (op===2 || op===3) activeTurboSlot=selected;
-      reply.classList.remove('tune-invalid');
-      reply.textContent={
-        1:'Applied settings.', 2:'Saved to '+slotLabel(selected)+'. Will load automatically on next boot.',
-        3:'Loaded '+slotLabel(selected)+'.', 4:'Applied turbo settings.',
-        6:'Profile name saved to controller.', 7:'Deleted Profile '+selected+'.'
-      }[op];
-    } catch(e) {
+      if ((op===2||op===3)&&slotInfo.linkWarning) return setReply('Galaxy operation complete; onboard slot unconfirmed.',true);
+      setReply({
+        2:'Saved to '+slotLabel(selected)+'. Will load automatically on next boot.'+(slotInfo.temporaryShift?' This firmware cannot save Shift Layer.':''),
+        3:'Loaded '+slotLabel(selected)+'.',
+        6:slotInfo.unsaved?'Name saved; current settings are not saved yet.':'Profile name saved to controller.',
+        7:'Deleted Profile '+selected+'.'
+      }[op],op===6 && slotInfo.unsaved);
+    } catch (e) {
       if (id!==generation || !state) return;
-      if (e.calibrationMismatch) {
-        failedLoads.add(selected);
-        reply.textContent='';
+      if (e.loadFailure) {
+        failedLoad={slot:target,result:e.loadFailure.result};
+        setReply();
         render();
         return;
       }
-      reply.classList.add('tune-invalid');
-      reply.textContent=e.message;
-    } finally {
-      if (id===generation) { sending=false; render(); }
+      setReply(e.message,true);
     }
   };
-  return (next,busy,dirty,profile=null,realtime=false,feelPending=false,arc128=false,persistentFlip=false,factoryComplete=false,guardedSlot=0)=>{ protectedSlot=guardedSlot||0;
-    saveFlip=persistentFlip;
-    hasTriggers=arc128;
-    feelQueued=feelPending;
-    live=realtime;
+  return (next,busy,dirty,current={})=>{
+    const {profile=null,factoryComplete=false}=current;
+    slotInfo=current;
     axisShape=profile?.shape;
     preserveRim=profile?.factoryState!==undefined || !!profile?.moduleCalibration;
     root.hidden=!next;
     if (!next) {
       lastCalibration=undefined;
       generation++;
-      sending=composing=false;
+      clearTimeout(timer);
+      sending=pending=composing=false;
       state=null;
-      reply.textContent='';
-      failedLoads.clear();
-      skippedBoot=0;
-      protectedSlot=0;
+      setReply();
+      failedLoad=null;
+      queuedSlot=0;
+      switching=false;
+      bootFailure=null;
       return;
     }
     const capable=!!axisShape?.center50;
     const capabilityChanged=tenReady!==capable;
     tenReady=capable;
     const first=!state;
-    if (first || next.boot!==state.boot) activeTurboSlot=next.boot;
-    const resetLabel=first || next.names[selected-1]!==state.names[selected-1] ||
+    // A live edit supersedes the previous save result. A poll or a tab change does not.
+    if (!first && next.revision!==state.revision) feedback=null;
+    const activeSlot=current.slot || next.boot || 1;
+    const resetLabel=first || selected!==activeSlot || next.names[selected-1]!==state.names[selected-1] ||
       saved(next.mask,selected)!==saved(state.mask,selected);
     if (first) side=0;
     if (!state || next.turbo!==state.turbo) turbo=next.turbo;
     if (!state || capabilityChanged || next.profileVersion!==state.profileVersion || (!sending && !same(next.values,state.values))) edit(next.values);
-    // F10 retains the last result. Only a tokenless boot reply signals a partial restore.
-    if (first && next.result===REFERENCE_CHANGED && !next.token) skippedBoot=next.boot;
-    if (factoryComplete) skippedBoot=0;
+    // F10 retains the last result. Only a tokenless reply describes startup.
+    if ((first || next!==state) && next.boot && !next.token && [REJECTED,REFERENCE_CHANGED].includes(next.result))
+      bootFailure={slot:next.boot,result:next.result};
+    if (next!==state && !next.token && next.result===0 && bootFailure?.result===REFERENCE_CHANGED)
+      bootFailure=null;
+    if (factoryComplete && bootFailure?.result===REFERENCE_CHANGED) bootFailure=null;
     if (factoryComplete && profile?.revision!==lastCalibration) {
-      failedLoads.clear();
+      if (failedLoad?.result===REFERENCE_CHANGED) failedLoad=null;
       lastCalibration=profile.revision;
     }
     state=next;
-    if (resetLabel) selectSlot(first ? next.boot||1 : selected);
+    if (resetLabel) selectSlot(activeSlot);
     locked=busy;
     baseDirty=dirty;
     render();
+    if (queuedSlot) queueMicrotask(switchWhenReady);
   };
 }

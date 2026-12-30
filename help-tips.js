@@ -1,4 +1,4 @@
-// Help tooltips for dropdowns, sliders, and 0.4 controls.
+// Help tooltips for dropdowns, sliders, and 0.41 controls.
 // Read-only UI overlay. Never touches HID packets, values, or event handlers.
 
 const STEP_OPTS = {
@@ -366,17 +366,17 @@ const SECTION_TIPS = [
     tip: {
       title: 'Advanced Calibration (4-Step)',
       body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for active calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
-      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4. Use Factory Calibration for quick daily setup.',
-      tech: 'Legacy return damping was removed in 0.4 and clears cleanly on save.'
+      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 / 0.41. On 0.41, center range expands to ±15% per axis and samples independently of Custom Center.',
+      tech: 'Clearing Custom Center restores the saved Advanced Center backup instead of dropping to zero. Legacy return damping clears cleanly on save.'
     }
   },
   {
     selector: '[data-page="tuneCenter"]',
     tip: {
-      title: 'Custom Center (T2)',
+      title: 'Custom Center (T2 / 0.41)',
       body: 'Shifts each stick’s resting center without modifying factory calibration, with 512-frame Auto-Zero, live zoomed plot, and an embedded 32-direction Outer-Ring Test.',
-      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 firmware. Moving an axis clears custom rim/return-damping values for that axis.',
-      tech: 'Local AC04 loader opens saved read-only center-offset files.'
+      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 / 0.41 firmware. On 0.41, Custom Center takes priority over Advanced Center; clearing it restores the Advanced Center backup.',
+      tech: 'Both layers save per profile across power cycles. Local AC04 loader opens saved read-only center-offset files.'
     }
   },
   {

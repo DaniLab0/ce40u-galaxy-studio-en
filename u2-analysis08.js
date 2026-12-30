@@ -1,18 +1,19 @@
-import {batchesPerMs} from './u2-codec.js?v=20';
+import {ADV_LIMIT,advancedPair,withLayers} from './center041.js?v=29';
+import {batchesPerMs} from './u2-codec.js?v=29';
 // 0.8 keeps 0.7's coordinate system and full-record checks. Both the live
 // indicators and the final estimates use the same direction classifiers.
 import {
   FULL, SIDES, DIRECTIONS, percent, signed, median, round, shifted,
   checkCapture, stationary, scanReturns, returnEstimate, rimSamples, rimEstimate
-} from './u2-analysis.js?v=20';
-import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js?v=20';
+} from './u2-analysis.js?v=29';
+import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js?v=29';
 
 const intervals={center:4, release:32, endpoint:32, rim:16};
 const MIN_AXIS=27852;  // same 85% Q15 lower bound as stick_shape_valid
 // Match the firmware's axial sector (minor/major <= 1/6).
 const nearAxis=1/6;
 const pair=(frames,side)=>frames.map(f=>f.before.slice(side*2,side*2+2));
-const origin=(shape,side)=>shape.flags&1 ? shape.center.slice(side*2,side*2+2) : [0,0];
+const origin=(shape,side)=>shape.layers?(shape.freshCenter?advancedPair(shape,side):[0,0]):shape.flags&1 ? shape.center.slice(side*2,side*2+2) : [0,0];
 
 function check(kind,capture) {
   const ms=checkCapture(capture);
@@ -106,6 +107,7 @@ function mergeRim(side,sweep,axes,compact) {
 // Partial records only mark coverage. Dropped batches, clock continuity,
 // range, angular gaps and inter-step consistency are checked on completion.
 function referenceFor(shape,side,wide){
+  if(shape.layers)return [0,0];
   const c=origin(shape,side);
   // A previously applied center above the legacy 5% knee must be removed
   // before estimating a new release. This threshold is a basis-selection
@@ -118,7 +120,7 @@ export function calibrationProgress08(kind,frames,rate,stride,shape=defaultShape
   const coverage=side=>{
     if (kind==='center') return [];
     const points=pair(frames,side);
-    if (kind==='release') return scanReturns(relativeTo(points,referenceFor(shape,side,wide&&compact)),ms,nextPull,compact?0.36:0.70).progress;
+    if (kind==='release') return scanReturns(relativeTo(points,referenceFor(shape,side,wide&&compact)),ms,nextPull,compact?0.36:0.70,shape.layers?ADV_LIMIT:CENTER_LIMIT).progress;
     const center=origin(shape,side);
     if (kind==='endpoint') return scanEndpoints(points,center,ms,compact).progress;
     if (kind==='rim') return rimSamples(points,center,compact).sectors.map(a=>a.length>=4?2:a.length?1:0);
@@ -130,6 +132,9 @@ export function calibrationProgress08(kind,frames,rate,stride,shape=defaultShape
 export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,compact=false,wide=false) {
   const ms=check(kind,capture);
   if (!validShape(shape,compact,wide)) throw new Error('Current calibration parameters are invalid. Please reload.');
+  const limit=shape.layers?ADV_LIMIT:CENTER_LIMIT;
+  if(shape.layers&&(!capture.isolated||(kind==='rim'&&!endpointCapture?.isolated)))
+    throw Error('Isolated calibration capture is required. Please recapture.');
   if (kind==='rim') {
     if (!endpointCapture) throw new Error('Capture the 4-direction endpoints before measuring the rim.');
     check('endpoint',endpointCapture);
@@ -138,16 +143,18 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
   }
   // A new center invalidates both the old endpoint and the old sweep. A
   // single endpoint pass may be previewed but must not leave rim enabled.
-  const next={...defaultShape(),flags:shape.flags&~6,center:[...shape.center]};
+  const advanced=shape.layers?.advanced.slice();
+  let next={...defaultShape(),flags:shape.flags&~6,center:[...shape.center]};
   const measured=[];
   const details=SIDES.map((side,i)=>{
     const points=pair(capture.frames,i);
     if (kind==='center' || kind==='release') {
       const ref=referenceFor(shape,i,wide&&compact), relative=relativeTo(points,ref);
-      const value=kind==='center' ? {center:stationary(side,relative)} :
-        returnEstimate(side,scanReturns(relative,ms,nextPull,compact?0.36:0.70).groups,compact);
+      const value=kind==='center' ? {center:stationary(side,relative,limit)} :
+        returnEstimate(side,scanReturns(relative,ms,nextPull,compact?0.36:0.70,limit).groups,compact,limit);
       value.center=value.center.map((n,j)=>n+ref[j]);
-      if(value.center.some(n=>Math.abs(n)>CENTER_LIMIT))throw Error(side+' center exceeds ±10% range.');
+      if(value.center.some(n=>Math.abs(n)>limit))throw Error(side+' center exceeds ±'+Math.round(limit*100/FULL)+'% range.');
+      if(advanced)advanced[i]={kind,xy:value.center};
       next.center.splice(i*2,2,...value.center);
       return side+' center X '+signed(value.center[0])+', Y '+signed(value.center[1]);
     }
@@ -155,10 +162,11 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
     const direct=kind==='endpoint' ? points : pair(endpointCapture.frames,i);
     const axes=endpoints(side,scanEndpoints(direct,center,intervals.endpoint,compact));
     if (kind==='endpoint') {
-      axes.forEach((r,k)=>{next.rim[i][2*k]=r;});
+      axes.forEach((r,k)=>{next.rim[i][2*k]=shape.layers?Math.min(FULL,r):r;});
       return side+' endpoints: '+axes.map((r,k)=>DIRECTIONS[2*k]+' '+percent(r)).join(', ');
     }
     const radii=mergeRim(side,rimSamples(points,center,compact),axes,compact);
+    if(shape.layers)radii.forEach((v,k)=>{if(!(k%2))radii[k]=Math.min(FULL,v);});
     measured.push(radii);
     const range=list=>percent(Math.min(...list))+' to '+percent(Math.max(...list));
     return side+' cardinal endpoints '+range(radii.filter((_,k)=>!(k%2)))+
@@ -173,6 +181,13 @@ export function analyzeCalibration08(kind,capture,shape,endpointCapture=null,com
   }
   if(compact && (kind==='center'||kind==='release'))next.flags=0;
   next.flags|={center:1,release:1,endpoint:0,rim:4}[kind];
+  if(advanced){
+    const measuring=kind==='center'||kind==='release';
+    // An endpoint-only session has no new center. Never use a prior slot's
+    // correction to determine whether a direction was reached.
+    next.freshCenter=measuring||!!shape.freshCenter;
+    next=withLayers({...next,layers:shape.layers},{advanced,enabled:measuring||shape.layers.enabled});
+  }
   const summary={
     center:'Estimated resting center. Custom outer rim must be recaptured.',
     release:'Estimated center equally weighted across four directions. Continue to endpoint measurement.',

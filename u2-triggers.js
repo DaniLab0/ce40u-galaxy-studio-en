@@ -1,5 +1,5 @@
-import {crc16, numberedReport} from './u2-codec.js?v=20';
-import {transfer, validShape} from './u2-lab07.js?v=20';
+import {crc16, numberedReport} from './u2-codec.js?v=29';
+import {transfer, validShape} from './u2-lab07.js?v=29';
 
 const ZERO_MAX=32;
 const FULL_MIN=192;
@@ -119,14 +119,15 @@ export function limitsWithDeadzone(measured) {
 }
 
 export function jointReport({mode,shape,limits},shapeRevision,tuneRevision,token) {
-  if (![10,11].includes(mode) || !validLimits(limits) || !validShape(shape) || (shape.flags&5)!==5)
+  if (![10,11].includes(mode) || !validLimits(limits) || !validShape(shape) || (!shape.layers && (shape.flags&5)!==5))
     throw new Error('Calibration data is incomplete. Please recalibrate.');
   const b=new Uint8Array(64), d=new DataView(b.buffer);
-  b.set([12,(mode<<4)|shape.flags,...limits]);
+  b.set([12,(mode<<4)|(shape.layers?0:shape.flags),...limits]);
   d.setUint32(6,shapeRevision,true);
   d.setUint32(10,tuneRevision,true);
   d.setUint32(14,token,true);
-  const words=[...shape.center,...shape.soft,...shape.rim.flat()];
+  // 0.41 uses an empty shape payload to preserve both layers on the device.
+  const words=shape.layers?[]:[...shape.center,...shape.soft,...shape.rim.flat()];
   words.forEach((value,i)=>d.setUint16(18+i*2,value,true));
   d.setUint16(62,crc16(b.subarray(0,62)),true);
   return b;

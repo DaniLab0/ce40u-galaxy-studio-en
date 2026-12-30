@@ -1,6 +1,7 @@
 // Feature offsets include the report ID. Calibration values use signed Q15
 // coordinates; rim radii are unsigned because they can exceed one full axis.
-import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=20';
+import {validLayers, sameLayers, unpack041, pack041} from './center041.js?v=29';
+import {batchesPerMs, ratesFor, LEGACY_HZ, LAB10_HZ, crc16, numberedReport} from './u2-codec.js?v=29';
 import {assertWritable} from './safety.js';
 
 export function defaultShape() {
@@ -21,11 +22,11 @@ export const CENTER_LIMIT=Math.floor(32767/10);
 export function validShape(s,compact=false,wide=false) {
   const limit=s?.center50===true ? 16384 : compact ? CENTER_LIMIT : 1638;
   return !!s && range(s.flags,0,15) && array(s.center,4,-limit,limit) && array(s.soft,2,0,983) &&
-    Array.isArray(s.rim) && s.rim.length===2 && [0,1].every(i=>array(s.rim[i],8,compact?13108:27852,39320));
+    Array.isArray(s.rim) && s.rim.length===2 && [0,1].every(i=>array(s.rim[i],8,compact?13108:27852,39320)) && validLayers(s);
 }
 const params=s=>[...s.center,...s.soft,...s.rim[0],...s.rim[1]];
 export function sameShape(a,b,compact=false,wide=false) {
-  return validShape(a,compact,wide) && validShape(b,compact,wide) && a.flags===b.flags && params(a).join(',')===params(b).join(',');
+  return validShape(a,compact,wide) && validShape(b,compact,wide) && a.flags===b.flags && params(a).join(',')===params(b).join(',') && sameLayers(a,b);
 }
 function token() {
   return globalThis.crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -75,14 +76,15 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
   const d=await get(device,7,signal);
   const list=(n,offset,signed=false)=>Array.from({length:n},(_,i)=>
     signed?d.getInt16(offset+2*i,true):d.getUint16(offset+2*i,true));
-  const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
+  let shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   // Zero in this previously reserved word denotes the 0.7 radial format.
   const format=d.getUint16(60,true),labVersion=format===0?7:[8,9,10,11,12,13,14,15,16].includes(format)?format:0;
   const moduleCalibration=labVersion===16 && d.getUint8(7)===(compact?0xd1:0xc1);
   const factoryOnly=labVersion===16 && !compact && d.getUint8(7)===0xc2;
   const marker=labVersion===16 && !compact ? d.getUint8(7) : 0;
-  const buildVersion=marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
+  const buildVersion=marker===0xc7 ? '0.41 Revision' : marker===0xc6 ? '0.41' : marker===0xc5 ? '0.4' : marker===0xc4 ? '0.37' : '';
   if(marker===0xc3 || buildVersion)shape.center50=true;
+  if(marker===0xc6||marker===0xc7)shape=unpack041(shape);
   if(!validFormat(shape,labVersion,compact,wide) || d.getUint8(5)>3 || (d.getUint8(7) && !moduleCalibration && !factoryOnly && !shape.center50))
     throw new Error('Controller returned an invalid calibration configuration.');
   return {shape,labVersion,moduleCalibration,factoryOnly,buildVersion,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
@@ -90,17 +92,18 @@ export async function readShape(device,signal,compact=nativeShape(device),wide=w
 export async function writeShape(device,shape,revision,signal,labVersion=7,readBack=readShape) {
   assertWritable();
   if(!validFormat(shape,labVersion,nativeShape(device),wideCenter(device)) || !u32(revision)) throw new Error('Calibration parameters or revision number are out of range.');
-  if(shape.center.some(v=>Math.abs(v)>(nativeShape(device)?CENTER_LIMIT:1638))){
+  if(shape.layers || shape.center.some(v=>Math.abs(v)>(nativeShape(device)?CENTER_LIMIT:1638))){
     // Never infer extended write support from a draft or a profile imported on another device.
     const current=await readBack(device,signal);
-    if(labVersion!==16||current.labVersion!==16||!current.shape.center50||current.revision!==revision)
+    if(labVersion!==16||current.labVersion!==16||!current.shape.center50||!!shape.layers!==!!current.shape.layers||current.revision!==revision)
       throw Error('Extended T2 center range not confirmed or configuration changed. Please reload.');
   }
   const t=token(), d=make(7,0,t);
   if(labVersion>=8) d.setUint8(60,labVersion);
-  d.setUint8(6,shape.flags);
+  const wire=shape.layers?pack041(shape):shape;
+  d.setUint8(6,wire.flags);
   d.setUint32(12,revision,true);
-  params(shape).forEach((value,i)=>d.setUint16(16+i*2,value,true));
+  params(wire).forEach((value,i)=>d.setUint16(16+i*2,value,true));
   await send(device,d,signal);
   for(let i=0;i<30;i++) {
     const r=await readBack(device,signal);
@@ -210,17 +213,19 @@ async function readUsbTiming(device,token,signal,completed,clockHz) {
 
 // A selected page is immutable until another request. Check both its token
 // and its exact index so a delayed EP0 completion cannot duplicate samples.
-export async function capture07(device,{stride,rate,revision,tuneRevision,labVersion,signal,onProgress,onFrames,trigger=0,latency=false}) {
+export async function capture07(device,{stride,rate,revision,tuneRevision,labVersion,signal,onProgress,onFrames,trigger=0,latency=false,isolated=false}) {
   if (latency && (labVersion!==16 || stride!==1 || trigger)) throw new Error('Timing capture requires continuous sampling.');
   // The 32 ms calibration interval takes 256 batches at both 64 and 128 kHz.
   const longStride=[11,12,13,14,15,16].includes(labVersion) && rate>=64 && stride===256;
   const wireStride=longStride?0:stride;
   if((!longStride && !range(stride,1,128)) || !ratesFor(labVersion,true).includes(rate) || !u32(revision) ||
      !u32(tuneRevision) || !range(trigger,0,32767)) throw new Error('Invalid capture parameters.');
+  if(isolated && (latency || trigger || labVersion!==16 || ![4,16,32].includes(stride/batchesPerMs(rate))))
+    throw Error('Invalid sampling interval for isolated calibration.');
   // Avoid the empty timing-page token after toggling the high bit.
   const value=token();
   const t=value===0x80000000?1:value;
-  const req=make(8,latency?5:1,t), frames=[];
+  const req=make(8,isolated?6:latency?5:1,t), frames=[];
   const period=stride/batchesPerMs(rate); // ms per retained sample
   const progress=(step,n,total=512)=>onProgress?.(step,n,total);
   // 0.8 allows reading the immutable prefix during the recording. The
@@ -315,7 +320,7 @@ export async function capture07(device,{stride,rate,revision,tuneRevision,labVer
     if (latency) await readLatency(device,t,signal,frames,progress);
     else if(format>=12) usb.timing=await readUsbTiming(device,t,signal,usb.usbCompleted,clockHz);
     done=true;
-    return {frames,stride,rate,trigger,drops,clockHz,...usb,
+    return {frames,stride,rate,trigger,drops,isolated,clockHz,...usb,
       peak:status.getUint32(28,true)/(clockHz/1e6),elapsed:elapsedCycles/(clockHz/1000)};
   } finally {
     if(started && !done && device.opened!==false) {

@@ -1,8 +1,9 @@
-import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js?v=20';
-import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=20';
+import {unpack041} from './center041.js?v=29';
+import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js?v=29';
+import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=29';
 import {assertWritable} from './safety.js';
 
-export * from './u2-lab07.js?v=20';
+export * from './u2-lab07.js?v=29';
 
 // LC3 and later revisions keep the same calibration layout but can report a center up to
 // the released ten percent limit. Remember those readbacks so the following
@@ -11,7 +12,7 @@ const lc3Readbacks = new WeakSet();
 const withoutCenter = shape => ({...shape,center:[0,0,0,0]});
 const centerInRange = (center,extended) => center?.length===4 &&
   center.every(value=>Number.isInteger(value) && Math.abs(value)<=(extended?16384:Math.floor(32767/10)));
-const validLc3Readback = shape => centerInRange(shape?.center,shape?.center50) && validShape(withoutCenter(shape),true) &&
+const validLc3Readback = shape => centerInRange(shape?.center,shape?.center50) && validShape(shape.layers?shape:withoutCenter(shape),true) &&
   (!(shape.flags&4) || shape.rim.every(side=>side.every((value,i)=>i%2 || value<=32767)));
 
 export const validShapeReadback = shape => validShape(shape,true) ||
@@ -19,6 +20,7 @@ export const validShapeReadback = shape => validShape(shape,true) ||
 
 export function sameShape(a,b) {
   if (compare(a,b,true)) return true;
+  if (a?.layers || b?.layers) return false;
   return !!(a && b && (lc3Readbacks.has(a) || lc3Readbacks.has(b)) &&
     validLc3Readback(a) && validLc3Readback(b) &&
     a.center.every((value,i)=>value===b.center[i]) &&
@@ -33,20 +35,21 @@ export async function readShape(device,signal,compact=nativeShape(device),tag=de
     throw Error('Failed to read calibration data. Please reconnect.');
   const list=(n,offset,signed=false)=>Array.from({length:n},(_,i)=>
     signed?d.getInt16(offset+2*i,true):d.getUint16(offset+2*i,true));
-  const shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
+  let shape={flags:d.getUint8(6),center:list(4,16,true),soft:list(2,24),rim:[list(8,28),list(8,44)]};
   const labVersion=d.getUint16(60,true);
   const marker=d.getUint8(7);
   const moduleCalibration=tag==='L95' && marker===0xd1;
   const build=tag==='L30' ? marker&0xf0 : 0;
-  const buildVersion=build===0x90 ? '0.4' : build===0xa0 ? '0.37' : '';
+  const buildVersion=build===0x60 ? '0.41 Revision' : (build===0x70||build===0x80) ? '0.41' : build===0x90 ? '0.4' : build===0xa0 ? '0.37' : '';
   if(build===0xb0 || buildVersion)shape.center50=true;
+  if(build===0x60||build===0x70||build===0x80)shape=unpack041(shape);
   const dualCalibration=tag==='L30' && (marker>=0xf0 || !!shape.center50);
   const factoryOnly=(tag==='L95' || tag==='L30') && marker>=0xe0 && marker<=0xef;
   const factoryState=dualCalibration || factoryOnly ? marker&15 : undefined;
   if (labVersion!==16 || d.getUint8(5)>3 || (marker && !moduleCalibration && factoryState===undefined) || !validLc3Readback(shape))
     throw Error('Controller returned invalid calibration settings.');
   lc3Readbacks.add(shape);
-  return {shape,labVersion,moduleCalibration,buildVersion,factoryState,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
+  return {shape,labVersion,moduleCalibration,buildVersion,linkedProfiles:build===0x60||build===0x70,namedSlots:build===0x60,factoryState,factoryOnly,revision:d.getUint32(12,true),token:d.getUint32(8,true),result:d.getUint8(5)};
 }
 
 export function writeShape(device,shape,revision,signal,labVersion) {

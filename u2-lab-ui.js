@@ -1,11 +1,11 @@
-import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=20';
-import {mountFactory, factoryBusy} from './calibration-ui.js';
-import {mountAdvanced} from './advanced-calibration.js?v=20';
-import {mountCustomCenter} from './center-calibration.js?v=20';
+import {batchesPerMs, LEGACY_HZ} from './u2-codec.js?v=29';
+import {mountFactory, factoryBusy} from './calibration-ui.js?v=29';
+import {mountAdvanced} from './advanced-calibration.js?v=29';
+import {mountCustomCenter} from './center-calibration.js?v=29';
 import {mountLatency} from './u2-latency.js';
-import {mountAuto} from './u2-auto.js?v=20';
-import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=20';
-import {axisSteps} from './u2-analysis.js?v=20';
+import {mountAuto} from './u2-auto.js?v=29';
+import {capture07, captureTimeline, freshRate} from './u2-lab07.js?v=29';
+import {axisSteps} from './u2-analysis.js?v=29';
 
 const axes = ['Left X', 'Left Y', 'Right X', 'Right Y'];
 const fmt = n => n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(2) + ' s';
@@ -186,7 +186,7 @@ export function mountLab07(root, base, measure, profiles, run, runFactory, legen
     const lock = busy || !!operation || factoryBusy(hardware?.state);
     const ok = tune.status === 7, rate = tune.config.rate;
     el('FactoryPanel').hidden = tab !== 0;
-    factory.sync(hardware, busy, tuneDirty);
+    factory.sync(hardware, busy, tuneDirty, !!profile.shape.layers);
     el('Burst').hidden = tab !== 1;
     base.hidden = tab !== 2;
     profiles.hidden = profile.labVersion < 15 || (tab !== 2 && tab !== 5 && tab !== 7);

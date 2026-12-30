@@ -1,9 +1,9 @@
 // Compact, future-proof, version-gated profile Share Code codec (GS1- tagged binary).
 // Zero DOM, zero HID side effects, physically cannot carry calibration fields.
 
-import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=20';
-import { validateCurve } from './protocol.js?v=20';
-import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=20';
+import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=29';
+import { validateCurve } from './protocol.js?v=29';
+import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=29';
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS } from './legend-native-protocol.js';
 import { DEFAULT_TRIGGER_DEADZONE } from './legend-trigger-settings.js';
 
@@ -11,8 +11,8 @@ export const SHARE_SCHEMA = 1;
 export const SHARE_PREFIX = `GS${SHARE_SCHEMA}-`;
 
 export const SUPPORTED_MAX_FW = Object.freeze({
-  CE40U: '0.4',
-  ZDU01: '0.4'
+  CE40U: '0.41',
+  ZDU01: '0.41'
 });
 export const SUPPORTED_MAX_PROFILE_FORMAT = 27;
 

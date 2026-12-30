@@ -246,3 +246,26 @@ body[data-ui] #legendEdit{color-scheme:dark}
 .legend-repair #repairNext {color:var(--muted)}
 .legend-repair > div {display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .legend-repair .button {height:auto;min-height:38px;white-space:normal}
+
+#legendSaveStatus:not([hidden]) {
+  margin: 10px auto;
+  width: fit-content;
+  max-width: min(92vw, 920px);
+  padding: 10px 16px;
+  color: var(--amber);
+  background: color-mix(in srgb, currentColor 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#legendSaveStatus:is([data-phase="pending"],[data-phase="saved"]) {
+  position: fixed;
+  z-index: 120;
+  right: max(16px, 3vw);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  box-shadow: 0 6px 24px #0002;
+  pointer-events: none;
+}
+#legendSaveStatus[data-phase="saved"] { color: var(--green); }
