@@ -1,9 +1,9 @@
 // Compact, future-proof, version-gated profile Share Code codec (GS1- tagged binary).
 // Zero DOM, zero HID side effects, physically cannot carry calibration fields.
 
-import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=41';
-import { validateCurve } from './protocol.js?v=41';
-import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=41';
+import { RATES, USB_RATES, BANDS, POLAR_FIELDS, crc16, ratesFor } from './u2-codec.js?v=42';
+import { validateCurve } from './protocol.js?v=42';
+import { linear, bezierPoints, isBezier, validateBezier } from './u2-curves.js?v=42';
 import { SOURCES, SLOTS, PAD_KEYS, KEY_KEYS, LIMIT_STEPS } from './legend-native-protocol.js';
 import { DEFAULT_TRIGGER_DEADZONE } from './legend-trigger-settings.js';
 

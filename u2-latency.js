@@ -1,5 +1,5 @@
-import {capture07, captureTimeline} from './u2-lab07.js?v=41';
-import {LAB10_HZ} from './u2-codec.js?v=41';
+import {capture07, captureTimeline} from './u2-lab07.js?v=42';
+import {LAB10_HZ} from './u2-codec.js?v=42';
 
 const levels = ['Off', 'Light', 'Medium', 'Strong'];
 const stages = [

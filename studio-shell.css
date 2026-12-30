@@ -1781,12 +1781,25 @@ body[data-ui="light"] .button-test-toolbar .button:hover:enabled {
   border-color: var(--studio-blue) !important;
 }
 
-body[data-ui="light"] .binding-panel button:disabled,
+body[data-ui="light"] .binding-panel button:not(.pad-key):disabled,
 body[data-ui="light"] .binding-panel select:disabled,
 body[data-ui="light"] .button-test-toolbar select:disabled {
   opacity: 0.72 !important;
   color: var(--studio-label) !important;
   background: var(--studio-field) !important;
+}
+
+/* Keep controller-diagram hotspot buttons as transparent overlays in Light Mode */
+body[data-ui="light"] .binding-panel .pad-key {
+  background: rgba(35, 93, 201, 0.10) !important;
+  border-color: rgba(21, 36, 67, 0.34) !important;
+  opacity: 0.78 !important;
+}
+
+body[data-ui="light"] .binding-panel .pad-key:is([aria-pressed="true"], :hover:enabled) {
+  background: rgba(35, 93, 201, 0.26) !important;
+  border-color: var(--studio-blue) !important;
+  opacity: 1 !important;
 }
 
 body[data-ui="light"] #mappingPage .binding-key {

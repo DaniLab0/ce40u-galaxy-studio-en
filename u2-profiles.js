@@ -1,10 +1,10 @@
-import {crc16, numberedReport, decodeSettings} from './u2-codec.js?v=41';
-import {jointReport,readTriggers} from './u2-triggers.js?v=41';
-import {readShape,sameShape,transfer} from './u2-lab07.js?v=41';
-import {validateCurve} from './protocol.js?v=41';
+import {crc16, numberedReport, decodeSettings} from './u2-codec.js?v=42';
+import {jointReport,readTriggers} from './u2-triggers.js?v=42';
+import {readShape,sameShape,transfer} from './u2-lab07.js?v=42';
+import {validateCurve} from './protocol.js?v=42';
 import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
   curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=41';
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=42';
 import {assertWritable, confirmDestructive, guardWrite} from './safety.js';
 
 const axes=['Left Stick','Right Stick'];
