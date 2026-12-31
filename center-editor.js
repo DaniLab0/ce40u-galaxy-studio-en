@@ -1,5 +1,5 @@
-import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=44';
-import {isTen, decodeTen} from './u2-curves.js?v=44';
+import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=45';
+import {isTen, decodeTen} from './u2-curves.js?v=45';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];
@@ -211,7 +211,7 @@ export function createCenterEditor(root, opts = {}) {
    </div>
    <div class="cm-telemetry" data-live ${demo ? 'hidden' : ''}>
      <div><small>Target Output</small><strong data-confirmed>—</strong></div>
-     <div><small><i class="cm-blue"></i>Live Output</small><strong data-center-live>Waiting</strong></div>
+     <div><small><i class="cm-blue"></i>Live Output<span class="cm-oor" data-center-oor hidden>out of range</span></small><strong data-center-live>Waiting</strong></div>
      <div><small data-protocol>USB Candidate</small><strong data-candidate>—</strong></div>
      <div><small>Inner / Anti-Deadzone</small><strong data-zones>—</strong></div>
    </div>
@@ -275,25 +275,27 @@ export function createCenterEditor(root, opts = {}) {
   const clamp = n => Math.max(-limit, Math.min(limit, n)), history = [], runs = [];
   let goals = [null, null], config = {};
   let runNumber = 0, needsCheck = false, actual = null, sending = false, failed = false, trace = null, traceTimer, zoneValues;
-  const dot = $('.cm-live-point'), out = $('[data-center-live]'), candidate = $('[data-candidate]'), protocol = $('[data-protocol]');
+  const dot = $('.cm-live-point'), out = $('[data-center-live]'), oor = $('[data-center-oor]'), candidate = $('[data-candidate]'), protocol = $('[data-protocol]');
   const pairText = (xy, format = String) => 'X ' + format(xy[0]) + '  Y ' + format(xy[1]);
 
   function refreshOutput() {
     if (demo || !base) return;
     const valid = trace && (trace.status & 7) === 7 && !trace.fault;
     const xy = valid ? segment(trace.local, side) : null;
+    let outside = false;
     scope?.show(xy, side, trace, pending || !!lock || sending || failed);
     out.textContent = xy ? pairText(xy, signed) : pending ? 'Paused' : 'Waiting';
     candidate.textContent = valid ? pairText(segment(trace.candidate, side)) : '—';
     protocol.textContent = 'USB Candidate' + (valid ? (trace.mode === 11 ? ' · DS4 Raw' : ' · XInput') : '');
     dot.hidden = !xy;
     if (xy) {
-      const { R } = view(), distance = Math.hypot(...xy), outside = distance > scale() + .5;
+      const { R } = view(), distance = Math.hypot(...xy);
+      outside = distance > scale() + .5;
       const k = R / Math.max(scale(), distance);
       dot.classList.toggle('cm-outside', outside);
       dot.style.transform = 'translate(' + xy[0] * k + 'px,' + (-xy[1] * k) + 'px) rotate(' + Math.atan2(-xy[1], xy[0]) + 'rad)';
-      if (outside) out.textContent += ' (out of range)';
     }
+    oor.hidden = !outside;
   }
   function showTrace(value) {
     clearTimeout(traceTimer);

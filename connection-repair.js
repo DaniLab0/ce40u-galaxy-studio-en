@@ -1,4 +1,4 @@
-import { IAP_DEVICE } from './u2-iap-update.js?v=44';
+import { IAP_DEVICE } from './u2-iap-update.js?v=45';
 
 // Both controllers share their USB IDs. Never forget unrelated gamepads or
 // upgrade interfaces, even if the user previously allowed them on this site.

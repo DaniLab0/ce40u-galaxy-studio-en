@@ -1,10 +1,10 @@
-import {linkedProfiles,linkProfile} from './legend-light.js?v=44';
-import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=44';
+import {linkedProfiles,linkProfile} from './legend-light.js?v=45';
+import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=45';
 import {decodeTrace06} from './lab-trace.js';
-import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=44';
-import {readProfiles} from './legend-profiles.js?v=44';
-import {readExtension, triggerRequest} from './legend-extension.js?v=44';
-import {validT1} from './legend-trigger-t1.js?v=44';
+import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=45';
+import {readProfiles} from './legend-profiles.js?v=45';
+import {readExtension, triggerRequest} from './legend-extension.js?v=45';
+import {validT1} from './legend-trigger-t1.js?v=45';
 import {assertWritable} from './safety.js';
 
 export async function checkedLink(raw) {
