@@ -1,5 +1,5 @@
-import {CLASSIC, LEGEND, MODEL_NAMES, GROUP, IAP_DEVICE, factoryInstallIssue, installFirmware, isFactory, verifyCatalog, versionOrder} from './u2-iap-update.js?v=45';
-import {FIRMWARE_NAME} from './u2-codec.js?v=45';
+import {CLASSIC, LEGEND, MODEL_NAMES, GROUP, IAP_DEVICE, factoryInstallIssue, installFirmware, isFactory, verifyCatalog, versionOrder} from './u2-iap-update.js?v=46';
+import {FIRMWARE_NAME} from './u2-codec.js?v=46';
 import {stage2Filter, readInfo as readSecureInfo, transfer as secureTransfer} from './stage2-relay.js';
 import {assertWritable} from './safety.js';
 

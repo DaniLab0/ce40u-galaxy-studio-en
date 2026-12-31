@@ -313,7 +313,7 @@
 .response-switch { display:flex; padding:4px; border-radius:9px; background:var(--bg); gap:3px }
 .response-switch button,.response-link { border:0; background:none; font:inherit; color:var(--muted); cursor:pointer }
 .response-switch button { position:relative; padding:9px 28px; border-radius:6px; font-size:14px; font-weight:600 }
-.response-switch [aria-pressed="true"] { background:var(--pale); color:var(--green-dark); box-shadow:inset 0 0 0 1px #58c99744 }
+.response-switch [aria-pressed="true"] { background:var(--pale); color:var(--green-dark); box-shadow:inset 0 0 0 1px #89baff44 }
 .response-switch .response-dirty::after { content:""; position:absolute; right:9px; top:48%; width:5px; height:5px; border-radius:50%; background:var(--green) }
 .response-link { font-size:13px; padding:6px 0 }
 .response-link:hover,.response-switch button:hover { color:var(--green) }
@@ -348,7 +348,7 @@
 }
 .response-types button:hover:not(:disabled) { color:var(--green-dark); border-color:var(--green) }
 .response-types button[aria-pressed="true"] {
-  border-color:var(--green); color:var(--green-dark); background:#345143; font-weight:600;
+  border-color:var(--green); color:var(--green-dark); background:#203b68; font-weight:600;
 }
 #u2Profiles .response-guide { margin:10px 0 12px; min-height:21px }
 .response-adjust { display:flex; align-items:center; gap:16px; font-size:13px; margin:0 0 10px }
@@ -369,7 +369,7 @@
 .response-ticks button:disabled { opacity:1 }
 #u2Profiles .response-adjust :disabled { cursor:default }
 .response-chart-area {
-  position:relative; background:linear-gradient(160deg,#1b2929,#171c20 80%); padding:23px 27px 36px 50px; border-radius:10px;
+  position:relative; background:linear-gradient(160deg,#131e33,#171c20 80%); padding:23px 27px 36px 50px; border-radius:10px;
   border:1px solid var(--line); margin-bottom:15px;
 }
 .response-plot { height:clamp(200px,16vw,258px); position:relative; color:var(--muted); font-size:11px }
@@ -384,10 +384,10 @@
   transform:translate(-50%,50%); border:0; touch-action:none; cursor:grab; border-radius:50%;
 }
 .response-dot::after,.response-end::after {
-  content:""; position:absolute; inset:6px; border-radius:50%; border:2px solid var(--green); background:#1b2924;
+  content:""; position:absolute; inset:6px; border-radius:50%; border:2px solid var(--green); background:#0c1321;
 }
 .response-dot:is(:hover,:focus-visible,:active,.is-active) { z-index:1 }
-.response-dot:is(:hover,:focus-visible,:active,.is-active)::after { background:var(--green); box-shadow:0 0 0 6px #58c99730 }
+.response-dot:is(:hover,:focus-visible,:active,.is-active)::after { background:var(--green); box-shadow:0 0 0 6px #89baff30 }
 .response-dot:active { cursor:grabbing }
 .response-end { bottom:100%; left:100%; pointer-events:none }
 .response-end::after { inset:8px; background:var(--green); border:0 }
@@ -395,7 +395,7 @@
 .response-tooltip:not([hidden])+span { display:none }
 .response-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .response-cross {
-  position:absolute; bottom:0; left:0; border:1px dashed #75dab68a; border-width:1px 1px 0 0;
+  position:absolute; bottom:0; left:0; border:1px dashed #89baff80; border-width:1px 1px 0 0;
   pointer-events:none;
 }
 .response-dot:disabled { cursor:default }
@@ -414,8 +414,8 @@
 }
 .response-points input::-webkit-inner-spin-button { appearance:none }
 .response-points input[readonly] { background:transparent; color:var(--muted) }
-.response-points input.response-highlight { background:#223a32; color:var(--green-dark); border-color:#45886e }
-.response-points input:focus { outline:0; border-color:var(--green); box-shadow:0 0 0 2px #58c99725 }
+.response-points input.response-highlight { background:#1b3154; color:var(--green-dark); border-color:#5582c4 }
+.response-points input:focus { outline:0; border-color:var(--green); box-shadow:0 0 0 2px #89baff25 }
 #u2Profiles .response-note { margin:10px 0 0; font-size:12px }
 @container (max-width:440px) {
   .response-points { grid-template-columns:44px repeat(4,minmax(0,1fr)); gap:10px 5px }
@@ -428,8 +428,8 @@
 }
 .is-bezier .response-plot { height:clamp(234px,19vw,292px) }
 .is-bezier .response-dot { width:32px; height:32px }
-.is-bezier .response-dot::after { inset:8px; background:var(--green); box-shadow:0 0 0 4px #58c99725 }
-.is-bezier .response-dot[data-dot="1"]::after { background:#1b2924; border-width:3px }
+.is-bezier .response-dot::after { inset:8px; background:var(--green); box-shadow:0 0 0 4px #89baff25 }
+.is-bezier .response-dot[data-dot="1"]::after { background:#0c1321; border-width:3px }
 .response-handles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .response-handle {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px;

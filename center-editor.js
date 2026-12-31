@@ -1,5 +1,5 @@
-import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=45';
-import {isTen, decodeTen} from './u2-curves.js?v=45';
+import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=46';
+import {isTen, decodeTen} from './u2-curves.js?v=46';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];
@@ -375,52 +375,52 @@ export function createCenterEditor(root, opts = {}) {
     };
     const label = (s, u, v, col = '#97a5ab', align = 'center') => { ctx.font = '500 11px "Segoe UI",sans-serif'; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, u, v); };
     const { c, rest } = pointInfo(), k = R / scale(), pos = a => [x + a[0] * k, y - a[1] * k];
-    const [u, v] = pos(c), mint = '#6ee5b5', amber = '#ffbb68';
+    const [u, v] = pos(c), mint = '#7ee9c0', amber = '#ffc49f';
     const grad = ctx.createRadialGradient(x, y, 1, x, y, R * 1.2);
-    grad.addColorStop(0, '#21312f'); grad.addColorStop(1, '#161b1e');
+    grad.addColorStop(0, '#182742'); grad.addColorStop(1, '#0c1321');
     disc(x, y, R, grad);
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.clip();
     for (let i = -12; i <= 12; i++) {
-      const off = i * R / 12, color = i % 3 ? '#ffffff09' : '#ffffff12';
+      const off = i * R / 12, color = i % 3 ? '#ffffff0a' : '#89baff18';
       line(x + off, y - R, x + off, y + R, color); line(x - R, y + off, x + R, y + off, color);
     }
-    for (let i = 1; i < 4; i++) { ctx.setLineDash([2, 4]); disc(x, y, i * R / 4, null, '#75898162'); ctx.setLineDash([]); }
+    for (let i = 1; i < 4; i++) { ctx.setLineDash([2, 4]); disc(x, y, i * R / 4, null, '#89baff3b'); ctx.setLineDash([]); }
     ctx.restore();
-    disc(x, y, R, null, '#59706a', 1);
+    disc(x, y, R, null, '#4d6a99', 1);
     for (let i = 0; i < 120; i++) {
       const a = i * Math.PI / 60, dx = Math.cos(a), dy = Math.sin(a), len = i % 5 ? 3 : 7;
-      line(x + dx * (R - len), y + dy * (R - len), x + dx * R, y + dy * R, i % 5 ? '#485554' : '#77948b', i % 5 ? 1 : 1.3);
+      line(x + dx * (R - len), y + dy * (R - len), x + dx * R, y + dy * R, i % 5 ? '#3b4e6e' : '#7898cc', i % 5 ? 1 : 1.3);
     }
-    line(x - R, y, x + R, y, '#70827e'); line(x, y - R, x, y + R, '#70827e');
+    line(x - R, y, x + R, y, '#627ea8'); line(x, y - R, x, y + R, '#627ea8');
     const quick = zoom === 50 ? 10 : 50;
     $('[data-wide]').textContent = '±' + quick + '%';
     $('[data-wide]').title = 'Switch view to ±' + quick + '%';
     const z = zoom + '%';
     label('+' + z, x, y - R - 14); label('−' + z, x, y + R + 15);
     const edgeY = Math.abs(v - y) < 14 && Math.abs(u - x) > R - 15 ? y - 20 : y;
-    label('−' + z, x - R - 5, edgeY, '#97a5ab', 'right'); label('+' + z, x + R + 5, edgeY, '#97a5ab', 'left');
+    label('−' + z, x - R - 5, edgeY, '#98a5bc', 'right'); label('+' + z, x + R + 5, edgeY, '#98a5bc', 'left');
     if (R > 110) { label('Y', x + 11, y - R + 16); label('X', x + R - 17, y - 11); }
     if (rest) {
       const [sx, sy] = pos(rest);
-      line(u, v, sx, sy, '#ffbc78ad', 1.3, [3, 4]);
+      line(u, v, sx, sy, '#ffc49fad', 1.3, [3, 4]);
       for (const q of sample.cloud) {
         const [a, b] = pos(segment(q, side)); disc(a, b, 1.5, '#ffb75637');
       }
       disc(sx, sy, Math.hypot(sx - u, sy - v) < 4 ? 16 : 9, '#e9a7482e', amber, 1.6); disc(sx, sy, 3.3, amber);
     }
-    line(u, y, u, v, '#6ee5b589', 1.2, [4, 3]); line(x, v, u, v, '#6ee5b589', 1.2, [4, 3]);
+    line(u, y, u, v, '#7ee9c080', 1.2, [4, 3]); line(x, v, u, v, '#7ee9c080', 1.2, [4, 3]);
     const snap = !!drag?.snap;
-    const col = snap ? '#beffe4' : '#eef4f6';
+    const col = snap ? '#d7fff0' : '#e9f0ff';
     const arm = snap ? 29 : Math.hypot(u - x, v - y) < 9 ? 21 : 8;
     if (snap) {
       ctx.save(); ctx.shadowBlur = 14; ctx.shadowColor = mint;
-      disc(x, y, 24, '#79ffcb29', mint, 2);
+      disc(x, y, 24, '#7ee9c026', mint, 2);
       ctx.restore();
-      label('Release to zero resting target', x, y - 43, '#b4ffe0');
+      label('Release to zero resting target', x, y - 43, '#c8ffea');
     }
     line(x - arm, y, x + arm, y, col, 2); line(x, y - arm, x, y + arm, col, 2);
     if (sample) {
-      disc(u, v, 19, '#68e7b21b'); disc(u, v, 11.5, '#101e1cbd', mint, 2);
+      disc(u, v, 19, '#7ee9c01c'); disc(u, v, 11.5, '#0c1321cc', mint, 2);
       disc(u, v, 4.6, mint);
     }
     const off = zoom < 100 && Math.max(...c.map(Math.abs), ...(rest || []).map(Math.abs)) > scale() + .5;

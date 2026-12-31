@@ -250,8 +250,8 @@ const DRAWER_HTML = `
               <tr><td>D: Tracking</td><td>F</td><td>32</td><td>32</td><td>Off / Off</td></tr>
               <tr><td>E: Agile</td><td>D</td><td>16</td><td>32</td><td>Med / Light</td></tr>
               <tr><td>F: Snappy</td><td>F</td><td>16</td><td>24</td><td>Med / Med</td></tr>
-              <tr><td>G: Fluid (Beta)</td><td>G</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
-              <tr><td>H: Calm (Beta)</td><td>H</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
+              <tr><td>G: Smooth (Beta)</td><td>G</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
+              <tr><td>H: Smooth+ (Beta)</td><td>H</td><td>16*</td><td>24*</td><td>Off / Off</td></tr>
             </tbody>
           </table>
           <p class="tg-note" style="margin-top:6px">*On 0.32+ builds at 128 kHz, G and H convert to Window <code>32</code> and Bypass <code>80</code>. On Left Stick, grade G/H acts as <code>F (0)</code> hysteresis.</p>
@@ -292,11 +292,11 @@ const DRAWER_HTML = `
 
         <div class="tg-item">
           <div class="tg-item-top"><strong>ADC Hysteresis Grade (A&ndash;F, plus G / H)</strong><span class="tg-pill">Buttons</span></div>
-          <p>Controls how much raw sensor flicker the stick ignores before output moves. <strong>A</strong> holds steadiest; <strong>F</strong> turns hysteresis off (<code>0</code> counts). On <code>0.4</code>, <strong>G (Fluid)</strong> and <strong>H (Calm)</strong> apply smoother <strong>Right / Shift-only Precision sampling</strong> modes &mdash; G feels slightly lighter and faster-responding than H. <strong>Left Stick always uses Standard sampling</strong>, so G and H behave identically to F on the left stick.</p>
+          <p>Controls how much raw sensor flicker the stick ignores before output moves. <strong>A</strong> holds steadiest; <strong>F</strong> turns hysteresis off (<code>0</code> counts). On <code>0.4</code>, <strong>G (Smooth)</strong> and <strong>H (Smooth+)</strong> apply smoother <strong>Right / Shift-only Precision sampling</strong> modes &mdash; G feels slightly lighter and quicker than H. <strong>Left Stick always uses Standard sampling</strong>, so G and H behave identically to F on the left stick.</p>
           <ul class="tg-opts">
             <li><b>Base hysteresis (0.11+):</b> <code>A 4.00</code> &middot; <code>B 3.00</code> &middot; <code>C 2.00</code> &middot; <code>D 0.50</code> &middot; <code>E 0.25</code> &middot; <code>F 0.00</code> counts (0.6&ndash;0.10 used <code>D 1.00, E 0.50</code>).</li>
-            <li><b><code>G</code> (Fluid &middot; Beta):</b> Slightly lighter and faster-responding with Precision sampling ON.</li>
-            <li><b><code>H</code> (Calm &middot; Beta):</b> Slightly steadier and calmer than G with Precision sampling ON. Older <code>0.3</code> builds load saved G/H profiles as <code>F</code>.</li>
+            <li><b><code>G</code> (Smooth &middot; Beta):</b> Slightly lighter and quicker micro-feel with Precision sampling ON.</li>
+            <li><b><code>H</code> (Smooth+ &middot; Beta):</b> Slightly smoother and steadier micro-feel than G with Precision sampling ON. Older <code>0.3</code> builds load saved G/H profiles as <code>F</code>.</li>
           </ul>
         </div>
 
@@ -611,7 +611,7 @@ const DRAWER_HTML = `
               <dt>Step (Output Hysteresis)</dt>
               <dd><code>&le; 1</code> is off (raw counts out of <code>32,767</code>; skips center crossings and full rim).</dd>
               <dt>Grades G / H &amp; Precision (0.4)</dt>
-              <dd>With Precision sampling ON (Right / Shift only), <code>G</code> (Fluid) feels slightly lighter and faster-responding than <code>H</code> (Calm); Left Stick always uses Standard sampling, and older <code>0.3</code> builds load saved G/H profiles as <code>F</code>.</dd>
+              <dd>With Precision sampling ON (Right / Shift only), <code>G</code> (Smooth) feels slightly lighter and quicker than <code>H</code> (Smooth+); Left Stick always uses Standard sampling, and older <code>0.3</code> builds load saved G/H profiles as <code>F</code>.</dd>
               <dt>Radial &amp; Angular Stability</dt>
               <dd>Time constants <code>125 / 250 / 500 &micro;s</code> (Light / Medium / Strong). Activates above <code>2%</code> throw for small <code>&le;0.59%</code> per-tick changes.</dd>
               <dt>Anti-Snapback</dt>

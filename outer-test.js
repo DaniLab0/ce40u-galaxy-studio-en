@@ -44,8 +44,9 @@ export function drawSweep(ctx,sweep,x,y,range=1) {
     ctx.strokeStyle = stroke;
     ctx.stroke();
   };
+  const isLight = typeof document !== 'undefined' && document.body?.dataset?.ui === 'light';
   ctx.lineWidth = 1;
-  circle(70, '#ffffff25');
+  circle(70, isLight ? '#1e2f4f2b' : '#ffffff25');
   ctx.beginPath();
   ctx.moveTo(-150,0); ctx.lineTo(150,0);
   ctx.moveTo(0,-150); ctx.lineTo(0,150);
@@ -62,7 +63,7 @@ export function drawSweep(ctx,sweep,x,y,range=1) {
     ctx.fill();
   });
   ctx.lineWidth = 1.5;
-  circle(140,'#ffffffad');
+  circle(140, isLight ? '#1e2f4f66' : '#ffffffad');
   if (x || y) {
     ctx.beginPath();
     ctx.moveTo(0,0); ctx.lineTo(scale*x,scale*y);
@@ -173,6 +174,11 @@ export function mountOuterTest(root, trace) {
     clear();
     if (!running) stop('Ready');
   };
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    new MutationObserver(() => {
+      if (views.every(v => v.sweep)) views.forEach(draw);
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-ui'] });
+  }
   return {
     get running() { return running; },
     show(open, session) {

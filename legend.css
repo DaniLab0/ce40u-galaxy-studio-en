@@ -10,13 +10,13 @@
 .legendKeyGrid select:disabled{opacity:.55}
 .legendKeyGrid select{max-width:100%;min-width:0}
 .legendKeyGrid select option{background:Canvas;color:CanvasText}
-.legendKeyGrid label{display:grid;gap:10px;padding:16px;background:#5789720d;border:1px solid #64867a55;border-radius:12px;font-weight:600}
-.legendKeyGrid select{color:inherit;background:transparent;font:inherit;border:1px solid #64867a77;border-radius:8px;padding:9px}
+.legendKeyGrid label{display:grid;gap:10px;padding:16px;background:#89baff10;border:1px solid #5a7db055;border-radius:12px;font-weight:600}
+.legendKeyGrid select{color:inherit;background:transparent;font:inherit;border:1px solid #5a7db077;border-radius:8px;padding:9px}
 .legendKeyGrid small{opacity:.8;font-weight:400}
 #legendMeasure{padding:22px}
 #legendMeasure .legendActions{margin:14px 0}
 .legendCharts figure{margin:0;flex:1 1 245px;text-align:center}
-.legendCharts canvas{display:block;width:min(100%,320px);margin:12px auto;background:#12211f;border-radius:16px}
+.legendCharts canvas{display:block;width:min(100%,320px);margin:12px auto;background:#0c1321;border-radius:16px}
 .legendCharts output{display:block;white-space:pre-line;font-variant-numeric:tabular-nums}
 body[data-ui] #legendEdit{color-scheme:dark}
 #legendEdit input[type=text]{padding:8px;border-radius:6px;border:1px solid #53717f;background:#142434;color:white}
@@ -42,34 +42,34 @@ body[data-ui] #legendEdit{color-scheme:dark}
 #legendKeys p[data-key=note]{min-height:0;margin:6px 0}
 #legendKeys details{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 #legendKeys summary{font-weight:600;cursor:pointer}
-#legendKeys .lgBoard{position:relative;width:min(100%,1040px);aspect-ratio:1172/780;isolation:isolate;margin:0 auto;border-radius:16px;background:radial-gradient(ellipse at 50% 46%,#2b393d,#1a2024 68%);color:#e2ebee;box-shadow:inset 0 0 0 1px #354248}
+#legendKeys .lgBoard{position:relative;width:min(100%,1040px);aspect-ratio:1172/780;isolation:isolate;margin:0 auto;border-radius:16px;background:radial-gradient(ellipse at 50% 46%,#1d2b44,#1a2024 68%);color:#e2ebee;box-shadow:inset 0 0 0 1px #354248}
 #legendKeys .lgBoard img{position:absolute;left:10.239%;top:8.205%;width:79.494%;height:auto;max-width:none;user-select:none;pointer-events:none;filter:drop-shadow(0 8px 10px #0004)}
 #legendKeys .lgTraces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #legendKeys .lgTraces g{color:#91a4ab;opacity:.8}
 #legendKeys .lgTraces polyline{fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round}
 #legendKeys .lgTraces circle{fill:currentColor;stroke:#13262c;stroke-width:1.3}
-#legendKeys .lgTraces g:is(.pressed,.linked){color:#57efae;opacity:1}
-#legendKeys .lgTraces g:is(.pressed,.linked) polyline{stroke-width:2.8;filter:drop-shadow(0 1px 1px #122e2f)}
+#legendKeys .lgTraces g:is(.pressed,.linked){color:#89baff;opacity:1}
+#legendKeys .lgTraces g:is(.pressed,.linked) polyline{stroke-width:2.8;filter:drop-shadow(0 1px 1px #10203b)}
 #legendKeys .lgBoard button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:0;cursor:pointer;transition:background .1s,box-shadow .1s;color:inherit;line-height:1.2;font-family:inherit}
 #legendKeys button.lgTag{display:grid;align-content:center;justify-items:center;gap:2px;box-sizing:border-box;width:7.55%;height:6.7%;border-radius:9px;border:1px solid #516168;background:#2a3339;box-shadow:0 3px 6px #0002;font-size:clamp(11px,1.42cqw,15px)}
 #legendKeys .lgTag b{font-weight:650}
 #legendKeys .lgTag.side{width:13%;height:7%}
 #legendKeys .lgTag span{font-size:clamp(10px,1.21cqw,13px);color:#b3c4ca;white-space:nowrap}
-#legendKeys .lgTag.changed{border-color:#4d977a;background:#193a31}
-#legendKeys .lgTag.changed span{color:#83e6b9;font-weight:600}
+#legendKeys .lgTag.changed{border-color:#5582c4;background:#1b3154}
+#legendKeys .lgTag.changed span{color:#b4d6ff;font-weight:600}
 #legendKeys .lgTag.kb{border-color:#588bc4;background:#203650}
 #legendKeys .lgTag.kb span{color:#a7d6ff;font-size:clamp(10px,1.1cqw,12px)}
 #legendKeys .lgTag.analog{cursor:default;opacity:1;background:#222a30;color:#a6bbc3;border-style:dashed}
 #legendKeys button.lgHit{background:none;border:0;border-radius:50%;width:3.35%;aspect-ratio:1;opacity:1}
-#legendKeys .lgBoard button:is(.linked:enabled,:focus-visible){box-shadow:0 0 0 2px #89e7bc;outline:none;background:#265846}
-#legendKeys .lgBoard .lgHit.linked:enabled{background:#57efae55}
-#legendKeys .lgBoard .lgTag.pressed{background:#70e6b0;color:#102620;border-color:#87ffc7;box-shadow:0 0 15px #57efae33}
-#legendKeys .lgBoard .lgTag.pressed span{color:#102620}
-#legendKeys .lgBoard .lgHit.pressed{box-shadow:inset 0 0 0 3px #21a776,0 0 0 3px #21a77646;background:#45dfa85c}
-#legendKeys .lgSlots{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#1d282a;border:1px solid #34484a;border-radius:10px;padding:12px 16px;margin-bottom:12px}
+#legendKeys .lgBoard button:is(.linked:enabled,:focus-visible){box-shadow:0 0 0 2px #89baff;outline:none;background:#203b68}
+#legendKeys .lgBoard .lgHit.linked:enabled{background:#89baff55}
+#legendKeys .lgBoard .lgTag.pressed{background:#89baff;color:#0c1321;border-color:#b4d6ff;box-shadow:0 0 15px #89baff33}
+#legendKeys .lgBoard .lgTag.pressed span{color:#0c1321}
+#legendKeys .lgBoard .lgHit.pressed{box-shadow:inset 0 0 0 3px #3d72c9,0 0 0 3px #5594f546;background:#89baff5c}
+#legendKeys .lgSlots{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#141e30;border:1px solid #2b3b57;border-radius:10px;padding:12px 16px;margin-bottom:12px}
 #legendKeys .lgSlots>div{flex:1 1 300px;font-size:14px}
 #legendKeys .lgSlots p{margin:3px 0 0;font-size:13px;color:#b3c4ca}
-#legendKeys .lgSlots select{background:#25353a;border:1px solid #485b60;border-radius:8px;color:#e1f2eb;font:inherit;font-size:13px;padding:9px 10px;min-height:38px}
+#legendKeys .lgSlots select{background:#19253a;border:1px solid #364b6e;border-radius:8px;color:#e9f0ff;font:inherit;font-size:13px;padding:9px 10px;min-height:38px}
 #legendKeys p[data-key=note]{color:var(--green);font-size:13px}
 #legendKeys p[data-key=note]:empty{display:none}
 #legendKeys .lgTabs{display:flex;gap:8px;padding-bottom:12px}
@@ -99,8 +99,8 @@ body[data-ui] #legendEdit{color-scheme:dark}
 #legendKeys .lgChoice button{color:inherit;border:1px solid #40565f;background:#24363e;border-radius:10px;font:inherit;cursor:pointer;min-height:44px}
 #legendKeys .lgChoiceHead button{font-size:20px;line-height:1;width:32px;min-height:32px;border-radius:50%}
 #legendKeys .lgChoices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
-#legendKeys .lgChoice button[aria-pressed=true]{color:#102a24;background:#78e1b5;font-weight:bold}
-#legendKeys .lgChoice button:is(:hover,:focus-visible){outline:2px solid #78e1b5;outline-offset:1px}
+#legendKeys .lgChoice button[aria-pressed=true]{color:#0c1321;background:#89baff;font-weight:bold}
+#legendKeys .lgChoice button:is(:hover,:focus-visible){outline:2px solid #89baff;outline-offset:1px}
 @container legend-map (max-width:740px){
  #legendKeys .lgBoard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;aspect-ratio:auto;padding:10px;overflow:hidden}
  #legendKeys .lgBoard img{position:static;width:100%;grid-column:1/-1}
@@ -112,7 +112,7 @@ body[data-ui] #legendEdit{color-scheme:dark}
 
 /* ZDU three-zone light editor */
 #legendLights[hidden],#legendLights [hidden]{display:none!important}
-#legendLights{container:lights / inline-size;padding:clamp(16px,3vw,32px);--ll-border:#3a4248;--ll-fg:#e3ebeb;--ll-green:#86e2b3;--ll-dim:#a3b2b5;--ll-fill:#20262b;--ll-multi:linear-gradient(100deg,#ff5862,#ffcc52,#42e0af,#2893ff,#c668ff);color:var(--ll-fg)}
+#legendLights{container:lights / inline-size;padding:clamp(16px,3vw,32px);--ll-border:#3a4248;--ll-fg:#e3ebeb;--ll-green:#b4d6ff;--ll-dim:#a3b2b5;--ll-fill:#20262b;--ll-multi:linear-gradient(100deg,#ff5862,#ffcc52,#89baff,#2893ff,#c668ff);color:var(--ll-fg)}
 #legendLights :is(h2,h3){margin:0;font-weight:600}
 #legendLights h2{font-size:19px}
 #legendLights h3{margin-bottom:14px;font-size:15px;color:var(--ll-fg)}
@@ -120,7 +120,7 @@ body[data-ui] #legendEdit{color-scheme:dark}
 #legendLights .llZones,#legendLights .llRGB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #legendLights .llZones{margin:18px 0}
 #legendLights button:not(.button){color:inherit;cursor:pointer;font:inherit;border:1px solid var(--ll-border);background:var(--ll-fill);border-radius:12px}
-#legendLights button:is([aria-pressed=true]:not([data-color]),:hover:enabled:not(.button,[data-color],[role=switch])){border-color:#5ac496;background:#20372f;color:var(--ll-green)}
+#legendLights button:is([aria-pressed=true]:not([data-color]),:hover:enabled:not(.button,[data-color],[role=switch])){border-color:#5582c4;background:#203b68;color:var(--ll-green)}
 #legendLights button:focus-visible{outline:2px solid var(--ll-green);outline-offset:3px}
 #legendLights button:disabled{cursor:default}
 #legendLights button[data-zone]{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:6px 16px;padding:20px;opacity:1;font-size:16px;font-weight:600}
@@ -131,14 +131,14 @@ body[data-ui] #legendEdit{color-scheme:dark}
 #legendLights button[role=switch]{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;border:0;background:transparent;padding:5px 0}
 #legendLights [role=switch] i{width:38px;height:22px;border-radius:20px;background:#434b50;padding:3px;box-sizing:border-box}
 #legendLights [role=switch] i:before{display:block;content:"";width:16px;height:16px;border-radius:50%;background:#fff}
-#legendLights [aria-checked=true] i{background:#39b980}
+#legendLights [aria-checked=true] i{background:#3d72c9}
 #legendLights [aria-checked=true] i:before{margin-left:auto}
 #legendLights .llHint{display:block;color:var(--ll-dim);margin-top:8px;font-size:13px;line-height:1.55}
 #legendLights .llGrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,5cqw,65px);padding:24px 0;margin-top:18px;border-block:1px solid var(--ll-border)}
 #legendLights .llModes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #legendLights button[data-effect]{display:grid;justify-items:center;gap:12px;padding:14px 0 11px;font-size:14px}
-#legendLights [data-effect] i{height:6px;width:62%;max-width:60px;background:#83e5bb;border-radius:6px}
-#legendLights [data-effect="2"] i{background:linear-gradient(90deg,transparent,#83e5bb,transparent)}
+#legendLights [data-effect] i{height:6px;width:62%;max-width:60px;background:#89baff;border-radius:6px}
+#legendLights [data-effect="2"] i{background:linear-gradient(90deg,transparent,#89baff,transparent)}
 #legendLights [data-effect="3"] i{background:var(--ll-multi)}
 #legendLights [data-effect="4"] i{background:linear-gradient(90deg,transparent,#46cdec,#ae74ff 65%,transparent 66%,#ae74ff 85%,transparent 86%,#ae74ff)}
 #legendLights .llLevel{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:15px;margin-top:24px;font-weight:600}
@@ -190,7 +190,7 @@ body[data-ui] #legendEdit{color-scheme:dark}
 @media(max-width:540px){#legendTriggers .arc-fields label{gap:10px}#legendTriggers [data-values]{font-size:12px}}
 #legendKeys .lgTraces .lgRearShape { visibility:hidden; }
 #legendKeys .lgTraces .lgRearShape.pressed { visibility:visible; }
-#legendKeys .lgRearShape path { fill:#57efae46; stroke:#57efae; stroke-width:2.8; stroke-linejoin:round; }
+#legendKeys .lgRearShape path { fill:#89baff46; stroke:#89baff; stroke-width:2.8; stroke-linejoin:round; }
 
 .axis-flips{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));align-items:center;gap:4px 12px;padding-top:12px;margin-top:14px;border-top:1px solid var(--line)}
 .axis-flips[hidden]{display:none!important}

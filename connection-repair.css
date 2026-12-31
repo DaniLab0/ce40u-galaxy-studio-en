@@ -8,7 +8,7 @@
   font-size: 14px;
   cursor: pointer;
 }
-#repairConnection strong, #connectionRepair a, #connectionRepair [data-missing] { color: #8de5bf }
+#repairConnection strong, #connectionRepair a, #connectionRepair [data-missing] { color: #89baff }
 #repairConnection:hover strong, #connectionRepair [data-missing]:hover { text-decoration: underline }
 #connectionRepair {
   width: min(430px, 92vw);
@@ -17,7 +17,7 @@
   padding: clamp(20px, 5vw, 28px);
   border: 1px solid #b2dced30;
   border-radius: 18px;
-  background: #19252d;
+  background: #141e30;
   color: #f3f9f8;
   box-shadow: 0 20px 80px #0006;
   font-size: 14px;
@@ -31,5 +31,5 @@
 #connectionRepair h3 { margin: 0; font-size: 16px; color: #f3f9f8 }
 #connectionRepair a { display: inline-block; margin-top: 10px; text-underline-offset: 4px }
 #connectionRepair .repair-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; margin-top: 24px }
-#connectionRepair .button-accent { background: #76e3b1; color: #102b22; font-weight: 650 }
-#connectionRepair .button-accent:enabled:hover { background: #98f2ca }
+#connectionRepair .button-accent { background: #89baff; color: #0c1321; font-weight: 650 }
+#connectionRepair .button-accent:enabled:hover { background: #b4d6ff }

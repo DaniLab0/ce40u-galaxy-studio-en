@@ -18,7 +18,7 @@
 .binding-info .binding-error[role="status"], .extra-hint { color: var(--amber) }
 .binding-actions { gap: 8px; flex-wrap: wrap }
 .binding-panel button, .binding-panel select {
-  background: #1b2021;
+  background: #0c1321;
   color: var(--ink);
   border: 1px solid #394043;
   border-radius: 7px;
@@ -39,10 +39,10 @@
 .binding-panel .binding-heading .binding-link { border: 0; background: none; padding-inline: 0 }
 .binding-panel button:disabled, .binding-panel select:disabled { opacity: .46; cursor: not-allowed }
 .binding-panel :is(button, select):focus-visible { outline: 2px solid var(--green); outline-offset: 2px }
-.binding-panel :is(button, select):hover:enabled { background-color: #303b37; border-color: #63917d }
+.binding-panel :is(button, select):hover:enabled { background-color: #1e2e4a; border-color: #5582c4 }
 .binding-panel button[aria-pressed="true"], .binding-panel select.selected {
-  background: #253c32;
-  color: #a2efc7;
+  background: #1c3357;
+  color: #b4d6ff;
   border-color: var(--green);
 }
 .binding-columns {
@@ -78,7 +78,7 @@
   grid-area: pad;
   position: relative;
   align-self: center;
-  background: radial-gradient(ellipse, #53b6a12b, transparent 72%);
+  background: radial-gradient(ellipse, #89baff26, transparent 72%);
 }
 .binding-pad img {
   display: block;
@@ -100,25 +100,25 @@
 .binding-panel :is(#padKey-9, #padKey-10) { width: 14%; aspect-ratio: 4; border-radius: 20px }
 .binding-panel :is(#padKey-9, #padKey-10):hover:enabled,
 .binding-panel .pad-key:is([aria-pressed="true"], :hover:enabled) {
-  background: #63ebb144;
+  background: #89baff44;
   border: 2px solid #8df9c6;
   box-shadow: 0 0 0 4px #50eeac25, 0 0 16px #36c88d77;
 }
 .binding-preview {
   margin-bottom: 14px;
   padding: 12px 16px;
-  background: #132d29;
+  background: #13223b;
   border-radius: 9px;
-  color: #99edc6;
+  color: #b4d6ff;
   font-size: 17px;
   font-weight: 620;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 #mappingPage .binding-heading { margin-bottom: 12px }
-#mappingPage .binding-key:is(.remapped, [aria-pressed="true"]) { border-color: #487662 }
-#mappingPage .binding-key[aria-pressed="true"] { border-color: #7be8b6; background: #1c3e34 }
-#mappingPage .binding-key.remapped:not([aria-pressed="true"]) { background: #1a2c2a }
+#mappingPage .binding-key:is(.remapped, [aria-pressed="true"]) { border-color: #4e76b0 }
+#mappingPage .binding-key[aria-pressed="true"] { border-color: #89baff; background: #203b68 }
+#mappingPage .binding-key.remapped:not([aria-pressed="true"]) { background: #142238 }
 #mappingPage .binding-key { padding-inline: 5px; gap: 3px; grid-template-columns: auto 12px minmax(0, 1fr) }
 #mappingPage .binding-key b { font-size: 13px }
 #mappingPage .binding-key.original { display: flex; justify-content: center; align-items: center }
@@ -145,10 +145,10 @@
 #extraSources .binding-actions { flex: none }
 #mappingPage :is(button, select) { scroll-margin-top: 96px }
 #mappingPage .binding-grid .live-output {
-  color: #0b2b20;
-  background: #88e8b9;
-  border-color: #aeffd4;
-  box-shadow: 0 0 15px #5fd79d38;
+  color: #0c1321;
+  background: #89baff;
+  border-color: #b4d6ff;
+  box-shadow: 0 0 15px #89baff38;
   transition: none;
 }
 #mappingList section, .binding-grid, .binding-tools, .extra-tabs, .extra-options {
@@ -177,10 +177,10 @@
   font-size: 13px;
   font-weight: 650;
 }
-.binding-key span { color: #818f88; font-size: 15px }
+.binding-key span { color: #98a5bc; font-size: 15px }
 .binding-key b { color: #c6cfcb; font-weight: 550; overflow-wrap: anywhere }
-.binding-key.remapped b, .binding-key[aria-pressed="true"] b { color: #80e5af }
-.binding-key strong[data-code="15"], .binding-grid [data-output="15"] { color: #80e9a6 }
+.binding-key.remapped b, .binding-key[aria-pressed="true"] b { color: #b4d6ff }
+.binding-key strong[data-code="15"], .binding-grid [data-output="15"] { color: #7ee9c0 }
 .binding-key strong[data-code="16"], .binding-grid [data-output="16"] { color: #ff948c }
 .binding-key strong[data-code="17"], .binding-grid [data-output="17"] { color: #83beff }
 .binding-key strong[data-code="18"], .binding-grid [data-output="18"] { color: #ffda77 }
@@ -215,15 +215,15 @@
 #keyboardPair { accent-color: var(--green); vertical-align: -2px; width: 15px; height: 15px }
 .keyboard-preview {
   display: flex; align-items: center; gap: 14px;
-  background: #1b2021; color: #96aba0;
+  background: #0c1321; color: #98a5bc;
   padding: 12px 15px; border-radius: 9px;
 }
 #keyboardSource, #keyboardOutput { font-size: 16px; color: var(--ink); font-weight: 600 }
-#keyboardOutput { color: #92eabc; overflow-wrap: anywhere }
+#keyboardOutput { color: #b4d6ff; overflow-wrap: anywhere }
 #keyboardDialog #keyboardClear { background: transparent; border: 0; color: var(--muted); margin-left: auto; flex: none; padding: 5px }
 #keyboardGroups { display: flex; gap: 6px; margin: 19px 0 14px }
 #keyboardGroups button { color: var(--muted); background: transparent; border-color: transparent; padding: 7px 12px }
-#keyboardGroups button[aria-pressed="true"] { color: #92eabc; background: #2b4037 }
+#keyboardGroups button[aria-pressed="true"] { color: #b4d6ff; background: #203b68 }
 #keyboardKeys { display: grid; gap: 7px }
 #keyboardKeys > div { display: flex; gap: 6px }
 #keyboardKeys button { padding: 0 5px; flex: 1 0 0; height: 43px; font-size: 13px }
@@ -269,7 +269,7 @@
 .extra-hint { font-size: 13px; line-height: 1.7 }
 .extra-manual { margin-top: 18px; display: grid; gap: 12px }
 .extra-manual .binding-actions { justify-content: flex-end }
-.extra-manual .binding-actions .button-accent { background: #387e5f; color: white; border-color: transparent }
+.extra-manual .binding-actions .button-accent { background: #295db8; color: white; border-color: transparent }
 #mappingDialog { box-shadow: 0 0 0 100vmax #060b0aa8, 0 20px 80px #05090777 }
 #mappingDialog h2 { font-size: 19px; margin: 0 }
 #mappingDialog :is(label, p, .text-button) { font-size: 13px }
@@ -321,4 +321,4 @@
   .binding-tools:has(#extraKeyboard[hidden]) select:first-child { grid-column: auto }
   #mappingDialog .mapping-editor-fields { grid-template-columns: minmax(0, 1fr) }
 }
-#keyboardDialog #keyboardSave { background: var(--green); color: #10271e; border-color: transparent }
+#keyboardDialog #keyboardSave { background: var(--green); color: #0c1321; border-color: transparent }

@@ -1,12 +1,12 @@
 /* This panel uses the existing Galaxy backdrop and ZDU01 artwork. */
 #legendKeys.legend-native {
-  --lno-fill:#1d2128;
-  --lno-card:#272e35;
-  --lno-edge:#414d56;
-  --lno-ink:#edf5f3;
-  --lno-muted:#afbfbe;
-  --lno-mint:#79e3b4;
-  --lno-dark:#102c22;
+  --lno-fill:#0c1321;
+  --lno-card:#141e30;
+  --lno-edge:#2f405c;
+  --lno-ink:#e9f0ff;
+  --lno-muted:#acbad2;
+  --lno-mint:#89baff;
+  --lno-dark:#0c1321;
   --lno-red:#ffb9a8;
   --lno-blue:#addaFF;
   --lno-radius:9px;
@@ -37,12 +37,12 @@
 #legendKeys :is(input,select,button):focus-visible { outline:2px solid var(--lno-mint); outline-offset:2px; }
 #legendKeys input:is([type=checkbox], [type=range]) { accent-color:var(--lno-mint); margin:0; cursor:pointer; }
 #legendKeys input[type=checkbox] { width:16px; height:16px; }
-#legendKeys button:hover:enabled { filter:none; border-color:#7fbcaa; background:#32423f; }
+#legendKeys button:hover:enabled { filter:none; border-color:#6b96d6; background:#1e2e4a; }
 #legendKeys button[aria-pressed=true], #legendKeys .lno-primary {
   background:var(--lno-mint); color:var(--lno-dark); border-color:var(--lno-mint); font-weight:700;
 }
 #legendKeys button[aria-pressed=true]:hover:enabled, #legendKeys .lno-primary:hover:enabled {
-  background:#91edc5; border-color:#91edc5;
+  background:#b4d6ff; border-color:#b4d6ff;
 }
 #legendKeys :is(.lno-head,.lno-title,.lno-tools,.lno-readout,.lno-preview,.lno-output,.lno-foot,
   .lno-options,.lno-choice,.lno-macro-tools,.lno-dialog-head,.lno-selected,.lno-choice-tabs,.lno-views),
@@ -71,7 +71,7 @@
   border:0; color:var(--lno-muted); background:none; min-height:30px; padding:4px 13px; border-radius:7px;
 }
 #legendKeys :is(.lno-views,.lno-choice-tabs) button[aria-pressed=true] {
-  color:var(--lno-mint); box-shadow:inset 0 0 0 1px #3e6a5b; background:#213c33;
+  color:var(--lno-mint); box-shadow:inset 0 0 0 1px #4e76b0; background:#203b68;
 }
 #legendKeys .lno-readout {
   flex-wrap:wrap; margin:14px 0 7px; padding:10px 14px;
@@ -88,7 +88,7 @@
 #legendKeys .lno-output [data-el=liveOrigin] { font-size:12px; color:var(--lno-blue); }
 #legendKeys .lno-output[data-recent=true] strong { color:var(--lno-muted); font-weight:550; }
 #legendKeys .lno-readout :is(.lno-active,.lno-output strong) { color:var(--lno-mint); font-weight:650; }
-#legendKeys .lno-status { border-left:1px solid #475656; padding-left:20px; }
+#legendKeys .lno-status { border-left:1px solid #31425e; padding-left:20px; }
 #legendKeys .lno-error { color:var(--lno-red); }
 #legendKeys [data-el=u2Warning] { background:#482f2d; padding:10px 14px; border-radius:8px; }
 #legendKeys [data-el=profileNote] { margin:7px 0 0; font-size:12px; text-align:center; }
@@ -109,10 +109,10 @@
 #legendKeys .lno-board svg circle { fill:#32414b; stroke:#a1b0b9; }
 #legendKeys .lno-board svg .lno-rear { fill:#27323b; stroke:#93a5b8; stroke-width:1.35; }
 #legendKeys .lno-board svg [data-trace].lno-highlight {
-  stroke:var(--lno-mint); stroke-width:3; opacity:1; filter:drop-shadow(0 1px 1px #0c322d);
+  stroke:var(--lno-mint); stroke-width:3; opacity:1; filter:drop-shadow(0 1px 1px #0b1426);
 }
 #legendKeys .lno-board svg .lno-highlight :is(circle, .lno-rear) {
-  stroke:var(--lno-mint); fill:#1d6a54;
+  stroke:var(--lno-mint); fill:#294a86;
 }
 #legendKeys .lno-board button {
   position:absolute; transform:translate(-50%,-50%); margin:0; padding:0;
@@ -128,13 +128,13 @@
 #legendKeys .lno-board .lno-side { width:14%; height:7.6%; }
 #legendKeys :is(.lno-tag,.lno-grid) b { font-weight:700; letter-spacing:.2px; }
 #legendKeys :is(.lno-tag,.lno-grid) span {
-  color:#bccdce; min-width:0; max-width:calc(100% - 6px); overflow:hidden; text-overflow:ellipsis;
+  color:#cbd6e9; min-width:0; max-width:calc(100% - 6px); overflow:hidden; text-overflow:ellipsis;
   font-weight:500; font-size:clamp(10.5px,1.2cqw,12.5px); white-space:nowrap;
 }
 #legendKeys :is(.lno-tag,.lno-grid button).lno-same span { display:none; }
 #legendKeys .lno-grid button.lno-same { color:#e3edee; }
-#legendKeys :is(.lno-board,.lno-grid) button[data-mode=custom] { border-color:#529c81; background:#1c3a31; }
-#legendKeys :is(.lno-board,.lno-grid) button[data-mode=custom] span { color:#8ae9bd; }
+#legendKeys :is(.lno-board,.lno-grid) button[data-mode=custom] { border-color:#5582c4; background:#1a3052; }
+#legendKeys :is(.lno-board,.lno-grid) button[data-mode=custom] span { color:#b4d6ff; }
 #legendKeys :is(.lno-board,.lno-grid) button[data-mode=keyboard] { border-color:#5986ad; background:#21364a; }
 #legendKeys :is(.lno-board,.lno-grid) button[data-mode=keyboard] span { color:var(--lno-blue); }
 #legendKeys :is(.lno-board,.lno-grid) button[data-mode=error] { border-color:#b87362; background:#432d2a; }
@@ -144,10 +144,10 @@
   background:none; border:2px solid transparent;
 }
 #legendKeys :is(.lno-board,.lno-grid) button.lno-highlight:enabled {
-  border-color:var(--lno-mint); background:#265345; box-shadow:0 0 0 2px #7aefbe32;
+  border-color:var(--lno-mint); background:#203b68; box-shadow:0 0 0 2px #89baff33;
 }
 #legendKeys .lno-board .lno-hit.lno-highlight:enabled {
-  background:#27b28454; box-shadow:0 0 0 3px #51efb842,inset 0 0 0 1px #17483c;
+  background:#5594f554; box-shadow:0 0 0 3px #89baff44,inset 0 0 0 1px #0c1321;
 }
 #legendKeys:not(.lno-triangles) :is([data-act=slot][data-id="2"], [data-act=slot][data-id="3"],
   [data-trace="slot-2"], [data-trace="slot-3"]) { display:none; }
@@ -203,7 +203,7 @@
   border:1px solid #44565c; border-radius:18px; box-shadow:0 22px 68px #0008;
   width:min(calc(100vw - 28px),552px); max-width:none;
   max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto;
-  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#506764 transparent;
+  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#435d85 transparent;
 }
 #legendKeys .lno-dialog[open] { display:flex; flex-direction:column; }
 #legendKeys .lno-dialog:not([open]) { display:none; }
@@ -222,7 +222,7 @@
   display:grid; grid-template-columns:auto 1fr auto; gap:15px; padding:16px;
   background:#24343b; border-radius:11px; text-align:left;
 }
-#legendKeys .lno-menu-actions button:hover { background:#263e3c; border-color:var(--lno-mint); }
+#legendKeys .lno-menu-actions button:hover { background:#1d2e4a; border-color:var(--lno-mint); }
 #legendKeys .lno-menu-actions .lno-icon:first-child { width:24px; height:24px; color:var(--lno-mint); }
 #legendKeys .lno-menu-actions b { display:block; font-size:15px; }
 #legendKeys .lno-menu-actions small { display:block; margin-top:5px; color:var(--lno-muted); font-size:12px; }
@@ -235,11 +235,11 @@
   padding-inline:2px; color:var(--lno-mint); border-color:transparent; background:transparent;
   margin-right:auto; min-width:0; font-size:13px;
 }
-#legendKeys .lno-foot [data-act=defaultKey]:hover:enabled { color:#b1f6db; }
+#legendKeys .lno-foot [data-act=defaultKey]:hover:enabled { color:#b4d6ff; }
 #legendKeys .lno-foot [data-act=defaultKey]:disabled { color:#d3dadb; }
 #legendKeys .lno-scroll {
   min-height:0; padding:3px var(--lno-pad) 16px; overflow:auto;
-  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#506764 transparent;
+  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#435d85 transparent;
 }
 #legendKeys .lno-choice-tabs { flex:none; margin:0 var(--lno-pad); }
 #legendKeys .lno-choice-tabs button { flex:1; min-height:38px; font-size:14px; }
@@ -256,7 +256,7 @@
   min-height:39px; padding:5px 3px; font-size:14px; border-radius:8px;
   background:#24343d; border-color:#40515b; overflow-wrap:anywhere;
 }
-#legendKeys .lno-key-row button:hover:enabled { background:#2b4543; border-color:var(--lno-mint); }
+#legendKeys .lno-key-row button:hover:enabled { background:#1d2e4a; border-color:var(--lno-mint); }
 #legendKeys .lno-key-row button[aria-pressed=true],
 #legendKeys .lno-key-row button[aria-pressed=true]:hover:enabled {
   color:var(--lno-dark); background:var(--lno-mint); border-color:var(--lno-mint);
@@ -264,7 +264,7 @@
 #legendKeys .lno-target-layout:not(.lno-keyboard) .lno-key-row:nth-child(3) button { font-size:18px; }
 #legendKeys .lno-target-layout:not(.lno-keyboard) .lno-key-row:nth-child(n+5) button { font-size:13px; }
 #legendKeys .lno-target-layout:not(.lno-keyboard) .lno-key-row:nth-child(5) { padding-top:10px; margin-top:3px; border-top:1px solid #344349; }
-#legendKeys .lno-target-layout:not(.lno-keyboard) button[data-id="0"][aria-pressed=false] { color:#c0cecd; background:transparent; border-style:dashed; }
+#legendKeys .lno-target-layout:not(.lno-keyboard) button[data-id="0"][aria-pressed=false] { color:#cbd6e9; background:transparent; border-style:dashed; }
 #legendKeys .lno-target-layout:not(.lno-keyboard) button[data-id="0"]:hover { color:var(--lno-mint); }
 #legendKeys .lno-options {
   margin-top:14px; padding-top:14px; border-top:1px solid #37474e;
@@ -327,14 +327,14 @@
 #legendKeys :is([data-act=clear],[data-act=delete]):hover:enabled { border-color:#d78072; color:var(--lno-red); background:#4c3031; }
 #legendKeys .lno-steps {
   display:grid; gap:7px; max-height:min(46dvh,456px); overflow:auto;
-  scrollbar-width:thin; scrollbar-color:#506764 transparent;
+  scrollbar-width:thin; scrollbar-color:#435d85 transparent;
 }
 #legendKeys .lno-empty {
   display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center;
   padding:20px; min-height:140px; border:1px dashed #445961; color:var(--lno-muted);
   border-radius:10px; text-align:center; font-size:14px; margin:0;
 }
-#legendKeys .lno-empty .lno-icon { width:30px; height:30px; color:#81a59c; }
+#legendKeys .lno-empty .lno-icon { width:30px; height:30px; color:#6f8fb8; }
 #legendKeys .lno-step {
   display:grid; grid-template-columns:22px minmax(84px,1fr) repeat(4,auto);
   align-items:center; gap:10px; padding:9px 10px;

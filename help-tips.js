@@ -456,13 +456,13 @@ const SECTION_TIPS = [
     selector: '.grade-title',
     tip: {
       title: 'ADC Hysteresis Grade (A–F, G–H)',
-      body: 'Ignores tiny raw sensor flicker before output moves. A holds steadiest; F turns hysteresis off (0 counts). G (Fluid) and H (Calm) only differ from F when Precision sampling is ON on the Right Stick or Shift Right Stick.',
+      body: 'Ignores tiny raw sensor flicker before output moves. A holds steadiest; F turns hysteresis off (0 counts). G (Smooth) and H (Smooth+) only differ from F when Precision sampling is ON on the Right Stick or Shift Right Stick.',
       options: {
         'A–C': 'Firm grip (4, 3, 2 counts). Hides tremor, feels slightly sticky on tiny moves.',
         'D–E': 'Light grip (0.5, 0.25 counts). Balanced feel for most games.',
         'F': 'Off (0 counts). Rawest response with zero dead resistance.',
-        'G (Fluid · Beta)': 'With Precision sampling ON (Right / Shift only), feels slightly lighter and faster-responding than H.',
-        'H (Calm · Beta)': 'With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
+        'G (Smooth · Beta)': 'With Precision sampling ON (Right / Shift only), lighter and slightly quicker micro-feel than H.',
+        'H (Smooth+ · Beta)': 'With Precision sampling ON (Right / Shift only), smoother and slightly steadier micro-feel than G.'
       },
       tip: 'Start on E or F for fine aiming. On Left Stick, G and H behave the same as F (only the preset’s Window/Bypass/Polar values apply).',
       tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+). With Precision sampling ON, G feels slightly lighter and faster than H; older 0.3 builds load saved G/H profiles as F. Same on Classic CE40U 0.41.'
@@ -532,14 +532,14 @@ const SECTION_TIPS = [
       title: 'Quick Presets (A–H)',
       body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and Radial/Angular Stability together.',
       options: {
-        'A Steady': 'Heavy smoothing and strongest straight-line hold. Best for shaky hands.',
+        'A Steady': 'Heavy smoothing and firm straight-line hold. Good if your hands shake slightly.',
         'B Precise': 'Smooth with firm push-depth control for careful small moves.',
-        'C Balanced': 'Light smoothing all around. Safe everyday starting point.',
-        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
-        'E Agile': 'Shorter smoothing window for fast direction changes.',
-        'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
-        'G Fluid (Beta)': 'Grade G (acts as F = 0 hysteresis on Left Stick) with Polar off.',
-        'H Calm (Beta)': 'Grade H (acts as F = 0 hysteresis on Left Stick) with Polar off.'
+        'C Balanced': 'Light smoothing for everyday movement. Safe starting point.',
+        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth strafing and tracking.',
+        'E Agile': 'Shorter smoothing window for fast left/right strafes.',
+        'F Snappy': 'Instant stops and quick flick bypass with medium Radial/Angular hold.',
+        'G Smooth (Beta)': 'Smooth glide with Polar off (acts as F = 0 hysteresis on Left Stick).',
+        'H Smooth+ (Beta)': 'Steadier glide with Polar off (acts as F = 0 hysteresis on Left Stick).'
       },
       tip: 'Open Expert Mode below to tweak any single value.',
       tech: 'G/H presets default to Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds. Left Stick always uses Standard sampling.'
@@ -551,14 +551,14 @@ const SECTION_TIPS = [
       title: 'Quick Presets (A–H)',
       body: 'One-click bundles that set Grade, Smoothing, Flick Bypass, and (on base Right Stick) Radial/Angular Stability together.',
       options: {
-        'A Steady': 'Heavy smoothing and strongest straight-line hold. Best for shaky hands.',
-        'B Precise': 'Smooth with firm push-depth control for careful micro-aim.',
-        'C Balanced': 'Light smoothing all around. Safe everyday starting point.',
-        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for smooth tracking.',
-        'E Agile': 'Shorter smoothing window for fast target swaps.',
-        'F Snappy': 'No hysteresis, quick flick bypass, medium Radial/Angular hold.',
-        'G Fluid (Beta)': 'Polar off; with Precision sampling ON, slightly lighter and faster-responding than H.',
-        'H Calm (Beta)': 'Polar off; with Precision sampling ON, slightly steadier and calmer than G.'
+        'A Steady': 'Heavy smoothing and firm straight-line hold. Good for steady aim.',
+        'B Precise': 'Smooth with firm push-depth control for small crosshair nudges.',
+        'C Balanced': 'Light smoothing that balances micro-aim and turning.',
+        'D Tracking': 'No hysteresis and no Radial/Angular lock — best for steady tracking.',
+        'E Agile': 'Shorter smoothing window for quick direction flips.',
+        'F Snappy': 'No hysteresis, quick flick bypass, and medium Radial/Angular hold for wide flicks.',
+        'G Smooth (Beta)': 'Polar off; with Precision sampling ON, lighter and slightly quicker micro-feel than H.',
+        'H Smooth+ (Beta)': 'Polar off; with Precision sampling ON, smoother and slightly steadier micro-feel than G.'
       },
       tip: 'For pure raw output: Grade F, Window 1, Bypass 0, Radial Off, Angular Off.',
       tech: 'G/H presets default to Window 16 / Bypass 24, or 32 / 80 at 128 kHz on 0.32+ builds. Shift Layer omits Radial/Angular.'

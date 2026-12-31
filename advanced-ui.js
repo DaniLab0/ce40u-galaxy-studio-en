@@ -1,6 +1,6 @@
 import {liveSync} from './live-sync.js';
 import { gamepadLabel, mountOutputPicker, pickKeyboard } from './bindings.js';
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=45';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=46';
 import { U2_CURVE_PRESETS } from './u2-profile-data.js';
 
 // A value is one tenth of one percent. The device applies this curve radially.
@@ -110,21 +110,21 @@ function installStyles() {
   if (document.getElementById('advanced-studio-style')) return;
   const style = element('style', { id: 'advanced-studio-style' });
   style.textContent = `
-    .advanced-card{padding:30px;border:1px solid var(--line,#e6ebe4);border-radius:11px;background:#fff;box-shadow:0 2px 4px #254d2810}
-    .advanced-card .card-heading{margin-bottom:16px}.advanced-intro{font-size:11px;color:#7d8f79;line-height:1.9;margin:0 0 18px}
-    .advanced-status{font-size:10px;color:#65815f;line-height:1.9;background:#f3f7ef;border-radius:6px;padding:11px 13px;margin:0 0 18px;white-space:pre-line}
-    .advanced-status.error{color:#99703c;background:#fcf6e8}.advanced-status[hidden]{display:none}
-    .advanced-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.advanced-actions .button{font-size:10px}.advanced-meta{font-size:9px;color:#98a792;margin-left:auto}
-    .advanced-controls{margin-top:22px;border-top:1px solid var(--line,#e6ebe4);padding-top:21px}.advanced-controls label,.advanced-field-label{font-size:11px;display:block;margin:0 0 7px;color:#526d4c}
-    .advanced-card select{width:100%;min-height:38px;border:1px solid #dce5d7;border-radius:6px;background:#fcfdf9;color:#4f714b;padding:8px;font:inherit;font-size:11px}
-    .advanced-help{font-size:9px;color:#91a087;line-height:1.9;margin:17px 0 0}
-    .curve-tabs{display:flex;gap:5px;padding:4px;background:#f3f6ef;border-radius:7px;max-width:280px;margin-bottom:19px}.curve-tabs button{width:50%;border:0;background:transparent;padding:10px;border-radius:5px;color:#8ba080;font-size:11px}.curve-tabs button.selected{background:white;color:#386644;box-shadow:0 1px 4px #22382310}
-    .curve-chart-wrap{border:1px solid #e4ebdf;background:#fafcf7;border-radius:8px;padding:13px 13px 7px;margin-bottom:16px}.curve-chart{display:block;width:100%;max-height:300px;overflow:visible}.curve-chart text{font-family:inherit;font-size:10px;fill:#90a184}.curve-legend{display:flex;gap:15px;font-size:9px;color:#809674;margin:0 0 6px 8px}.curve-legend i{display:inline-block;width:16px;border-top:2px solid #c7d5c0;vertical-align:middle;margin-right:4px}.curve-legend i.draft{border-color:#2d7650}
-    .curve-presets{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 17px}.curve-presets button{font-size:9px;min-height:30px;padding:7px 10px}.curve-table{display:grid;grid-template-columns:37px 1fr 1fr;align-items:center;gap:7px 12px;margin:15px 0 19px}.curve-table .heading{font-size:9px;color:#97a48c;padding-bottom:4px}.curve-point-label{font-size:10px;color:#8ba17d}.curve-number{position:relative;display:flex;align-items:center;border:1px solid #dfe7d7;border-radius:5px;background:#fcfdf9;padding-right:8px;font-size:10px;color:#9cad91}
-    .curve-number input{width:100%;min-width:0;border:0;background:transparent;padding:8px;color:#416f43;text-align:right;font-size:11px;appearance:textfield;-moz-appearance:textfield}.curve-number input::-webkit-inner-spin-button{appearance:none}.curve-error{font-size:10px;color:#9d713a;line-height:1.8;margin:10px 0;min-height:18px}.curve-note{font-size:9px;color:#8a9e7c;line-height:1.9;margin:13px 0 18px}
-    .advanced-card input:focus-visible,.advanced-card select:focus-visible{outline:3px solid #91bea5;outline-offset:3px}.advanced-card button:disabled,.advanced-card select:disabled,.advanced-card input:disabled{cursor:not-allowed;opacity:.4}
-    @media(max-width:1100px){.advanced-card{padding:24px 20px}}
-    @media(max-width:660px){.advanced-card{padding:25px}.curve-chart-wrap{padding:10px}.advanced-meta{width:100%;margin:0}.curve-table{gap:7px}}
+    .advanced-card{padding:26px;border:1px solid var(--studio-line,#232f45);border-radius:18px;background:var(--studio-panel,#141e30);box-shadow:none;color:var(--studio-text,#e9f0ff)}
+    .advanced-card .card-heading{margin-bottom:14px}.advanced-intro{font-size:13px;color:var(--studio-note,#acbad2);line-height:1.65;margin:0 0 18px}
+    .advanced-status{font-size:12px;color:var(--studio-active,#b4d6ff);line-height:1.65;background:var(--studio-soft-blue-bg,rgba(68,143,255,0.12));border:1px solid var(--studio-soft-blue-border,rgba(97,157,255,0.3));border-radius:10px;padding:11px 14px;margin:0 0 18px;white-space:pre-line}
+    .advanced-status.error{color:var(--studio-warning,#ffc49f);background:color-mix(in srgb,var(--studio-warning,#ffc49f) 12%,var(--studio-card,#141e30));border-color:color-mix(in srgb,var(--studio-warning,#ffc49f) 34%,transparent)}.advanced-status[hidden]{display:none}
+    .advanced-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.advanced-actions .button{font-size:13px}.advanced-meta{font-size:12px;color:var(--studio-subtle,#98a5bc);margin-left:auto}
+    .advanced-controls{margin-top:20px;border-top:1px solid var(--studio-line,#232f45);padding-top:20px}.advanced-controls label,.advanced-field-label{font-size:13px;display:block;margin:0 0 7px;color:var(--studio-label,#cbd6e9)}
+    .advanced-card select{width:100%;min-height:38px;border:1px solid var(--studio-border,#314059);border-radius:9px;background:var(--studio-field,#0c1321);color:var(--studio-text,#e9f0ff);padding:8px 10px;font:inherit;font-size:13px}
+    .advanced-help{font-size:12px;color:var(--studio-subtle,#98a5bc);line-height:1.65;margin:16px 0 0}
+    .curve-tabs{display:flex;gap:4px;padding:4px;background:var(--studio-field,#0c1321);border:1px solid var(--studio-edge,#26334a);border-radius:11px;max-width:300px;margin-bottom:18px}.curve-tabs button{width:50%;border:0;background:transparent;padding:9px 12px;border-radius:8px;color:var(--studio-note,#acbad2);font-size:13px;font-weight:550}.curve-tabs button.selected{background:var(--studio-segment,#294a86);color:#f5f8ff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--studio-blue,#89baff) 42%,transparent)}
+    .curve-chart-wrap{border:1px solid var(--studio-edge,#26334a);background:var(--studio-field,#0c1321);border-radius:14px;padding:18px 18px 12px;margin-bottom:16px}.curve-chart{display:block;width:100%;max-height:340px;overflow:visible}.curve-chart text{font-family:inherit;font-size:10px;fill:var(--studio-subtle,#98a5bc)}.curve-legend{display:flex;gap:16px;font-size:12px;color:var(--studio-note,#acbad2);margin:8px 0 2px 6px}.curve-legend i{display:inline-block;width:16px;border-top:2px solid var(--studio-subtle,#6e83a6);vertical-align:middle;margin-right:6px}.curve-legend i.draft{border-color:var(--studio-blue,#89baff)}
+    .curve-presets{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}.curve-presets button{font-size:12px;min-height:34px;padding:6px 12px;border-radius:9px}.curve-table{display:grid;grid-template-columns:36px 1fr 1fr;align-items:center;gap:8px 10px;margin:12px 0 16px}.curve-table .heading{font-size:12px;color:var(--studio-subtle,#98a5bc);padding-bottom:2px}.curve-point-label{font-size:12px;font-weight:600;color:var(--studio-active,#b4d6ff)}.curve-number{position:relative;display:flex;align-items:center;border:1px solid var(--studio-edge,#26334a);border-radius:8px;background:var(--studio-field,#0c1321);padding-right:8px;font-size:12px;color:var(--studio-subtle,#98a5bc)}
+    .curve-number input{width:100%;min-width:0;border:0;background:transparent;padding:7px 8px;color:var(--studio-text,#e9f0ff);text-align:right;font-size:13px;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}.curve-number input::-webkit-inner-spin-button{appearance:none}.curve-error{font-size:12px;color:var(--studio-warning,#ffc49f);line-height:1.65;margin:10px 0;min-height:18px}.curve-note{font-size:12px;color:var(--studio-subtle,#98a5bc);line-height:1.65;margin:12px 0 14px}
+    .advanced-card input:focus-visible,.advanced-card select:focus-visible{outline:2px solid var(--studio-blue,#89baff);outline-offset:2px}.advanced-card button:disabled,.advanced-card select:disabled,.advanced-card input:disabled{cursor:not-allowed;opacity:.45}
+    @media(max-width:1100px){.advanced-card{padding:22px 18px}}
+    @media(max-width:660px){.advanced-card{padding:18px}.curve-chart-wrap{padding:12px}.advanced-meta{width:100%;margin:0}.curve-table{gap:6px}}
   `;
   document.head.append(style);
 }
@@ -435,8 +435,8 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     }
     chart.append(svgElement('text', { x: 217, y: 268, 'text-anchor': 'middle' }, 'Input Magnitude %'));
     chart.append(svgElement('text', { x: 42, y: 16 }, 'Output Magnitude %'));
-    refs.curveBaseline = svgElement('polyline', { fill: 'none', stroke: '#c0d0b8', 'stroke-width': 2, 'stroke-dasharray': '4 4' });
-    refs.curveLine = svgElement('polyline', { fill: 'none', stroke: '#2d7650', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+    refs.curveBaseline = svgElement('polyline', { fill: 'none', stroke: 'var(--studio-subtle,#6e83a6)', 'stroke-width': 2, 'stroke-dasharray': '4 4' });
+    refs.curveLine = svgElement('polyline', { fill: 'none', stroke: 'var(--studio-blue,#89baff)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
     refs.curveDots = svgElement('g');
     chart.append(refs.curveBaseline, refs.curveLine, refs.curveDots);
     return chart;
@@ -610,7 +610,7 @@ export function mountAdvanced({ client, getContext, onSelectExtra, onLog = () =>
     refs.curveBaseline.setAttribute('points', path(baseline));
     refs.curveLine.setAttribute('points', path(draft));
     refs.curveDots.replaceChildren(...(draft || []).map(point => svgElement('circle', {
-      cx: 42 + point.x * .35, cy: 230 - point.y * .2, r: 4.2, fill: '#2d7650', stroke: '#fff', 'stroke-width': 2
+      cx: 42 + point.x * .35, cy: 230 - point.y * .2, r: 4.2, fill: 'var(--studio-blue,#89baff)', stroke: '#eff6ff', 'stroke-width': 2
     })));
   }
 

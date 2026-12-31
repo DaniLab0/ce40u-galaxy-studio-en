@@ -1,4 +1,4 @@
-import {DEFAULTS18 as base, FLIP_DEFAULTS, decodeSettings as decode, crc16} from './u2-codec.js?v=45';
+import {DEFAULTS18 as base, FLIP_DEFAULTS, decodeSettings as decode, crc16} from './u2-codec.js?v=46';
 
 export function pulsePacket(side) {
   if (![1,2].includes(side)) throw Error('Select the left or right motor.');
@@ -7,6 +7,6 @@ export function pulsePacket(side) {
   new DataView(bytes.buffer).setUint16(62,crc16(bytes.subarray(0,62)),true);
   return bytes;
 }
-export * from './u2-codec.js?v=45';
+export * from './u2-codec.js?v=46';
 export const DEFAULTS18=Object.freeze({...base,...FLIP_DEFAULTS});
 export const decodeSettings = view => decode(view, true);

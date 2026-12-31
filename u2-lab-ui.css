@@ -94,15 +94,15 @@
 .factory-pad {width:min(100%,440px);position:relative}
 .factory-pad img {display:block;width:100%;height:auto;filter:drop-shadow(0 8px 8px #0003)}
 .factory-stick {display:block;position:absolute;top:41%;left:34.2%;width:17%;aspect-ratio:1;
-  transform:translate(-50%,-50%);border-radius:50%;border:2px solid #e8fafaab;
+  transform:translate(-50%,-50%);border-radius:50%;border:2px solid #dbe8ffaa;
   background:linear-gradient(#fff4,#fff4) center / 1px 100% no-repeat,
              linear-gradient(#fff4,#fff4) center / 100% 1px no-repeat,#131a1ec9}
 .factory-stick + .factory-stick {left:66%}
 .legend-pad .factory-stick {left:22.5%;top:24%;width:19%}
 .legend-pad .factory-stick + .factory-stick {left:63.7%;top:47.5%}
-.is-scanning .factory-stick {border-color:#6bf5bc;box-shadow:0 0 14px #51ecb855}
+.is-scanning .factory-stick {border-color:#89baff;box-shadow:0 0 14px #89baff55}
 .factory-stick i {position:absolute;width:27%;aspect-ratio:1;left:50%;top:50%;
-  transform:translate(-50%,-50%);border-radius:50%;background:#79ffce;box-shadow:0 0 12px #42f5b589}
+  transform:translate(-50%,-50%);border-radius:50%;background:#b4d6ff;box-shadow:0 0 12px #89baff80}
 .factory-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 #u2Lab07 .factory-actions .button {font-size:15px;min-height:44px}
 #labFactoryStart {min-width:148px}
@@ -168,7 +168,7 @@
 .latency-head strong {font-size:clamp(18px,2.2vw,27px)}
 .latency-bar {display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:24px 0 12px}
 .latency-dispatch {background:#8c9ce3}
-.latency-algorithm {background:#369e77}
+.latency-algorithm {background:#3d72c9}
 .latency-prepare {background:#d69c4e}
 .latency-usb {background:#5399cb}
 #labLatency table {width:100%;border-collapse:collapse;font-size:13px}

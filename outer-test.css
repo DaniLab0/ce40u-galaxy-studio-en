@@ -8,8 +8,8 @@
 .restore-defaults:has(#restoreDefaults[hidden]) { display:none }
 .topbar:has(#restoreDefaults:not([hidden])) { flex-wrap:wrap; gap:8px 16px; padding-block:10px }
 .topbar .connection:has(#restoreDefaults:not([hidden])) { flex-wrap:wrap; justify-content:flex-end }
-.topbar #restoreDefaults { border-color:#62d39a; color:#baf2d0; background:#1b392c; box-shadow:0 0 0 2px #55d09238,0 0 14px #48c98035 }
-.topbar #restoreDefaults:hover:not(:disabled) { background:#244b39; filter:none }
+.topbar #restoreDefaults { border-color:#ffc49f; color:#ffc49f; background:#33261d; box-shadow:0 0 0 2px #ffc49f28,0 0 14px #ffc49f20 }
+.topbar #restoreDefaults:hover:not(:disabled) { background:#423124; filter:none }
 .outer-tools { flex-wrap:wrap; padding:0 0 16px }
 .outer-tools p { margin:0 auto 0 0; color:var(--ink); font-size:14px; line-height:1.6 }
 .outer-tools [role=status],.outer-key { font-size:13px; color:#a5afb6 }

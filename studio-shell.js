@@ -683,6 +683,20 @@ function mountStudioShell() {
           if (btn.getAttribute('aria-pressed') !== String(pressed)) btn.setAttribute('aria-pressed', String(pressed));
         });
       }
+      // Keep Left=Blue / Right=Violet active-side attribute & live Trigger Deadzone travel bar synced
+      const stickPageEl = document.getElementById('stickPage');
+      if (stickPageEl) {
+        const rightSel = stickPageEl.querySelector('[data-stick="right"]')?.getAttribute('aria-pressed') === 'true';
+        const side = rightSel ? 'right' : 'left';
+        if (stickPageEl.dataset.activeSide !== side) stickPageEl.dataset.activeSide = side;
+      }
+      const trigPageEl = document.getElementById('triggerPage');
+      if (trigPageEl) {
+        const rightTrig = trigPageEl.querySelector('[data-trigger="right"]')?.getAttribute('aria-pressed') === 'true';
+        const side = rightTrig ? 'right' : 'left';
+        if (trigPageEl.dataset.activeSide !== side) trigPageEl.dataset.activeSide = side;
+        syncTriggerBar();
+      }
       // Sync active sidebar button (including Input Test)
       if (connectPanel.hidden) {
         if (page === 'buttonTest') {
@@ -700,6 +714,61 @@ function mountStudioShell() {
       syncing = false;
     }
   };
+
+  // CN-style Trigger Deadzone live effective-travel bar
+  const trigPageInit = document.getElementById('triggerPage');
+  let trigBarLabel = null;
+  let trigBarFill = null;
+  const syncTriggerBar = () => {
+    if (!trigBarLabel || !trigBarFill) return;
+    const tIn = document.getElementById('triggerInner');
+    const tOut = document.getElementById('triggerOuter');
+    const start = Math.max(0, Math.min(99, Number(tIn?.value || 0)));
+    const end = Math.max(0, Math.min(99, Number(tOut?.value || 0)));
+    const stopPct = Math.max(start, 100 - end);
+    const label = `${start}% – ${stopPct}%`;
+    if (trigBarLabel.textContent !== label) trigBarLabel.textContent = label;
+    const leftVal = `${start}%`;
+    const rightVal = `${Math.max(0, 100 - stopPct)}%`;
+    if (trigBarFill.style.left !== leftVal) trigBarFill.style.left = leftVal;
+    if (trigBarFill.style.right !== rightVal) trigBarFill.style.right = rightVal;
+  };
+  if (trigPageInit && !trigPageInit.querySelector('.studio-trig-bar')) {
+    const fields = trigPageInit.querySelector('.settings-fields');
+    if (fields) {
+      const bar = document.createElement('div');
+      bar.className = 'studio-trig-bar';
+      bar.innerHTML = '<div class="studio-trig-head"><span>Effective travel</span><strong id="studioTrigRange">0% – 100%</strong></div><div class="studio-trig-track"><i id="studioTrigFill"></i></div>';
+      trigPageInit.insertBefore(bar, fields);
+      trigBarLabel = bar.querySelector('#studioTrigRange');
+      trigBarFill = bar.querySelector('#studioTrigFill');
+      syncTriggerBar();
+    }
+  }
+
+  // Keep --progress synced on range inputs so Firefox & Chromium always render crisp fill tracks
+  const syncRangeProgress = el => {
+    if (!el || el.type !== 'range') return;
+    const min = Number(el.min || 0);
+    const max = Number(el.max || 100);
+    const val = Number(el.value || 0);
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    const next = `${pct}%`;
+    if (el.style.getPropertyValue('--progress') !== next) el.style.setProperty('--progress', next);
+  };
+  document.querySelectorAll('input[type="range"]').forEach(syncRangeProgress);
+  document.addEventListener('input', ev => {
+    if (ev.target?.matches?.('input[type="range"]')) {
+      syncRangeProgress(ev.target);
+      if (ev.target.id === 'triggerInner' || ev.target.id === 'triggerOuter') syncTriggerBar();
+    } else if (ev.target?.id === 'triggerInnerNumber' || ev.target?.id === 'triggerOuterNumber') {
+      requestAnimationFrame(syncTriggerBar);
+    }
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target?.matches?.('input[type="range"]')) syncRangeProgress(ev.target);
+    if (ev.target?.id === 'triggerInner' || ev.target?.id === 'triggerOuter' || ev.target?.id === 'triggerInnerNumber' || ev.target?.id === 'triggerOuterNumber') syncTriggerBar();
+  });
 
   observer = new MutationObserver(() => syncState());
   syncState();

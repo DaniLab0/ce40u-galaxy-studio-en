@@ -5,15 +5,15 @@
 #firmwareUpdate figure img.legend + b { left:64%; top:46% }
 #firmwareUpdate strong { color:var(--green-dark) }
 #firmwareUpdate .button-accent {
-  background:#73dfb0; color:#102b22; font-weight:650; box-shadow:none
+  background:#89baff; color:#0c1321; font-weight:650; box-shadow:none
 }
-#firmwareUpdate .button-accent:hover { background:#94edc6 }
+#firmwareUpdate .button-accent:hover { background:#b4d6ff }
 #connectPanel :is(#firmwareButton, #legendFirmwareButton) {
   margin-top:12px; padding:6px 0; font-size:13px; color:#c0cfd6; white-space:normal
 }
 #connectPanel :is(#firmwareButton, #legendFirmwareButton):hover { color:var(--green-dark); text-decoration:underline }
 #firmwareButton { flex-shrink:0; font-size:13px }
-#firmwareButton.has-update { border-color:#59ce9960; background:#5fda971a; color:#80e6b6 }
+#firmwareButton.has-update { border-color:#89baff60; background:#89baff1a; color:#b4d6ff }
 #firmwareUpdate {
   background:#1b242a; color:var(--ink); border:1px solid #b2dced30;
   width:min(476px,92vw); padding:26px; border-radius:18px; line-height:1.6;
@@ -22,18 +22,18 @@
 #firmwareUpdate::backdrop { background:#050a0ed4 }
 #firmwareUpdate h2 { font-size:21px; margin:0 0 4px }
 #firmwareUpdate p { font-size:14px; color:#bdcbd0; margin:8px 0 18px }
-#firmwareUpdate [data-current] { color:#8ee7bf; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
+#firmwareUpdate [data-current] { color:#89baff; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums }
 #firmwareUpdate [data-guide] { margin:0 0 18px; font-size:14px }
 #firmwareUpdate figure { position:relative; width:164px; margin:8px auto 16px }
 #firmwareUpdate figure b {
   position:absolute; left:62.8%; top:55.5%; transform:translate(-50%,-50%);
   width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%;
-  color:#0a2c20; background:#81efbc; box-shadow:0 0 0 5px #6afabc54,0 0 24px #63e8bd9c;
+  color:#0c1321; background:#89baff; box-shadow:0 0 0 5px #89baff44,0 0 24px #89baff88;
   font-size:12px
 }
 #firmwareUpdate ol { padding-left:1.5em; margin:0 }
 #firmwareUpdate li { padding-left:4px; margin-bottom:8px }
-#firmwareUpdate li::marker { font-weight:700; color:#81efbc }
+#firmwareUpdate li::marker { font-weight:700; color:#89baff }
 #firmwareUpdate details { font-size:13px; color:#bdcbd0; line-height:1.75 }
 #firmwareUpdate summary { cursor:pointer; color:var(--green-dark); padding:4px 0 }
 #firmwareUpdate label { font-weight:600; font-size:13px }
