@@ -1,13 +1,13 @@
-import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=46';
-import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=46';
-import { factoryBusy } from './calibration-ui.js?v=46';
+import { defaultFeel, chooseGrade, normalizeSampleSelection, selectSample, syncSampleChoice, changeRate, stickSettings, matchingMode, bindStickSliders, expertControls, rateControls, stickModesPanel, stickModes, syncGrades, syncFilterMode, filterTitle, filterName } from './stick-controls.js?v=47';
+import { firmwareVersion, readFirmwareInfo, batchesPerMs, tuningVersion, ratesFor, DEFAULTS, DEFAULTS09, DEFAULTS11, DEFAULTS18, FLIP_DEFAULTS, SHIFT_DEFAULTS, SHIFT_TRIGGER_OPTIONS, USB_RATES, sameSettings, validSettings, validThreshold, encodeSettings, decodeSettings } from './u2-codec.js?v=47';
+import { factoryBusy } from './calibration-ui.js?v=47';
 import { decodeTrace06 } from './lab-trace.js';
-import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=46';
-import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=46';
-import { mountLab07 } from './u2-lab-ui.js?v=46';
-import { writeTune } from './u2-auto.js?v=46';
-import { readTriggers } from './u2-triggers.js?v=46';
-import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=46';
+import { mountMeasure, mountLiveMetrics } from './u2-measure.js?v=47';
+import { readShape, sameShape, supportsLatency } from './u2-lab07.js?v=47';
+import { mountLab07 } from './u2-lab-ui.js?v=47';
+import { writeTune } from './u2-auto.js?v=47';
+import { readTriggers } from './u2-triggers.js?v=47';
+import { mountProfiles, readProfiles, changeProfile, REFERENCE_CHANGED } from './u2-profiles.js?v=47';
 import { assertWritable, guardWrite, isReadOnlyLocked, confirmDestructive } from './safety.js';
 
 const filterFields = ['Window','Threshold','Radial','Turn'];
@@ -37,30 +37,39 @@ function editor(side, name=names[side], shift=false) {
     ${shift ? '' : '<small class="stick-mode-note">D Tracking (and G / H) leave Radial &amp; Angular Stability off. F Snappy uses Medium (250 µs).</small>'}
     ${expertControls(side, name, {sampleAlgorithm:shift})}
     ${shift ? '' : `<div class="tune-inputs motion09" hidden>
-      <div>
-        <label for="${side}StepChoice">Step (Output Hysteresis)</label>
-        <div class="stick-step">
-          <select id="${side}StepChoice" aria-label="${name} Step (Output Hysteresis)" aria-describedby="${side}StepHint">
+      <div class="exp-row exp-slider-row">
+        <div class="exp-label"><label for="${side}StepRange">Step</label></div>
+        <div class="exp-control exp-slider-inline stick-step">
+          <input id="${side}StepRange" type="range" min="1" max="255" step="1" aria-label="${name} Step (Output Hysteresis)">
+          <select id="${side}StepChoice" class="exp-native" aria-label="${name} Step Preset" aria-describedby="${side}StepHint">
             ${Array.from(stepChoices, ([value,label]) => `<option value="${value}">${label} · ${value}</option>`).join('')}
             <option value="custom">Custom</option>
           </select>
-          <input id="${side}Step" aria-label="${name} Custom Step" aria-describedby="${side}StepHint"
-            type="number" min="1" max="255" step="1" inputmode="numeric" placeholder="1–255" hidden>
+          <input id="${side}Step" aria-label="${name} Step Value" aria-describedby="${side}StepHint"
+            type="number" min="1" max="255" step="1" inputmode="numeric" placeholder="1–255">
         </div>
-        <small id="${side}StepHint"></small>
+        <small id="${side}StepHint" class="exp-sr"></small>
       </div>
-      <div>
-        <label for="${side}Snap">Anti-Snapback</label>
-        <select id="${side}Snap" aria-label="${name} Anti-Snapback" aria-describedby="${side}SnapHint">
-          <option value="0">Off</option><option value="1">Light</option><option value="2">Adaptive</option><option value="3">Strong</option>
-        </select>
-        <small id="${side}SnapHint">${snapHint} Too strong slows direction reversals.</small>
+      <div class="exp-row">
+        <div class="exp-label"><label for="${side}Snap">Anti-Snapback</label></div>
+        <div class="exp-control">
+          <div class="exp-segs" role="group" aria-label="${name} Anti-Snapback" data-seg-group="${side}Snap">
+            <button type="button" data-seg-for="${side}Snap" data-seg-val="0" aria-pressed="false">Off</button>
+            <button type="button" data-seg-for="${side}Snap" data-seg-val="1" aria-pressed="false">Light</button>
+            <button type="button" data-seg-for="${side}Snap" data-seg-val="2" aria-pressed="false">Adaptive</button>
+            <button type="button" data-seg-for="${side}Snap" data-seg-val="3" aria-pressed="false">Strong</button>
+          </div>
+          <select id="${side}Snap" class="exp-native" aria-label="${name} Anti-Snapback" aria-describedby="${side}SnapHint">
+            <option value="0">Off</option><option value="1">Light</option><option value="2">Adaptive</option><option value="3">Strong</option>
+          </select>
+        </div>
+        <small id="${side}SnapHint" class="exp-sr">${snapHint} Too strong slows direction reversals.</small>
       </div>
     </div>
     ${shift ? '' : `<div class="axis-flips" role="group" aria-label="${name} orientation" hidden>
-      <label class="axis-flip"><input id="${side}FlipX" type="checkbox" disabled><span>X-Axis Flip (Left/Right)</span></label>
-      <label class="axis-flip"><input id="${side}FlipY" type="checkbox" disabled><span>Y-Axis Flip (Up/Down)</span></label>
-      <small>Saved with the active profile.</small>
+      <label class="axis-flip"><input id="${side}FlipX" type="checkbox" disabled><span class="flip-pill" aria-hidden="true"></span><span>X Flip</span></label>
+      <label class="axis-flip"><input id="${side}FlipY" type="checkbox" disabled><span class="flip-pill" aria-hidden="true"></span><span>Y Flip</span></label>
+      <small class="exp-sr">Saved with the active profile.</small>
     </div>`}`}
   </section>`;
 }
@@ -407,7 +416,7 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
           choice.value = stepChoices.has(value) ? String(value) : 'custom';
           el(side+'Snap').value = draft[side+'Snap'];
         }
-        step.hidden = choice.value !== 'custom';
+        step.hidden = false;
         step.setAttribute('aria-invalid',String(!Number.isInteger(value)||value<1||value>255));
         el(side+'StepHint').textContent = !step.hidden ? 'Enter an integer from 1–255; lower values are finer.' :
           value===1 ? 'Minimum 1-unit output step (hysteresis effectively off); actual feel varies with grade and push speed.' : 'Higher values damp micro-jitter, but fine moves may step.';
@@ -418,9 +427,9 @@ export function mountU2Tune(root, {onDisconnect, onLock, testingButtons, calibra
       const gradeChanged=v && (draft[side]!==v[side] || draft.rate!==v.rate || draft[w]!==v[w]);
       el(side+'Actual').textContent=v ? (gradeChanged?'Selected ':'Current ')+'Grade '+draft[side]+(tracking?' · Micro-tracking':'') : '';
       el(t).setAttribute('aria-invalid',String(!validThreshold(draft[t])));
-      syncSliders[side]();
     }
     for(const node of all('#u2Base select,#u2Base input,[data-khz]')) node.disabled=!active||busy||measuring;
+    for(const side of editSides) syncSliders[side]();
     for (const group of all('.axis-flips')) {
       group.hidden=!active?.supportsAxisFlip;
       for (const flip of group.querySelectorAll('input')) {

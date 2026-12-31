@@ -1,9 +1,9 @@
-import {batchesPerMs} from './u2-codec.js?v=46';
-import {capture07, sameShape, validFormat, writeShape, readShape} from './u2-lab07.js?v=46';
-import {writeShape as writeLegend, readShape as readLegend} from './legend-shape.js?v=46';
-import {checkCapture} from './u2-analysis.js?v=46';
-import {bindPlotZoom, createCenterEditor} from './center-editor.js?v=46';
-import {newSweep, sampleSweep, drawSweep} from './outer-test.js?v=46';
+import {batchesPerMs} from './u2-codec.js?v=47';
+import {capture07, sameShape, validFormat, writeShape, readShape} from './u2-lab07.js?v=47';
+import {writeShape as writeLegend, readShape as readLegend} from './legend-shape.js?v=47';
+import {checkCapture} from './u2-analysis.js?v=47';
+import {bindPlotZoom, createCenterEditor} from './center-editor.js?v=47';
+import {newSweep, sampleSweep, drawSweep} from './outer-test.js?v=47';
 import {usbGamepad} from './button-test-ui.js';
 import {assertWritable} from './safety.js';
 

@@ -1,10 +1,10 @@
-import {crc16, numberedReport, decodeSettings} from './u2-codec.js?v=46';
-import {jointReport,readTriggers} from './u2-triggers.js?v=46';
-import {readShape,sameShape,transfer} from './u2-lab07.js?v=46';
-import {validateCurve} from './protocol.js?v=46';
+import {crc16, numberedReport, decodeSettings} from './u2-codec.js?v=47';
+import {jointReport,readTriggers} from './u2-triggers.js?v=47';
+import {readShape,sameShape,transfer} from './u2-lab07.js?v=47';
+import {validateCurve} from './protocol.js?v=47';
 import {isTen, decodeTen, curveRecord, readKnots, setPointCount, loadKnots, resample, tenLinear,
   curveTypes, curveTicks, identifyCurve, linear, packResponse, unpackResponse,
-  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=46';
+  bezierPoints, isBezier, validateBezier} from './u2-curves.js?v=47';
 import {assertWritable, confirmDestructive, guardWrite} from './safety.js';
 
 const axes=['Left Stick','Right Stick'];
@@ -248,7 +248,7 @@ function editor(name,index) {
     const [label,max]=fields[i];
     const id='response-'+index+'-'+i;
     return `<div class="response-field" data-field="${i}">
-      <label for="${id}">${label}<small>${hints[i]}</small></label>
+      <label for="${id}"><span class="rf-title">${label}</span><small>${hints[i]}</small></label>
       <input type="range" data-range="${i}" min="0" max="${max}" step="1" aria-label="${name} ${label}">
       <span class="number-wrap"><input id="${id}" type="number" data-param="${i}"
         min="0" max="${max}" step="1" required aria-label="${name} ${label} percent">%</span>
@@ -330,12 +330,37 @@ function editor(name,index) {
       <p class="anti-hint" data-anti-hint></p>
       <h3>Sensitivity &amp; Direction</h3>
       ${slider(3)}${slider(4)}${slider(6)}
-      <label class="response-bound">Boundary Shape
-        <select data-bound aria-label="${name} Boundary Shape">
-          <option value="0">Raw</option><option value="1">Circle</option>
-          <option value="2">Circle-to-Square</option><option value="3">Square</option>
-        </select>
-      </label>
+      <div class="response-bound-block">
+        <div class="tune-row response-bound-head">
+          <h3>Boundary Shape</h3>
+          <span class="response-bound-active" data-bound-label></span>
+        </div>
+        <div class="response-bound-cards" role="group" aria-label="${name} Boundary Shape">
+          <button type="button" data-bound-card="0" aria-pressed="false">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4c5.8 0 9.6 3.5 9.8 9.2.2 6-3.7 10.6-9.8 10.8-6 .2-10-4-9.8-10.2C4.4 7.8 8.2 4 14 4Z"/></svg>
+            <span>Raw</span>
+          </button>
+          <button type="button" data-bound-card="1" aria-pressed="false">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5"/></svg>
+            <span>Circle</span>
+          </button>
+          <button type="button" data-bound-card="2" aria-pressed="false">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.5c6.5 0 9.5 3 9.5 9.5s-3 9.5-9.5 9.5-9.5-3-9.5-9.5 3-9.5 9.5-9.5Z"/></svg>
+            <span>Rounded</span>
+          </button>
+          <button type="button" data-bound-card="3" aria-pressed="false">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="5" width="18" height="18" rx="1.5"/></svg>
+            <span>Square</span>
+          </button>
+        </div>
+        <p class="response-bound-desc" data-bound-desc></p>
+        <label class="response-bound" hidden>Boundary Shape
+          <select data-bound aria-label="${name} Boundary Shape">
+            <option value="0">Raw</option><option value="1">Circle</option>
+            <option value="2">Circle-to-Square</option><option value="3">Square</option>
+          </select>
+        </label>
+      </div>
       ${slider(5)}
     </div>
   </section>`;
@@ -711,13 +736,29 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
     info.textContent=error;
     info.classList.toggle('tune-invalid',!!error);
     root.querySelectorAll('button,input,select').forEach(el=>el.disabled=locked);
+    const boundMeta=[
+      ['Raw','Keeps the natural calibrated rim.'],
+      ['Circle','Normalizes outer reach to a smooth circle.'],
+      ['Rounded','Blends smoothly from circle toward square.'],
+      ['Square','Extends diagonals to full square corners.']
+    ];
+    root.dataset.activeStick=String(side);
     rows.forEach((row,i)=>{
       const data=v.slice(i*23,i*23+23);
       const changed=!same(data,state.values.slice(i*23,i*23+23));
       row.hidden=side!==i;
       switches[i].setAttribute('aria-pressed',String(side===i));
       switches[i].classList.toggle('response-dirty',changed);
-      const blend=row.querySelector('[data-bound]').value==='2';
+      const boundVal=row.querySelector('[data-bound]').value;
+      const blend=boundVal==='2';
+      const [bLabel,bDesc]=boundMeta[+boundVal]||boundMeta[0];
+      const bLblEl=row.querySelector('[data-bound-label]');
+      const bDescEl=row.querySelector('[data-bound-desc]');
+      if (bLblEl) bLblEl.textContent=bLabel;
+      if (bDescEl) bDescEl.textContent=bDesc;
+      row.querySelectorAll('[data-bound-card]').forEach(btn=>{
+        btn.setAttribute('aria-pressed',String(btn.dataset.boundCard===boundVal));
+      });
       row.querySelector('[data-field="5"]').hidden=!blend;
       row.querySelector('[data-param="5"]').disabled=locked||!blend;
       row.querySelectorAll('[data-range]').forEach(range=>{
@@ -815,10 +856,21 @@ export function mountProfiles(root,{onEdit,onSlot,onRetry,openFactoryCalibration
     }
     if (b.hasAttribute('data-stick-choice')) {
       side=Number(b.dataset.stickChoice);
+      root.dataset.activeStick=String(side);
       rows.forEach((row,i)=>{
         row.hidden=side!==i;
         switches[i].setAttribute('aria-pressed',String(side===i));
       });
+      return;
+    }
+    if (b.hasAttribute('data-bound-card')) {
+      const row=b.closest('[data-response]');
+      if (!row) return;
+      const bound=row.querySelector('[data-bound]');
+      const amount=row.querySelector('[data-param="5"]');
+      bound.value=b.dataset.boundCard;
+      amount.value=[0,0,50,100][+bound.value];
+      edited();
       return;
     }
     if (b.hasAttribute('data-turbo-key')) turbo^=1<<b.dataset.turboKey;

@@ -2887,60 +2887,433 @@ body[data-ui="dark"] .unknown-rate {
   --pale: color-mix(in srgb, var(--studio-violet) 16%, var(--studio-card));
 }
 
-#stickFeel .fine-control {
-  grid-template-columns: minmax(0, 1fr) 76px;
-  grid-template-rows: minmax(38px, auto) 26px auto;
-  align-content: start;
-  row-gap: 6px;
-  column-gap: 8px;
+/* ---- Top Compact Rate & Utility Strip (CN image_4 parity) ---- */
+#u2Tune #tuneRates {
+  border: 1px solid var(--studio-edge) !important;
+  background: var(--studio-panel);
+  border-radius: 14px !important;
+  padding: 0 18px !important;
+  margin: 0 0 16px !important;
 }
 
-#stickFeel .fine-control:has(> .ht-btn) {
-  grid-template-columns: 22px minmax(0, 1fr) 76px;
+#u2Tune #tuneRates > summary {
+  padding: 12px 0 !important;
 }
 
-#stickFeel .fine-control:has(> .ht-btn) > label {
-  grid-column: 1 / 3;
-  grid-row: 1;
+#u2Tune .rate-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 20px;
+  padding: 0 0 14px;
 }
 
-#stickFeel .fine-control:has(> .ht-btn) > :is(select, input[type="number"]) {
-  grid-column: 3;
-  grid-row: 1;
+#u2Tune .rate-extras {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-field);
 }
 
-#stickFeel .fine-control:has(> .ht-btn) > input[type="range"] {
-  grid-column: 1 / -1;
-  grid-row: 2;
+#u2Tune .rate-extras:not(:has(> div:not([hidden]))) {
+  display: none;
 }
 
-#stickFeel .fine-control input[type="range"] {
+#u2Tune .rate-extras > #filterControls,
+#u2Tune .rate-extras > #latencyControls,
+#u2Tune .rate-extras > #rightSampleControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+#u2Tune .rate-extras > #filterControls[hidden],
+#u2Tune .rate-extras > #latencyControls[hidden],
+#u2Tune .rate-extras > #rightSampleControls[hidden] {
+  display: none !important;
+}
+
+#u2Tune .rate-extras .tune-row {
+  gap: 6px;
+}
+
+#u2Tune .rate-extras h3 {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--studio-text) !important;
+  white-space: nowrap;
+}
+
+#u2Tune .rate-extras .tune-row > span {
+  display: none;
+}
+
+#u2Tune .rate-extras .tune-choices {
+  display: inline-flex !important;
+  gap: 3px !important;
+  padding: 3px;
+  margin: 0 !important;
+  border-radius: 9px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-card);
+}
+
+#u2Tune .rate-extras .tune-choices button {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 13px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+
+#u2Tune .rate-extras #filterControls button[aria-pressed="true"] {
+  background: var(--studio-segment) !important;
+  border-color: color-mix(in srgb, var(--studio-blue) 55%, transparent) !important;
+  color: #f5f8ff !important;
+}
+
+#u2Tune .rate-extras #rightSampleControls button[aria-pressed="true"] {
+  background: var(--studio-segment-right) !important;
+  border-color: color-mix(in srgb, var(--studio-violet) 60%, transparent) !important;
+  color: #ffffff !important;
+}
+
+@media (min-width: 1020px) {
+  #u2Tune .rate-settings:has(.motion09:not([hidden])) {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1.1fr);
+  }
+  #u2Tune .rate-settings .rate-extras {
+    grid-column: 1 / -1;
+  }
+  #u2Tune .rate-sampling .tune-choices:has([data-khz="128"]:not([hidden])) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+
+#u2Tune .rate-settings .tune-choices button {
+  height: 34px;
+  font-size: 12.5px;
+  padding: 0 6px;
+  border-radius: 8px;
+}
+
+/* ---- A–H Preset Grid (4x2 sleek CN pill cards) ---- */
+#stickFeel {
+  gap: 14px;
+  align-items: stretch;
+}
+
+#stickFeel .tune-side {
+  display: flex;
+  flex-direction: column;
+  --inset: 16px;
+  border-color: var(--studio-edge) !important;
+  background: var(--studio-panel);
+  border-radius: 16px;
+}
+
+#stickFeel .stick-heading,
+#shiftLayerPanel .stick-heading {
+  position: relative;
+  padding-left: 12px;
+  padding-right: 126px;
+  min-height: 32px;
+}
+
+#stickFeel .stick-heading::before,
+#shiftLayerPanel .stick-heading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--green);
+}
+
+#u2Tune .stick-modes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+#u2Tune .stick-modes:has([data-stick-mode="7"]:not([hidden])) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+@container (max-width: 380px) {
+  #u2Tune .stick-modes:has([data-stick-mode="7"]:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+#u2Tune .stick-modes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 4px;
+  border-radius: 9px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+#u2Tune .stick-modes button .mode-key {
+  display: inline;
+  width: auto;
+  height: auto;
+  background: none !important;
+  color: var(--green-dark) !important;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+#u2Tune .stick-modes button .mode-text {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#u2Tune .stick-modes button small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 400;
+  opacity: 0.78;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+#u2Tune .stick-modes button[aria-pressed="true"] .mode-key {
+  color: var(--green-dark) !important;
+}
+
+#u2Tune .stick-mode-note {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--studio-note);
+}
+
+/* ---- Expert Mode: Clean Horizontal 1-Row-Per-Setting CN Layout ---- */
+#u2Tune .stick-fine[open] {
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--studio-edge);
+  border-bottom: 0;
+  display: grid;
+  gap: 9px;
+}
+
+#u2Tune .exp-native,
+#u2Tune .exp-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+#u2Tune .exp-row {
+  display: grid !important;
+  grid-template-columns: 118px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px 12px !important;
+  min-height: 32px;
+  margin: 0 !important;
+}
+
+#u2Tune .exp-grade-row {
+  align-items: start !important;
+}
+
+#u2Tune .exp-label {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--studio-label) !important;
+  line-height: 1.25;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#u2Tune .exp-label > label,
+#u2Tune .exp-label > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--studio-label) !important;
+  margin: 0 !important;
+}
+
+#u2Tune .exp-label > span[id$="Actual"] {
+  display: none;
+}
+
+#u2Tune .exp-label .ht-btn {
+  display: inline-flex !important;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+#u2Tune .exp-control {
+  min-width: 0;
+  width: 100%;
+}
+
+#u2Tune .exp-grades {
+  margin: 0 !important;
+  gap: 3px !important;
+}
+
+#u2Tune .exp-grades button {
+  height: 30px !important;
+  font-size: 12px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+}
+
+#u2Tune .exp-grade-row .tune-scale {
+  margin: 3px 0 0 !important;
+  font-size: 10.5px;
+}
+
+#u2Tune .exp-segs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-field);
+}
+
+#u2Tune .exp-segs-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+#u2Tune .exp-segs button {
+  height: 27px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--studio-note);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+#u2Tune .exp-segs button:hover:not(:disabled) {
+  color: var(--studio-text);
+  background: color-mix(in srgb, var(--studio-hover) 55%, transparent);
+}
+
+#u2Tune .exp-segs button[aria-pressed="true"] {
+  background: var(--studio-segment) !important;
+  border-color: color-mix(in srgb, var(--studio-blue) 55%, transparent) !important;
+  color: #f5f8ff !important;
+}
+
+#u2Tune .tune-side:last-of-type .exp-segs button[aria-pressed="true"] {
+  background: var(--studio-segment-right) !important;
+  border-color: color-mix(in srgb, var(--studio-violet) 60%, transparent) !important;
+  color: #ffffff !important;
+}
+
+#u2Tune .exp-segs button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+#u2Tune .fine-sliders {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 9px !important;
+  margin: 0 !important;
+}
+
+#u2Tune .fine-control.exp-row {
+  grid-template-rows: auto !important;
+}
+
+#u2Tune .exp-slider-inline {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 62px !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+#stickFeel .fine-control .exp-slider-inline input[type="range"],
+#u2Tune .exp-slider-inline input[type="range"] {
   --track: linear-gradient(to right, var(--slider-accent) var(--progress, 0%), var(--studio-track) var(--progress, 0%));
-  height: 26px;
-  margin: 0;
-  align-self: center;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   background: transparent !important;
 }
 
-#stickFeel .fine-control input[type="range"]::-webkit-slider-runnable-track {
+#u2Tune .exp-slider-inline input[type="number"] {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+
+#u2Tune .exp-slider-inline input[type="range"]::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 6px;
   background: var(--track);
 }
 
-#stickFeel .fine-control input[type="range"]::-moz-range-track {
+#u2Tune .exp-slider-inline input[type="range"]::-moz-range-track {
   height: 5px;
   border-radius: 6px;
   background: var(--studio-track);
 }
 
-#stickFeel .fine-control input[type="range"]::-moz-range-progress {
+#u2Tune .exp-slider-inline input[type="range"]::-moz-range-progress {
   height: 5px;
   border-radius: 6px;
   background: var(--slider-accent);
 }
 
-#stickFeel .fine-control input[type="range"]::-webkit-slider-thumb {
+#u2Tune .exp-slider-inline input[type="range"]::-webkit-slider-thumb {
   box-sizing: border-box;
   width: 15px;
   height: 15px;
@@ -2948,60 +3321,122 @@ body[data-ui="dark"] .unknown-rate {
   border-width: 3px;
 }
 
-#stickFeel .fine-control input[type="range"]::-moz-range-thumb {
+#u2Tune .exp-slider-inline input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
   width: 15px;
   height: 15px;
   border-width: 3px;
 }
 
-#stickFeel .fine-control .ht-btn {
-  display: inline-flex !important;
-  margin-left: 5px;
-  vertical-align: -2px;
+#u2Tune .exp-slider-inline input[type="number"] {
+  display: block !important;
+  width: 100% !important;
+  max-width: 62px !important;
+  height: 29px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--slider-accent, var(--studio-active)) !important;
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-edge) !important;
+  border-radius: 7px !important;
 }
 
-#stickFeel .fine-control > .ht-btn {
-  grid-column: 1;
-  grid-row: 3;
-  justify-self: start;
-  align-self: start;
-  margin: 1px 0 0;
+#u2Tune .tune-inputs.polar18,
+#u2Tune .tune-inputs.motion09 {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 9px !important;
+  margin: 0 !important;
 }
 
-#stickFeel .fine-control:has(> .ht-btn) > small {
-  grid-column: 2 / -1;
-  grid-row: 3;
+#u2Tune .tune-inputs.motion09 {
+  margin-top: 9px !important;
+  padding-top: 9px;
+  border-top: 1px solid var(--studio-edge);
 }
 
-#stickFeel .fine-control label {
-  display: inline-flex;
+#u2Tune .stick-fine:not([open]) ~ .tune-inputs.motion09 {
+  margin-top: 12px !important;
+  padding-top: 12px;
+}
+
+/* Axis Flips as compact CN toggle pills */
+#u2Tune .axis-flips {
+  display: flex !important;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 4px;
-  line-height: 1.25;
+  gap: 8px 14px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--studio-edge);
 }
 
-#stickFeel .fine-control :is(select, input[type="number"]) {
-  background: var(--studio-field);
-  border-color: var(--studio-border);
-  color: var(--slider-accent, var(--studio-active));
+#u2Tune .axis-flips[hidden] {
+  display: none !important;
 }
 
-#u2Tune .stick-modes button {
-  border-radius: 10px;
-  padding: 10px 6px;
+#u2Tune .axis-flip {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--studio-label);
+  cursor: pointer;
+  user-select: none;
 }
 
-#u2Tune .stick-modes button small {
-  font-size: 11.5px;
-  line-height: 1.3;
+#u2Tune .axis-flip input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
-#u2Tune .sample-algorithm button[data-sample-algorithm="1"][aria-pressed="true"] {
-  background: var(--studio-segment-right) !important;
-  border-color: color-mix(in srgb, var(--studio-violet) 65%, transparent) !important;
-  color: #ffffff !important;
+#u2Tune .axis-flip .flip-pill {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--studio-track);
+  border: 1px solid var(--studio-edge);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+#u2Tune .axis-flip .flip-pill::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f5f8ff;
+  transition: transform 0.16s ease;
+}
+
+#u2Tune .axis-flip input:checked + .flip-pill {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+#u2Tune .axis-flip input:checked + .flip-pill::after {
+  transform: translateX(14px);
+}
+
+#u2Tune .axis-flip input:disabled + .flip-pill {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#u2Tune .axis-flips > .ht-btn {
+  margin-left: auto;
 }
 
 #u2Tune .tune-choices button,
@@ -3022,66 +3457,363 @@ body[data-ui="dark"] .unknown-rate {
 #u2Tune .stick-fine[open] summary {
   background: var(--green);
   border-color: var(--green);
-  color: var(--studio-field);
+  color: #f5f8ff;
 }
 
-.response-switch [aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-blue) 45%, transparent) !important;
+@container (max-width: 400px) {
+  #u2Tune .exp-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
 }
 
-.response-types button.selected,
-.response-points input.response-highlight {
-  background: var(--studio-selected) !important;
-  border-color: var(--studio-blue) !important;
-  color: var(--studio-active) !important;
+/* =====================================================================
+   Connected Deadzone & Curves (#u2Profiles — CN image.png parity)
+   ===================================================================== */
+#u2Profiles {
+  --green: var(--studio-blue);
+  --green-dark: var(--studio-blue);
+  --slider-accent: var(--studio-blue);
+  --pale: color-mix(in srgb, var(--studio-blue) 16%, var(--studio-card));
 }
 
-.response-dot::after,
-.is-bezier .response-dot[data-dot="1"]::after {
+#u2Profiles[data-active-stick="1"],
+#u2Profiles [data-response="1"] {
+  --green: var(--studio-violet);
+  --green-dark: var(--studio-violet);
+  --slider-accent: var(--studio-violet);
+  --pale: color-mix(in srgb, var(--studio-violet) 16%, var(--studio-card));
+}
+
+#u2Profiles .response-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--studio-edge);
+}
+
+#u2Profiles .response-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 180px));
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-field);
+  gap: 4px;
+}
+
+#u2Profiles .response-switch button {
+  padding: 7px 18px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--studio-note);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#u2Profiles .response-switch button[aria-pressed="true"] {
+  background: var(--studio-segment) !important;
+  border: 0;
+  color: #f5f8ff !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-blue) 50%, transparent) !important;
+}
+
+#u2Profiles[data-active-stick="1"] .response-switch button[aria-pressed="true"] {
+  background: var(--studio-segment-right) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-violet) 55%, transparent) !important;
+}
+
+#u2Profiles .response-layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px 28px;
+  margin-top: 18px;
+}
+
+#u2Profiles .response-controls {
+  padding: 0 0 0 24px;
+  border-left: 1px solid var(--studio-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#u2Profiles .response-controls h3 {
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: var(--studio-text) !important;
+  margin: 0 0 8px !important;
+}
+
+#u2Profiles .response-controls .anti-hint + h3 {
+  margin-top: 14px !important;
+  padding-top: 14px;
+  border-top: 1px solid var(--studio-edge);
+}
+
+#u2Profiles .response-types button {
+  background: var(--studio-field);
+  border-color: var(--studio-edge);
+  color: var(--studio-label);
+  border-radius: 9px;
+}
+
+#u2Profiles .response-types button[aria-pressed="true"],
+.response-types button.selected {
+  background: var(--pale) !important;
+  border-color: var(--green) !important;
+  color: var(--green-dark) !important;
+  font-weight: 600;
+}
+
+#u2Profiles .response-chart-area {
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--green) 10%, transparent), transparent 70%), var(--studio-field) !important;
+  border: 1px solid var(--studio-edge) !important;
+  border-radius: 14px !important;
+}
+
+#u2Profiles .response-points input,
+#u2Profiles .response-handle input {
   background: var(--studio-field) !important;
-  border-color: var(--studio-blue) !important;
-}
-
-.response-dot:is(:hover, :focus-visible, :active, .is-active)::after {
-  background: var(--studio-blue) !important;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--studio-blue) 22%, transparent) !important;
-}
-
-.response-points input:focus {
-  border-color: var(--studio-blue) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--studio-blue) 18%, transparent) !important;
-}
-
-.is-bezier .response-dot::after {
-  background: var(--studio-blue) !important;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-blue) 18%, transparent) !important;
-}
-
-#stickFeel .tune-side {
   border-color: var(--studio-edge) !important;
-  background: var(--studio-panel);
+  color: var(--studio-text) !important;
 }
 
-#stickFeel .stick-heading,
-#shiftLayerPanel .stick-heading {
-  position: relative;
-  padding-left: 12px;
+#u2Profiles .response-points input.response-highlight {
+  background: var(--pale) !important;
+  border-color: var(--green) !important;
+  color: var(--green-dark) !important;
 }
 
-#stickFeel .stick-heading::before,
-#shiftLayerPanel .stick-heading::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--green);
+#u2Profiles .response-points {
+  grid-template-columns: 54px repeat(8, minmax(0, 1fr));
+  gap: 4px;
 }
 
-.response-cross {
-  border-color: color-mix(in srgb, var(--studio-blue) 52%, transparent) !important;
+#u2Profiles .ten-knots .response-points {
+  grid-template-columns: 54px repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+#u2Profiles .response-points input {
+  font-size: 12px !important;
+  height: 32px;
+  padding: 0 2px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#u2Profiles .response-labels span {
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+
+@container (min-width: 480px) {
+  #u2Profiles .ten-knots .response-points {
+    grid-template-columns: 54px repeat(10, minmax(0, 1fr)) !important;
+  }
+  #u2Profiles .ten-knots .response-labels {
+    grid-row: auto !important;
+    grid-template-rows: 20px 32px 32px !important;
+  }
+  #u2Profiles .ten-knots .response-labels::before,
+  #u2Profiles .ten-knots .response-labels::after {
+    content: none !important;
+  }
+}
+
+#u2Profiles .response-ticks button {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#u2Profiles .response-dot::after,
+#u2Profiles .is-bezier .response-dot[data-dot="1"]::after {
+  background: var(--studio-field) !important;
+  border-color: var(--green) !important;
+}
+
+#u2Profiles .response-dot:is(:hover, :focus-visible, :active, .is-active)::after {
+  background: var(--green) !important;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 24%, transparent) !important;
+}
+
+#u2Profiles .response-points input:focus {
+  border-color: var(--green) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 20%, transparent) !important;
+}
+
+#u2Profiles .is-bezier .response-dot::after {
+  background: var(--green) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 20%, transparent) !important;
+}
+
+#u2Profiles .response-cross {
+  border-color: color-mix(in srgb, var(--green) 52%, transparent) !important;
+}
+
+/* Full-width CN-style stacked slider rows (Deadzone + Sensitivity & Direction) */
+#u2Profiles .response-field {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 74px !important;
+  align-items: center !important;
+  gap: 5px 12px !important;
+  min-height: 0 !important;
+  margin: 0 0 11px !important;
+}
+
+#u2Profiles .response-field[hidden] {
+  display: none !important;
+}
+
+#u2Profiles .response-field label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--studio-text);
+  line-height: 1.3;
+}
+
+#u2Profiles .response-field label .rf-title {
+  white-space: nowrap;
+}
+
+#u2Profiles .response-field label .ht-btn {
+  display: inline-flex !important;
+  margin: 0 !important;
+}
+
+#u2Profiles .response-field label small {
+  display: inline !important;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--studio-note);
+  margin: 0;
+}
+
+#u2Profiles .response-field input[type="range"] {
+  --track: linear-gradient(to right, var(--slider-accent) var(--progress, 0%), var(--studio-track) var(--progress, 0%));
+  margin: 0 !important;
+  height: 24px !important;
+}
+
+#u2Profiles .response-field .number-wrap {
+  height: 30px !important;
+  border-radius: 7px !important;
+  background: var(--studio-field) !important;
+  border: 1px solid var(--studio-edge) !important;
+  padding: 0 8px !important;
+}
+
+#u2Profiles .response-field .number-wrap input {
+  color: var(--slider-accent) !important;
+  font-weight: 600 !important;
+}
+
+#u2Profiles .anti-hint {
+  font-size: 11px;
+  color: var(--studio-note);
+  margin: -4px 0 4px !important;
+  line-height: 1.4;
+}
+
+/* Boundary Shape 4 Icon Cards (CN image.png parity) */
+#u2Profiles .response-bound-block {
+  margin: 6px 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--studio-edge);
+}
+
+#u2Profiles .response-bound-head {
+  margin-bottom: 8px;
+}
+
+#u2Profiles .response-bound-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 !important;
+}
+
+#u2Profiles .response-bound-active {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green-dark);
+}
+
+#u2Profiles .response-bound-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+#u2Profiles .response-bound-cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--studio-edge);
+  background: var(--studio-field);
+  color: var(--studio-label);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+#u2Profiles .response-bound-cards button svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+#u2Profiles .response-bound-cards button:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--studio-text);
+}
+
+#u2Profiles .response-bound-cards button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--green);
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+#u2Profiles .response-bound-cards button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#u2Profiles .response-bound-desc {
+  margin: 7px 0 0 !important;
+  font-size: 11.5px;
+  color: var(--studio-note);
+  line-height: 1.4;
+}
+
+#u2Profiles .response-bound[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 980px) {
+  #u2Profiles .response-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #u2Profiles .response-controls {
+    padding: 16px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--studio-edge);
+  }
 }
 
 /* =====================================================================

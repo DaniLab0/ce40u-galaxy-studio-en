@@ -1,4 +1,4 @@
-import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=46';
+import {BANDS, RATES, USB_RATES, ratesFor} from './u2-codec.js?v=47';
 
 // The board stores these five values per stick. Style letters are UI shortcuts.
 // Keep D on the high-rate micro tracker. E/F use a shorter window for reversals.
@@ -104,7 +104,7 @@ export function syncSampleChoice(el, active, draft, enabled, locked, side = 'rig
   el(side + 'SampleActual').textContent = enabled ? 'Active: ' + sampleName(active.config[side + 'Sample']) : '';
   // Only Precision sampling gives G and H distinct feel on the Right Stick.
   const standard = enabled && !draft[side + 'Sample'];
-  const panel = box.closest('.tune-side');
+  const panel = box.closest('.tune-side') || el(side + 'Mode')?.closest('.tune-side');
   if (panel) {
     for (const button of panel.querySelectorAll('[data-stick-mode]')) {
       const mode = stickModes[button.dataset.stickMode];
@@ -142,15 +142,8 @@ export function rateControls({latency = false} = {}) {
       <span class="rate-action" aria-hidden="true"></span>
     </summary>
     <div class="rate-settings">
-      <div class="tune-rate">
-        <div class="tune-row"><h3>Stick Sampling Rate</h3><span id="tuneRateActive"></span></div>
-        <div class="tune-choices" role="group" aria-label="Stick Sampling Rate">
-          ${ratesFor(16, true).map(rate =>
-            `<button data-khz="${rate}" aria-pressed="false">${rate}<small> kHz</small></button>`
-          ).join('')}
-        </div>
-        <p id="sampleNote"></p>
-        ${latency ? `<div id="latencyControls" hidden>
+      ${latency ? `<div class="rate-extras">
+        <div id="latencyControls" hidden>
           <button id="lowLatency" type="button" role="switch" aria-checked="false" aria-describedby="latencyHint" disabled>
             <span>Low-Latency Mode (Experimental)</span><span class="latency-track" aria-hidden="true"></span>
           </button>
@@ -162,7 +155,23 @@ export function rateControls({latency = false} = {}) {
             <button type="button" data-batch-filter="0" aria-pressed="false" disabled>${filterName({batchFilter: false})}</button>
             <button type="button" data-batch-filter="1" aria-pressed="false" disabled>${filterName({batchFilter: true})}</button>
           </div>
-        </div>` : ''}
+        </div>
+        <div class="sample-algorithm" id="rightSampleControls" hidden>
+          <div class="tune-row"><h3>Right Stick Sampling</h3><span id="rightSampleActual"></span></div>
+          <div class="tune-choices" role="group" aria-label="Right Stick Sampling Algorithm">
+            <button type="button" data-sample-side="right" data-sample-algorithm="0" aria-pressed="false" disabled>Standard</button>
+            <button type="button" data-sample-side="right" data-sample-algorithm="1" aria-pressed="false" disabled>Precision</button>
+          </div>
+        </div>
+      </div>` : ''}
+      <div class="tune-rate rate-sampling">
+        <div class="tune-row"><h3>Stick Sampling Rate</h3><span id="tuneRateActive"></span></div>
+        <div class="tune-choices" role="group" aria-label="Stick Sampling Rate">
+          ${ratesFor(16, true).map(rate =>
+            `<button data-khz="${rate}" aria-pressed="false">${rate}<small> kHz</small></button>`
+          ).join('')}
+        </div>
+        <p id="sampleNote"></p>
       </div>
       <div class="tune-rate motion09" hidden>
         <div class="tune-row"><h3>USB Polling Rate</h3><span id="usbActual"></span></div>
@@ -184,20 +193,25 @@ export function stickModesPanel(side, name, modes) {
         const [letter, ...rest] = mode.name.split(' ');
         const title = rest.join(' ');
         return `<button data-stick-mode="${i}" data-side="${side}" aria-pressed="false"${mode.experimental ? ' hidden' : ''}>
-          <span class="mode-key">${letter}</span> <span>${title}<small>${mode[side === 'shiftRight' ? 'right' : side]}</small></span>
+          <span class="mode-key">${letter}</span> <span class="mode-text">${title}<small>${mode[side === 'shiftRight' ? 'right' : side]}</small></span>
         </button>`;
       }).join('')}
     </div>`;
 }
 
 function stability(id, name, label, hint) {
-  return `<div>
-    <label for="${id}">${label}</label>
-    <select id="${id}" aria-label="${name} ${label}" aria-describedby="${id}Hint">
-      <option value="0">Off</option><option value="1">Light</option>
-      <option value="2">Medium</option><option value="3">Strong</option>
-    </select>
-    <small id="${id}Hint">${hint}</small>
+  const opts = [['0','Off'],['1','Light'],['2','Medium'],['3','Strong']];
+  return `<div class="exp-row">
+    <div class="exp-label"><label for="${id}">${label}</label></div>
+    <div class="exp-control">
+      <div class="exp-segs" role="group" aria-label="${name} ${label}" data-seg-group="${id}">
+        ${opts.map(([v,t]) => `<button type="button" data-seg-for="${id}" data-seg-val="${v}" aria-pressed="false">${t}</button>`).join('')}
+      </div>
+      <select id="${id}" class="exp-native" aria-label="${name} ${label}" aria-describedby="${id}Hint">
+        ${opts.map(([v,t]) => `<option value="${v}">${t}</option>`).join('')}
+      </select>
+    </div>
+    <small id="${id}Hint" class="exp-sr">${hint}</small>
   </div>`;
 }
 
@@ -214,14 +228,18 @@ export function expertControls(side, name, {sampleAlgorithm = false} = {}) {
       <span class="fine-icon" aria-hidden="true"></span>Expert Mode
       <span class="fine-warning" title="Flick Bypass Threshold must be 0 or an integer from 4 to 1024" aria-hidden="true">!</span>
     </summary>
-    <div class="tune-row grade-title"><strong>ADC Hysteresis Grade</strong><span id="${side}Actual"></span></div>
-    <div class="tune-choices" role="group" aria-label="${name} ADC Hysteresis Grade" aria-describedby="${side}GradeHint">
-      ${[...Object.keys(BANDS), ...extraGrades].map(grade =>
-        `<button data-u2side="${side}" data-grade="${grade}" aria-pressed="false"${extraGrades.includes(grade) ? ' hidden' : ''}>${grade}</button>`
-      ).join('')}
+    <div class="exp-row exp-grade-row">
+      <div class="exp-label tune-row grade-title"><strong>Base Grade</strong><span id="${side}Actual"></span></div>
+      <div class="exp-control">
+        <div class="tune-choices exp-grades" role="group" aria-label="${name} ADC Hysteresis Grade" aria-describedby="${side}GradeHint">
+          ${[...Object.keys(BANDS), ...extraGrades].map(grade =>
+            `<button data-u2side="${side}" data-grade="${grade}" aria-pressed="false"${extraGrades.includes(grade) ? ' hidden' : ''}>${grade}</button>`
+          ).join('')}
+        </div>
+        <div class="tune-scale" id="${side}GradeHint"><span>A Firmest</span><span>F Off (0)</span></div>
+      </div>
     </div>
-    <div class="tune-scale" id="${side}GradeHint"><span>A Firmest</span><span>F Off (0)</span></div>
-    ${side === 'right' || sampleAlgorithm ? `<div class="sample-algorithm" id="${sampleId}SampleControls" hidden>
+    ${sampleAlgorithm ? `<div class="sample-algorithm" id="${sampleId}SampleControls" hidden>
       <div class="tune-row"><strong>Sampling Algorithm</strong><span id="${sampleId}SampleActual"></span></div>
       <div class="tune-choices" role="group" aria-label="${name} Sampling Algorithm">
         <button type="button" data-sample-side="${sampleId}" data-sample-algorithm="0" aria-pressed="false" disabled>Standard</button>
@@ -229,22 +247,29 @@ export function expertControls(side, name, {sampleAlgorithm = false} = {}) {
       </div>
     </div>` : ''}
     <div class="fine-sliders">
-      <div class="fine-control">
-        <label for="${side}WindowRange">Smoothing Window</label>
-        <select id="${side}Window" aria-label="${name} Smoothing Window Value" aria-describedby="${side}WindowHint">
-          ${RATES.map(n => `<option>${n}</option>`).join('')}
-        </select>
-        <input id="${side}WindowRange" type="range" aria-label="${name} Smoothing Window"
-          min="0" max="${RATES.length - 1}" step="1" aria-describedby="${side}WindowHint">
-        <small id="${side}WindowHint">Lower is faster; higher is steadier.</small>
+      <div class="fine-control exp-row">
+        <div class="exp-label"><label for="${side}WindowRange">Smoothing</label></div>
+        <div class="exp-control">
+          <div class="exp-segs exp-segs-6" role="group" aria-label="${name} Smoothing Window" data-seg-group="${side}Window">
+            ${RATES.map(n => `<button type="button" data-seg-for="${side}Window" data-seg-val="${n}" aria-pressed="false">${n}</button>`).join('')}
+          </div>
+          <select id="${side}Window" class="exp-native" aria-label="${name} Smoothing Window Value" aria-describedby="${side}WindowHint">
+            ${RATES.map(n => `<option>${n}</option>`).join('')}
+          </select>
+          <input id="${side}WindowRange" class="exp-native" type="range" aria-label="${name} Smoothing Window"
+            min="0" max="${RATES.length - 1}" step="1" aria-describedby="${side}WindowHint">
+        </div>
+        <small id="${side}WindowHint" class="exp-sr">Lower is faster; higher is steadier.</small>
       </div>
-      <div class="fine-control">
-        <label for="${side}ThresholdRange">Flick Bypass Threshold</label>
-        <input id="${side}Threshold" aria-label="${name} Flick Bypass Threshold Value" aria-describedby="${side}ThresholdHint"
-          type="number" min="0" max="1024" step="1" inputmode="numeric">
-        <input id="${side}ThresholdRange" type="range" aria-label="${name} Flick Bypass Threshold"
-          min="0" max="${thresholdPosition(1024)}" step="any" aria-describedby="${side}ThresholdHint">
-        <small id="${side}ThresholdHint">Lower triggers raw output sooner on fast flicks. 0 = off.</small>
+      <div class="fine-control exp-row exp-slider-row">
+        <div class="exp-label"><label for="${side}ThresholdRange">Flick Bypass</label></div>
+        <div class="exp-control exp-slider-inline">
+          <input id="${side}ThresholdRange" type="range" aria-label="${name} Flick Bypass Threshold"
+            min="0" max="${thresholdPosition(1024)}" step="any" aria-describedby="${side}ThresholdHint">
+          <input id="${side}Threshold" aria-label="${name} Flick Bypass Threshold Value" aria-describedby="${side}ThresholdHint"
+            type="number" min="0" max="1024" step="1" inputmode="numeric">
+        </div>
+        <small id="${side}ThresholdHint" class="exp-sr">Lower triggers raw output sooner on fast flicks. 0 = off.</small>
       </div>
     </div>
     <div class="tune-inputs polar18" hidden>
@@ -260,6 +285,8 @@ function showPosition(range, position, text) {
   range.style.setProperty('--progress', (100 * position / range.max) + '%');
 }
 
+const STEP_PRESETS = [1, 2, 4, 8, 16, 32, 64];
+
 export function bindStickSliders(el, side) {
   const smoothing = el(side + 'Window');
   const threshold = el(side + 'Threshold');
@@ -267,6 +294,9 @@ export function bindStickSliders(el, side) {
   const fastRange = el(side + 'ThresholdRange');
   const hint = el(side + 'ThresholdHint');
   const description = hint.textContent;
+  const fineBox = el(side + 'Fine');
+  const sideCard = fineBox?.closest('.tune-side');
+
   smoothRange.oninput = () => {
     smoothing.value = RATES[smoothRange.valueAsNumber];
     smoothing.dispatchEvent(new Event('change', {bubbles: true}));
@@ -288,12 +318,53 @@ export function bindStickSliders(el, side) {
     if (delta > 0) setThreshold(Math.min(1024, Math.max(4, value + 1)));
     else setThreshold(value <= 4 ? 0 : Math.min(1024, value - 1));
   };
+
+  // Wire CN-style segmented button groups (Smoothing, Radial, Angular, Anti-Snapback)
+  const segButtons = sideCard ? [...sideCard.querySelectorAll('[data-seg-for]')] : [];
+  for (const btn of segButtons) {
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      const target = el(btn.dataset.segFor);
+      if (!target || target.disabled) return;
+      if (target.value === btn.dataset.segVal) return;
+      target.value = btn.dataset.segVal;
+      target.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+  }
+
+  // Wire CN-style direct Step slider (1–255) synced to StepChoice + Step number input
+  const stepRange = el(side + 'StepRange');
+  const stepInput = el(side + 'Step');
+  const stepChoice = el(side + 'StepChoice');
+  if (stepRange && stepInput && stepChoice) {
+    stepRange.oninput = () => {
+      if (stepRange.disabled) return;
+      const v = Math.max(1, Math.min(255, Math.round(stepRange.valueAsNumber || 1)));
+      stepInput.value = String(v);
+      stepChoice.value = STEP_PRESETS.includes(v) ? String(v) : 'custom';
+      stepInput.dispatchEvent(new Event('input', {bubbles: true}));
+    };
+  }
+
   return () => {
     showPosition(smoothRange, smoothing.selectedIndex, smoothing.value);
     const invalid = threshold.getAttribute('aria-invalid') === 'true';
     hint.textContent = invalid ? 'Enter 0 or an integer between 4 and 1024.' : description;
-    if (invalid) return;
-    const value = threshold.valueAsNumber;
-    showPosition(fastRange, thresholdPosition(value), value === 0 ? 'Off' : threshold.value);
+    if (!invalid) {
+      const value = threshold.valueAsNumber;
+      showPosition(fastRange, thresholdPosition(value), value === 0 ? 'Off' : threshold.value);
+    }
+    for (const btn of segButtons) {
+      const target = el(btn.dataset.segFor);
+      if (!target) continue;
+      btn.disabled = target.disabled;
+      btn.setAttribute('aria-pressed', String(target.value === btn.dataset.segVal));
+    }
+    if (stepRange && stepInput) {
+      stepRange.disabled = stepInput.disabled;
+      const val = Number.isFinite(stepInput.valueAsNumber) ? Math.max(1, Math.min(255, stepInput.valueAsNumber)) : 1;
+      stepRange.valueAsNumber = val;
+      stepRange.style.setProperty('--progress', (100 * (val - 1) / 254) + '%');
+    }
   };
 }

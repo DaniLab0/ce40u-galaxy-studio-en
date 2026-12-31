@@ -503,22 +503,6 @@ const SECTION_TIPS = [
     }
   },
   {
-    selector: '#leftWindowRange, #rightWindowRange, #shiftRightWindowRange',
-    tip: {
-      title: 'Smoothing Window Slider',
-      body: 'Sets how many stick reads in a row get averaged (1 = off / rawest, 32 = smoothest). Higher sampling rates shrink the millisecond delay.',
-      tip: '16 samples = 2.0 ms @ 8 kHz, 0.25 ms @ 64 kHz, 0.125 ms @ 128 kHz.'
-    }
-  },
-  {
-    selector: '#leftThresholdRange, #rightThresholdRange, #shiftRightThresholdRange',
-    tip: {
-      title: 'Flick Bypass Threshold Slider',
-      body: 'The left half zooms in on 0–64 so common values are easier to pick; the right half covers 64–1024. Lower = resets smoothing sooner on fast flicks. Slide all the way left (0) to disable bypass.',
-      tip: 'Needs 2 consecutive fast jumps (delta per scan) in the same direction so stray noise won’t trip it.'
-    }
-  },
-  {
     selector: '.axis-flips',
     tip: {
       title: 'Axis Flip',
@@ -832,6 +816,11 @@ function attachToHost(host, tip, targetSelect, key) {
 
 function hostForControl(el) {
   if (!el) return null;
+  const expRow = el.closest('.exp-row');
+  if (expRow) {
+    const lbl = expRow.querySelector('.exp-label > label, .exp-label > strong');
+    if (lbl) return lbl;
+  }
   if (el.id) {
     const explicit = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
     if (explicit) return explicit;
@@ -858,7 +847,8 @@ function decorate() {
 
   for (const sel of document.querySelectorAll('select[data-bound]')) {
     applyOptionTitles(sel, BOUND_TIP.options);
-    const host = sel.closest('label') || sel.parentElement;
+    const block = sel.closest('.response-bound-block');
+    const host = block ? block.querySelector('.response-bound-head > h3') : (sel.closest('label') || sel.parentElement);
     if (host) attachToHost(host, BOUND_TIP, sel, 'bound');
   }
 
