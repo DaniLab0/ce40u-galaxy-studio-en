@@ -52,7 +52,7 @@ const DRAWER_HTML = `
             </div>
             <div class="tg-diff-row tg-diff-new">
               <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
-              <span>Expanded to <strong>&plusmn;15% per axis</strong> with independent sampling</span>
+              <span>Supports up to <strong>&plusmn;15% per-axis</strong> range with independent axis sampling</span>
             </div>
           </div>
           <div class="tg-diff-card">
@@ -63,7 +63,7 @@ const DRAWER_HTML = `
             </div>
             <div class="tg-diff-row tg-diff-new">
               <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
-              <span><strong>Two layers</strong> per profile: Custom Center takes priority; clearing restores Advanced Center</span>
+              <span><strong>Two layers</strong> per profile: Custom Center takes priority when set; clearing it restores the saved Advanced Calibration center</span>
             </div>
           </div>
           <div class="tg-diff-card">
@@ -85,7 +85,7 @@ const DRAWER_HTML = `
             </div>
             <div class="tg-diff-row tg-diff-new">
               <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
-              <span><strong>Legend:</strong> linked onboard slots (on supported 0.41 builds) + rename/delete saved profiles<br><strong>CE40U:</strong> button/paddle slot sync</span>
+              <span><strong>Legend:</strong> linked onboard slots (on supported 0.41 builds) + rename/delete saved profiles<br><strong>0.41 Linked Edition:</strong> switching onboard profiles (1 to 4) or power-cycling keeps button &amp; back-paddle slots synced to the same slot number</span>
             </div>
           </div>
           <div class="tg-diff-card">
@@ -96,7 +96,18 @@ const DRAWER_HTML = `
             </div>
             <div class="tg-diff-row tg-diff-new">
               <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
-              <span><strong>CE40U 0.41:</strong> up to 20-step macros on back paddles &amp; extra shoulder buttons</span>
+              <span><strong>Classic 0.41:</strong> up to 20-step macros on supported back &amp; extra buttons (even press <code>2&ndash;30,000 ms</code>, delay <code>0&ndash;60,000 ms</code>; requires a compatible button-module version)</span>
+            </div>
+          </div>
+          <div class="tg-diff-card">
+            <div class="tg-diff-title">Stick Feel Filtering</div>
+            <div class="tg-diff-row tg-diff-old">
+              <span class="tg-ver-tag">0.4</span>
+              <span>G/H Precision, Anti-Snapback &amp; Low-Latency Mode 2.0</span>
+            </div>
+            <div class="tg-diff-row tg-diff-new">
+              <span class="tg-ver-tag tg-ver-tag-new">0.41</span>
+              <span><strong>Classic CE40U 0.41:</strong> behaves the same as <code>0.4</code> &mdash; existing 0.4 presets carry over without retuning</span>
             </div>
           </div>
           <div class="tg-diff-card">
@@ -116,15 +127,16 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>What Changed in 0.41</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>Expanded Advanced Calibration (&plusmn;15% per Axis):</b> Both Classic CE40U and Ultimate Legend <code>0.41</code> expand Advanced Calibration center range to <strong>&plusmn;15% per axis</strong> and sample independently of any active Custom Center offset.</li>
-          <li><b>Two-Layer Center Calibration (Custom + Advanced):</b> Custom Center always takes priority when active. Clearing Custom Center restores that stick&rsquo;s saved Advanced Calibration center instead of dropping straight to zero. Both layers save per profile across power cycles and stay compatible with older saved profiles.</li>
+          <li><b>Expanded Advanced Calibration (&plusmn;15% per Axis):</b> Both Classic CE40U and Ultimate Legend <code>0.41</code> support up to <strong>&plusmn;15% per-axis range</strong> with independent axis sampling.</li>
+          <li><b>Two-Layer Center Calibration (Custom + Advanced):</b> Custom Center takes priority when set. Clearing Custom Center restores the saved Advanced Calibration center instead of dropping straight to zero. Both layers persist across power cycles with each onboard profile, while staying compatible with older <code>0.4</code> saved configs.</li>
           <li><b>Factory Calibration Reset Note:</b> Running a full <strong>Factory Calibration</strong> resets Custom Center, Advanced Center, and measured outer rim values across all four onboard profiles once it succeeds.</li>
           <li><b>Legend Onboard Slot Linking &amp; Save Diagnostics:</b> Supported Ultimate Legend <code>0.41</code> builds keep Galaxy profiles aligned with matching onboard slots (lighting, mappings, macros, and turbo), and all <code>0.27+</code> profiles support renaming or deleting the selected saved slot. When unlocked, edits apply live and auto-save with a status banner (<code>pending</code> / <code>saved</code> at bottom-right; warnings/errors inline below the top bar) plus <strong>Copy Error Details</strong> on diagnostic failures. Note: while <strong>Read-Only Lock</strong> is ON, all writes and auto-saves stay blocked.</li>
           <li><b>Legend Lighting Polish:</b> Setting brightness to <code>0%</code> turns the zone off and stays at <code>0%</code> until a later edit (power, effect, or color) restores <code>85%</code> brightness. Pure black emits no light on Solid/Breathing (re-enabling without picking a color resets black to white). Sliders apply live after a short <code>~130 ms</code> pause instead of waiting for release.</li>
-          <li><b>Classic CE40U Macros &amp; Slot Sync:</b> Upstream <code>0.41</code> adds up to 20-step macro recording/editing on back paddles and extra shoulder buttons, and keeps standard buttons and back paddles aligned with the matching onboard profile slot after switching profiles or power cycling.</li>
-          <li><b>0.41 / 0.41 Revision / 0.41 Linked &amp; Share Codes:</b> Classic CE40U <code>0.41</code>, <code>0.41 Revision</code>, and <code>0.41 Linked</code> (plus Legend linked and non-linked <code>0.41</code> variants) are all released, non-beta builds. Share Codes treat all of them as <code>0.41</code>, and existing <code>GS1-</code> codes stay compatible.</li>
+          <li><b>Classic 0.41 Macros &amp; Linked Profiles:</b> Classic <code>0.41</code> supports up to 20 steps per macro on supported back and extra buttons. Press duration accepts even values from <code>2 ms</code> to <code>30,000 ms</code>; delay accepts even values from <code>0 ms</code> to <code>60,000 ms</code>. Availability also requires a compatible button-module version alongside <code>0.41</code> firmware. On <code>0.41 Linked Edition</code>, switching onboard profiles (<code>1</code> to <code>4</code>) or power-cycling automatically keeps button and back-paddle slots synced to the same slot number.</li>
+          <li><b>Stick Feel Filtering Unchanged (Classic CE40U 0.41):</b> On Classic CE40U <code>0.41</code>, Stick Feel filtering (including <strong>G/H Precision</strong>, <strong>Anti-Snapback</strong>, and <strong>Low-Latency Mode 2.0</strong>) behaves the same as <code>0.4</code>, so existing <code>0.4</code> presets carry over without retuning.</li>
+          <li><b>0.41 / 0.41 Revision / 0.41 Linked Edition &amp; Share Codes:</b> Classic CE40U <code>0.41</code>, <code>0.41 Revision</code>, and <code>0.41 Linked Edition</code> (plus Legend linked and non-linked <code>0.41</code> variants) are all released, non-beta builds. Share Codes treat all of them as <code>0.41</code>, and existing <code>GS1-</code> codes stay compatible.</li>
           <li><b>Redesigned Workbench Shell &amp; Light / Dark Mode:</b> Synced with the new Galaxy Studio layout — collapsible left sidebar, sticky header with model &amp; profile slot controls, Sun/Moon Light &amp; Dark theme toggle, orbital CE40U/ZDU01 cards, and Quick-Tune shortcuts — while keeping Read-Only Lock, What&apos;s New / All Settings / Tuning Guide drawers, Official Updater, and offline ZIP download.</li>
-          <li><b>Share Codes + JSON Config Backup:</b> Added the full <code>.json</code> config backup/import card directly beneath <code>GS1-</code> Share Codes (plus a shortcut to <strong>My Presets</strong>), and fixed both Ultimate Legend <code>0.41</code> onboard slot-linking detection and Classic CE40U <code>0.41 Linked</code> calibration recognition on connect.</li>
+          <li><b>Share Codes + JSON Config Backup:</b> Added the full <code>.json</code> config backup/import card directly beneath <code>GS1-</code> Share Codes (plus a shortcut to <strong>My Presets</strong>), and fixed both Ultimate Legend <code>0.41</code> onboard slot-linking detection and Classic CE40U <code>0.41 Linked Edition</code> calibration recognition on connect.</li>
         </ul>
       </div>
 
@@ -167,8 +179,8 @@ const DRAWER_HTML = `
       <div class="tg-card">
         <h3>Official Firmware Release Notes</h3>
         <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
-          <li><b>CE40U <code>0.41</code>:</b> Expands Advanced Calibration to <strong>&plusmn;15% per axis</strong> with independent sampling; Custom Center takes priority over Advanced Center (clearing Custom restores Advanced Center), saved per profile across power cycles and compatible with older profile leftovers. Adds up to 20-step macro recording/editing on back paddles and extra shoulder buttons, and aligns standard buttons and back paddles with the matching onboard profile slot across switches and power cycles.</li>
-          <li><b>Ultimate Legend <code>0.41</code>:</b> Same <strong>&plusmn;15% Advanced Calibration</strong> and two-layer Custom Center / Advanced Center behavior saved per profile across power cycles, plus onboard profile rename/delete support.</li>
+          <li><b>CE40U <code>0.41</code>:</b> Supports up to <strong>&plusmn;15% per-axis</strong> Advanced Calibration with independent axis sampling; Custom Center takes priority when set, clearing Custom Center restores the saved Advanced Calibration center, and both layers persist across power cycles with each onboard profile while staying compatible with older <code>0.4</code> saved configs. Adds up to 20-step macros on supported back and extra buttons (even press duration <code>2&ndash;30,000 ms</code>, even delay <code>0&ndash;60,000 ms</code>; requires a compatible button-module version alongside <code>0.41</code> firmware). On <code>0.41 Linked Edition</code>, switching onboard profiles (<code>1</code> to <code>4</code>) or power-cycling automatically keeps button and back-paddle slots synced to the same slot number.</li>
+          <li><b>Ultimate Legend <code>0.41</code>:</b> Same <strong>&plusmn;15% per-axis Advanced Calibration</strong> and two-layer Custom Center / Advanced Calibration center behavior persisting across power cycles with each onboard profile (compatible with older <code>0.4</code> saved configs), plus onboard profile rename/delete support.</li>
           <li><b>CE40U <code>0.4</code>:</b> Adds independent Left/Right Stick X and Y axis flip (saved with the active profile), updates Classic USB device name to <code>经典方程 Galaxy</code>, and includes Custom Center and onboard 10-point response curves.</li>
           <li><b>Ultimate Legend <code>0.4</code>:</b> Adds Custom Center, onboard 10-point response curves, Rumble <code>R2</code>, Trigger <code>T1</code>, and interrupted profile-switch overwrite protection.</li>
           <li><b>CE40U <code>0.3</code>:</b> Fixes an issue where some sticks could not reach the full outer rim after calibration. After updating, open <strong>Factory Calibration</strong>, release both sticks, start, spin 3 full circles along the rim, release, and finish.</li>
@@ -368,7 +380,7 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Grades G / H, Sampling Algorithm &amp; Low-Latency Mode 2.0<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Beta</span></div>
-          <p><strong>Low-Latency Mode 2.0</strong> is an efficiency optimization introduced in <code>0.4</code> that trims internal stick-processing overhead at high sampling rates while keeping the same response feel. Works at any USB polling rate, including <code>128 kHz / 2000 Hz</code>. Low-Latency Mode 1.0 was retired in <code>0.4</code>.</p>
+          <p><strong>Low-Latency Mode 2.0</strong> is an efficiency optimization introduced in <code>0.4</code> that trims internal stick-processing overhead at high sampling rates while keeping the same response feel. Works at any USB polling rate, including <code>128 kHz / 2000 Hz</code>. Low-Latency Mode 1.0 was retired in <code>0.4</code>. (Same on Classic CE40U <code>0.41</code>.)</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Rumble R2<span class="tg-new-tag">0.4</span></strong><span class="tg-pill">Legend</span></div>
@@ -444,11 +456,11 @@ const DRAWER_HTML = `
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Advanced Calibration (4-Step)<span class="tg-new-tag">0.41</span></strong><span class="tg-pill">CE40U / UL L30</span></div>
-          <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3 / 0.4 / 0.41</code>. Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle active calibration switches, inspect raw values, and verify the saved shape on readback. On <code>0.41</code>, center range expands to <strong>&plusmn;15% per axis</strong> and samples independently of any active Custom Center offset. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Clearing Advanced Center keeps Custom Center intact; toggling <strong>Advanced Center Offset</strong> resets outer rim defaults.</p>
+          <p>Available on Classic CE40U and rebuilt Ultimate Legend <code>0.3 / 0.4 / 0.41</code>. Lets you calibrate Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, toggle active calibration switches, inspect raw values, and verify the saved shape on readback. On <code>0.41</code>, supports up to <strong>&plusmn;15% per-axis range</strong> with independent axis sampling. Custom Center takes priority when set; clearing Custom Center restores the saved Advanced Calibration center, and both layers persist across power cycles with each onboard profile while staying compatible with older <code>0.4</code> saved configs. Passing the first two steps (<strong>Resting Center</strong> + <strong>4-Way Recenter</strong>) is enough to apply — Endpoint and Rim are optional if your sticks don't pass them. Clearing Advanced Center keeps Custom Center intact; toggling <strong>Advanced Center Offset</strong> resets outer rim defaults.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Custom Center<span class="tg-new-tag">0.41</span></strong><span class="tg-pill">T2 &plusmn;50%</span></div>
-          <p>Interactive resting-center editor (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2 / <code>0.41</code></strong>) with 512-frame Auto-Zero, zoomed plot, integrated 32-direction Outer-Ring Test, and a read-only <code>AC04</code> file viewer. Leaves factory calibration untouched. On <code>0.41</code>, Custom Center takes priority over Advanced Center; clearing it restores the saved Advanced Center backup instead of dropping to zero. Editing Custom Center resets that stick&rsquo;s custom outer rim to default. Both layers save per profile across power cycles; clear and save both layers on each slot before rolling back firmware.</p>
+          <p>Interactive resting-center editor (<code>&plusmn;5%</code> Classic / <code>&plusmn;10%</code> Legend, up to <strong><code>&plusmn;50%</code> on Center T2 / <code>0.41</code></strong>) with 512-frame Auto-Zero, zoomed plot, integrated 32-direction Outer-Ring Test, and a read-only <code>AC04</code> file viewer. Leaves factory calibration untouched. On <code>0.41</code>, Custom Center takes priority when set; clearing Custom Center restores the saved Advanced Calibration center instead of dropping to zero. Editing Custom Center resets that stick&rsquo;s custom outer rim to default. Both layers persist across power cycles with each onboard profile while staying compatible with older <code>0.4</code> saved configs; clear and save both layers on each slot before rolling back firmware.</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Outer Rim Test<span class="tg-new-tag">0.3 New</span></strong><span class="tg-pill">32 Directions</span></div>
@@ -525,8 +537,8 @@ const DRAWER_HTML = `
           <p>Adds a <strong>Diagram / List</strong> toggle, inline SVG icons, live readout bar (Controller Output + browser-detected keyboard keys), connector lines, and grouped mobile QWERTY rows for the 16 standard buttons. Supports gamepad remaps, dual-key combos, keyboard keys (incl. Scroll Lock, Num Lock, Menu), and on stock ZDU01 also <b>Toggle Lights</b> / <b>Screenshot</b>. Profile switching needs stock ZDU01, <code>LC6</code>, <code>LC7</code>, <code>L94</code>, <code>L9M</code>, <code>L9R</code>, <code>L95</code>, or <code>L30</code> (<code>0.3</code>).</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>Extra Buttons &amp; 20-Step Macros<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">8 Slots (M1&ndash;M4)</span></div>
-          <p>Now maps <strong>8 extra buttons</strong> (defaults: M1/M2 = LT/RT, <strong>M3 Left Triangle = Toggle Lights</strong>, <strong>M4 Right Triangle = NS Screenshot</strong>, LM/RM = LS/RS, LK/RK = LB/RB) to a single key or a macro up to <strong>20 steps</strong>. Hold time is <code>2&ndash;30,000 ms</code>, gap is <code>0&ndash;60,000 ms</code> (multiples of 2 ms), with <b>Hold</b> or <b>Tap / Toggle</b>, optional <b>Loop</b>, and live recording. Restoring M4 NS Screenshot alone requires <code>L9M</code>, <code>L9R</code>, <code>L95</code>, or <code>L30</code> (<code>0.3</code>).</p>
+          <div class="tg-item-top"><strong>Extra Buttons &amp; 20-Step Macros<span class="tg-new-tag">0.3 / 0.41</span></strong><span class="tg-pill">8 Slots (M1&ndash;M4)</span></div>
+          <p>Now maps <strong>8 extra buttons</strong> (defaults: M1/M2 = LT/RT, <strong>M3 Left Triangle = Toggle Lights</strong>, <strong>M4 Right Triangle = NS Screenshot</strong>, LM/RM = LS/RS, LK/RK = LB/RB) to a single key or a macro up to <strong>20 steps</strong>. Press duration accepts even values from <code>2 ms</code> to <code>30,000 ms</code>; delay accepts even values from <code>0 ms</code> to <code>60,000 ms</code>, with <b>Hold</b> or <b>Tap / Toggle</b>, optional <b>Loop</b>, and live recording. On Classic <code>0.41</code>, 20-step macros on supported back and extra buttons also require a compatible button-module version alongside <code>0.41</code> firmware. Restoring M4 NS Screenshot alone requires <code>L9M</code>, <code>L9R</code>, <code>L95</code>, or <code>L30</code> (<code>0.3</code>).</p>
         </div>
         <div class="tg-item tg-item-row-new">
           <div class="tg-item-top"><strong>Legend Native &amp; Legacy Turbo<span class="tg-new-tag">0.3</span></strong><span class="tg-pill">1&ndash;30 /sec</span></div>

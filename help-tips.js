@@ -366,8 +366,8 @@ const SECTION_TIPS = [
     tip: {
       title: 'Advanced Calibration (4-Step)',
       body: 'Calibrates Resting Center, 4-Way Recenter, 4-Way Endpoint, and 8-Way Rim one step at a time, with toggles for active calibration switches. Passing the first two steps is enough to apply — Endpoint and Rim are optional if they keep failing.',
-      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 / 0.41. On 0.41, center range expands to ±15% per axis and samples independently of Custom Center.',
-      tech: 'Clearing Advanced Center keeps Custom Center intact; toggling Advanced Center Offset resets outer rim defaults. Legacy return damping clears cleanly on save.'
+      tip: 'Works on Classic CE40U and rebuilt Ultimate Legend 0.3 / 0.4 / 0.41. On 0.41, supports up to ±15% per-axis range with independent axis sampling.',
+      tech: 'Custom Center takes priority when set; clearing Custom Center restores the saved Advanced Calibration center. Both layers persist across power cycles with each onboard profile while staying compatible with older 0.4 saved configs. Clearing Advanced Center keeps Custom Center intact; toggling Advanced Center Offset resets outer rim defaults. Legacy return damping clears cleanly on save.'
     }
   },
   {
@@ -375,8 +375,8 @@ const SECTION_TIPS = [
     tip: {
       title: 'Custom Center (T2 / 0.41)',
       body: 'Shifts each stick’s resting center without modifying factory calibration, with 512-frame Auto-Zero, live zoomed plot, and an embedded 32-direction Outer-Ring Test.',
-      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 / 0.41 firmware. On 0.41, Custom Center takes priority over Advanced Center; clearing it restores the Advanced Center backup.',
-      tech: 'Editing Custom Center resets that stick’s custom outer rim to default. Clear and save both center layers on each slot before rolling back firmware. Local AC04 loader views saved 29-byte factory calibration readback files (low, factory center, and high counts).'
+      tip: 'Allows ±5% on Classic, ±10% on Legend, and up to ±50% on Center T2 / 0.41 firmware. On 0.41, Custom Center takes priority when set; clearing Custom Center restores the saved Advanced Calibration center.',
+      tech: 'Both center layers persist across power cycles with each onboard profile while staying compatible with older 0.4 saved configs. Editing Custom Center resets that stick’s custom outer rim to default. Clear and save both center layers on each slot before rolling back firmware. Local AC04 loader views saved 29-byte factory calibration readback files (low, factory center, and high counts).'
     }
   },
   {
@@ -465,7 +465,7 @@ const SECTION_TIPS = [
         'H (Calm · Beta)': 'With Precision sampling ON (Right / Shift only), feels slightly steadier and calmer than G.'
       },
       tip: 'Start on E or F for fine aiming. On Left Stick, G and H behave the same as F (only the preset’s Window/Bypass/Polar values apply).',
-      tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+). With Precision sampling ON, G feels slightly lighter and faster than H; older 0.3 builds load saved G/H profiles as F.'
+      tech: 'A–F = {4, 3, 2, 0.5, 0.25, 0} counts (0.11+). With Precision sampling ON, G feels slightly lighter and faster than H; older 0.3 builds load saved G/H profiles as F. Same on Classic CE40U 0.41.'
     }
   },
   {
@@ -491,7 +491,7 @@ const SECTION_TIPS = [
         'Low-Latency': 'Lower-overhead 0.4 processing mode.'
       },
       tip: 'Works at any USB polling rate, including 128 kHz / 2000 Hz. Safe to leave ON.',
-      tech: 'Replaces Low-Latency Mode 1.0, which was retired in 0.4.'
+      tech: 'Replaces Low-Latency Mode 1.0, retired in 0.4. Same on Classic CE40U 0.41.'
     }
   },
   {
