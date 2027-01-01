@@ -1,17 +1,17 @@
 // Side drawer hosting three standalone read-only views:
-// What's New (0.41 vs 0.4), All Settings (reference wall), and Tuning Guide.
+// What's New (0.42 vs 0.41), All Settings (reference wall), and Tuning Guide.
 
 const VIEW_META = {
   'whats-new': {
     title: "What's New",
-    badge: '0.41 vs 0.4',
+    badge: '0.42 vs 0.41',
     badgeClass: 'tg-badge tg-badge-new',
     wide: false,
     toggleId: 'whatsNewToggle'
   },
   'all-settings': {
     title: 'All Settings',
-    badge: 'Reference · 0.41',
+    badge: 'Reference · 0.42',
     badgeClass: 'tg-badge tg-badge-ref',
     wide: true,
     toggleId: 'allSettingsToggle'
@@ -37,9 +37,20 @@ const DRAWER_HTML = `
 
     <section id="tgViewWhatsNew" class="tg-panel" aria-labelledby="tgDrawerTitle" hidden>
       <p class="tg-whatsnew-lead">
-        Compares this English mirror (synced with <strong>0.41</strong>) against <strong>0.4</strong> and <strong>0.3</strong>.
-        Both <strong>Classic CE40U</strong> and <strong>Ultimate Legend (ZDU01)</strong> move to <code>0.41</code> with two-layer center calibration, expanded Advanced Calibration range, and stronger profile/save safety.
+        Compares this English mirror (synced with <strong>0.42</strong>) against <strong>0.41</strong>, <strong>0.4</strong>, and <strong>0.3</strong>.
+        <strong>0.42</strong> adds a third controller card for <strong>ZDDS4</strong> (stock reader/editor, live input tester, and Galaxy <code>0.42 D4</code> support), while <strong>Classic CE40U</strong> and <strong>Ultimate Legend (ZDU01)</strong> stay on firmware <code>0.41</code>.
       </p>
+
+      <div class="tg-card">
+        <h3>What Changed in 0.42 (ZDDS4)</h3>
+        <ul class="tg-opts" style="border-top:0;padding-top:0;margin-top:0;gap:7px">
+          <li><b>New ZDDS4 Home Card &amp; 3-Controller Layout:</b> Adds <strong>ZDDS4</strong> alongside Classic CE40U and Ultimate Legend with a teal accent card (Dark &amp; Light themes) and a 3-device picker in the <strong>Connection Guide</strong>.</li>
+          <li><b>Stock ZDDS4 Viewer &amp; Editor:</b> Reads profiles <code>1&ndash;4</code>, button mappings, turbo, up to 20-step extra-button macros, stick deadzones, LT/RT Long/Short trigger travel, 3-zone lighting, and wired USB polling rate (<code>250&ndash;8000 Hz</code>). Writes are blocked by <strong>Read-Only Lock</strong> and limited to verified stock <code>v1.1.0</code> firmware on the active slot. Includes live Gamepad API input monitoring plus JSON &amp; CSV export.</li>
+          <li><b>Galaxy 0.41 D2&ndash;D4 &amp; 0.42 D4 Recognition:</b> Recognizes <code>D42&ndash;D45</code> firmware tags (<code>0.41 D2&ndash;D4</code> and <code>0.42 D4</code>) through the existing Legend/Galaxy tuning workspace, including Custom Center, triggers, lighting, and slot linking.</li>
+          <li><b>CE40U &amp; Ultimate Legend Unchanged:</b> No new CE40U or ZDU01 firmware releases were published with <code>0.42</code>; both remain at <code>0.41</code>.</li>
+          <li><b>Firmware Flashing Stays Disabled:</b> Use <strong>Official Updater &nearr;</strong> in the sidebar to install or recover ZDDS4 <code>0.42 D4</code>, CE40U, or Ultimate Legend firmware on the official CN site.</li>
+        </ul>
+      </div>
 
       <div class="tg-card">
         <h3>Quick Diff: 0.4 to 0.41</h3>
@@ -230,8 +241,8 @@ const DRAWER_HTML = `
           <p>Downloads this site as plain HTML, CSS, JS, images, and small local server scripts so you can run it without internet.</p>
         </div>
         <div class="tg-item tg-item-row-new">
-          <div class="tg-item-top"><strong>What&apos;s New / All Settings / Tuning Guide<span class="tg-new-tag">0.41</span></strong><span class="tg-pill">Read-Only</span></div>
-          <p>Three separate top-bar panels: changelog (<code>0.41 vs 0.4</code>), this full reference list, and game starting points.</p>
+          <div class="tg-item-top"><strong>What&apos;s New / All Settings / Tuning Guide<span class="tg-new-tag">0.42</span></strong><span class="tg-pill">Read-Only</span></div>
+          <p>Three separate top-bar panels: changelog (<code>0.42 vs 0.41</code>), this full reference list, and game starting points.</p>
         </div>
       </section>
 

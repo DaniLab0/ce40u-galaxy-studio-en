@@ -1,9 +1,9 @@
-import {unpack041} from './center041.js?v=47';
-import {crc16,numberedReport,legendBridgeFamily} from './u2-codec.js?v=47';
-import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=47';
+import {unpack041} from './center041.js?v=48';
+import {crc16,numberedReport,legendBridgeFamily,isZdds4Tag} from './u2-codec.js?v=48';
+import {nativeShape,readShape as readDefault,writeShape as writeDefault,sameShape as compare,transfer,validShape} from './u2-lab07.js?v=48';
 import {assertWritable} from './safety.js';
 
-export * from './u2-lab07.js?v=47';
+export * from './u2-lab07.js?v=48';
 
 // LC3 and later revisions keep the same calibration layout but can report a center up to
 // the released ten percent limit. Remember those readbacks so the following
@@ -39,12 +39,13 @@ export async function readShape(device,signal,compact=nativeShape(device),tag=de
   const labVersion=d.getUint16(60,true);
   const marker=d.getUint8(7);
   const moduleCalibration=tag==='L95' && marker===0xd1;
-  const build=tag==='L30' ? marker&0xf0 : 0;
+  const l30Like=tag==='L30' || isZdds4Tag(tag);
+  const build=l30Like ? marker&0xf0 : 0;
   const buildVersion=build===0x60 ? '0.41 Revision' : (build===0x70||build===0x80) ? '0.41' : build===0x90 ? '0.4' : build===0xa0 ? '0.37' : '';
   if(build===0xb0 || buildVersion)shape.center50=true;
   if(build===0x60||build===0x70||build===0x80)shape=unpack041(shape);
-  const dualCalibration=tag==='L30' && (marker>=0xf0 || !!shape.center50);
-  const factoryOnly=(tag==='L95' || tag==='L30') && marker>=0xe0 && marker<=0xef;
+  const dualCalibration=l30Like && (marker>=0xf0 || !!shape.center50);
+  const factoryOnly=(tag==='L95' || l30Like) && marker>=0xe0 && marker<=0xef;
   const factoryState=dualCalibration || factoryOnly ? marker&15 : undefined;
   if (labVersion!==16 || d.getUint8(5)>3 || (marker && !moduleCalibration && factoryState===undefined) || !validLc3Readback(shape))
     throw Error('Controller returned invalid calibration settings.');

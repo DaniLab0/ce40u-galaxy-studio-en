@@ -1,15 +1,15 @@
-import {batchesPerMs} from './legend-codec.js?v=47';
-import {LEGACY_HZ} from './legend-codec.js?v=47';
-import {captureRest,capturePresses} from './u2-triggers.js?v=47';
-import {changeProfile,readProfiles} from './legend-profiles.js?v=47';
+import {batchesPerMs} from './legend-codec.js?v=48';
+import {LEGACY_HZ} from './legend-codec.js?v=48';
+import {captureRest,capturePresses} from './u2-triggers.js?v=48';
+import {changeProfile,readProfiles} from './legend-profiles.js?v=48';
 import {captureCircles} from './legend-circle.js';
 import {captureFactory, cardinal, checkFactorySettings, covered, factoryShape, pendingTravel} from './legend-factory.js';
-import {calibrationReady} from './legend-extension.js?v=47';
+import {calibrationReady} from './legend-extension.js?v=48';
 import {mountLatency} from './u2-latency.js';
-import {mountAuto} from './u2-auto.js?v=47';
-import { wideCenter, nativeShape, defaultShape, sameShape, validShape, readShape, writeShape, capture07, captureTimeline, freshRate } from './legend-shape.js?v=47';
-import { analyzeCalibration, axisSteps } from './u2-analysis.js?v=47';
-import { analyzeCalibration08, calibrationProgress08 } from './u2-analysis08.js?v=47';
+import {mountAuto} from './u2-auto.js?v=48';
+import { wideCenter, nativeShape, defaultShape, sameShape, validShape, readShape, writeShape, capture07, captureTimeline, freshRate } from './legend-shape.js?v=48';
+import { analyzeCalibration, axisSteps } from './u2-analysis.js?v=48';
+import { analyzeCalibration08, calibrationProgress08 } from './u2-analysis08.js?v=48';
 import {guardWrite, confirmDestructive} from './safety.js';
 
 const steps07=[

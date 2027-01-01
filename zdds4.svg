@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 645" fill="none">
+<defs>
+<linearGradient id="shell" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#4d626f"/><stop offset=".49" stop-color="#263d4b"/><stop offset="1" stop-color="#152630"/></linearGradient>
+<radialGradient id="rubber"><stop stop-color="#233842"/><stop offset=".76" stop-color="#1a2e3a"/><stop offset=".84" stop-color="#445860"/><stop offset="1" stop-color="#0c181f"/></radialGradient>
+<pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#8da8b5" opacity=".39"/></pattern>
+<g id="stick"><circle r="81" fill="#102029" stroke="#59727d" stroke-width="4"/><circle r="61" fill="url(#rubber)" stroke="#0b1822" stroke-width="6"/><circle r="43" fill="url(#dots)"/></g>
+<g id="face"><circle r="30" fill="#13242d" stroke="#526e79" stroke-width="3"/></g>
+<g id="grip"><path d="M96 127Q115 31 166 37L230 51Q244 53 250 116" fill="#182b36" stroke="#6a8998" stroke-width="4"/><path d="M111 108Q159 84 220 98" stroke="#94aeb8" stroke-width="8" stroke-linecap="round"/></g>
+</defs>
+<use href="#grip"/><use href="#grip" transform="translate(932 0) scale(-1 1)"/>
+<path d="M283 100Q466 75 649 100Q802 48 862 213Q907 350 904 504Q895 614 799 576L675 445Q639 475 589 459L521 413H411L343 459Q293 475 257 445L133 576Q37 614 28 504Q25 350 70 213Q130 48 283 100Z" fill="url(#shell)" stroke="#6b8793" stroke-width="6"/>
+<path d="M330 116Q466 94 602 116L590 235Q466 251 342 235Z" fill="#0c1921" stroke="#63828c" stroke-width="4"/>
+<path d="M330 116Q466 94 602 116L590 235Q466 251 342 235Z" fill="url(#dots)"/>
+<path d="M378 114Q466 104 554 114" stroke="#83f3c5" stroke-linecap="round" stroke-width="6"/>
+<rect x="292" y="145" width="22" height="44" rx="11" fill="#12242c"/><rect x="618" y="145" width="22" height="44" rx="11" fill="#12242c"/>
+<circle cx="466" cy="305" r="29" fill="#142530" stroke="#56717d" stroke-width="4"/><circle cx="466" cy="305" r="9" stroke="#82e6b7" stroke-width="4"/>
+<circle cx="194" cy="226" r="101" fill="#192e3a"/><path d="M167 146H221V199H274V253H221V306H167V253H114V199H167Z" stroke="#57717b" stroke-width="3" fill="#0a1b23"/>
+<g fill="#92aab2"><path d="M184 175l10-12 10 12zm0 102 10 12 10-12zM143 216l-12 10 12 10zm102 0 12 10-12 10z"/></g>
+<use href="#stick" x="333" y="367"/><use href="#stick" x="599" y="367"/>
+<use href="#face" x="673" y="226"/><use href="#face" x="738" y="291"/><use href="#face" x="803" y="226"/><use href="#face" x="738" y="161"/>
+<g stroke-width="5" stroke-linejoin="round"><rect x="661" y="214" width="24" height="24" stroke="#f1a1cc"/><path d="M726 279l24 24m0-24-24 24" stroke="#8dbeff"/><circle cx="803" cy="226" r="14" stroke="#ffa295"/><path d="M738 146l15 26h-30z" stroke="#89e3c8"/></g>
+<g font-family="system-ui,sans-serif" font-size="19" font-weight="600" letter-spacing="2" text-anchor="middle" fill="#b8ccd3"><text x="466" y="502">ZDDS4</text><g fill="#293e49" stroke="#74949e" stroke-width="3"><rect x="246" y="566" width="102" height="48" rx="18"/><rect x="584" y="566" width="102" height="48" rx="18"/><rect x="354" y="525" width="88" height="48" rx="18"/><rect x="494" y="525" width="88" height="48" rx="18"/></g>
+<text x="297" y="597">M1</text><text x="639" y="597">M2</text><text x="398" y="556">LM</text><text x="538" y="556">RM</text></g>
+</svg>

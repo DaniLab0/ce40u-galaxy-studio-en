@@ -1,10 +1,10 @@
-import {linkedProfiles,linkProfile} from './legend-light.js?v=47';
-import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=47';
+import {linkedProfiles,linkProfile} from './legend-light.js?v=48';
+import {pulsePacket, decodeSettings, sameSettings, crc16, RATES} from './legend-codec.js?v=48';
 import {decodeTrace06} from './lab-trace.js';
-import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=47';
-import {readProfiles} from './legend-profiles.js?v=47';
-import {readExtension, triggerRequest} from './legend-extension.js?v=47';
-import {validT1} from './legend-trigger-t1.js?v=47';
+import {validShapeReadback, validFactoryRequest, readShape, sameShape, supportsLatency, transfer} from './legend-shape.js?v=48';
+import {readProfiles} from './legend-profiles.js?v=48';
+import {readExtension, triggerRequest} from './legend-extension.js?v=48';
+import {validT1} from './legend-trigger-t1.js?v=48';
 import {assertWritable} from './safety.js';
 
 export async function checkedLink(raw) {
@@ -55,7 +55,7 @@ export async function checkedLink(raw) {
       throw Error('Tuning interface or button-mapping readback mismatch. Please reconnect the controller.');
     }
     if (b.settings.config.rate === 128 && !initial.arc128) throw Error('Stick Sampling Rate does not match firmware capabilities.');
-    if (b.settings.supportsLowLatency && (initial.tag !== 'L30' || !b.settings.persistentAxisFlip)) {
+    if (b.settings.supportsLowLatency && ((!initial.isZdds4 && initial.tag !== 'L30') || !b.settings.persistentAxisFlip)) {
       throw Error('Experimental options do not match firmware version.');
     }
     if ((initial.precision && b.settings.config.leftSample) || ((b.settings.config.leftSample || b.settings.config.rightSample) && !initial.sample033) ||
@@ -85,7 +85,9 @@ export async function checkedLink(raw) {
   let enabled = false, closed = false;
   const dev = {
     raw, snapshot: b, productName: raw.productName,
-    collections: raw.collections, legend: true, galaxy: true, galaxyVersion: initial.galaxyVersion,
+    collections: raw.collections, legend: true, galaxy: true, zdds4: !!initial.isZdds4,
+    model: initial.isZdds4 ? 'ZDDS4' : 'ZDU01',
+    galaxyVersion: initial.zdds4Version || initial.galaxyVersion,
     get opened() { return !closed && raw.opened; },
     get live() { return this.writable; },
     async open() { if (!this.opened) throw Error('Device disconnected.'); },

@@ -1,4 +1,5 @@
-import {transfer} from './u2-lab07.js?v=47';
+import {transfer} from './u2-lab07.js?v=48';
+import {isZdds4Tag} from './u2-codec.js?v=48';
 import {assertWritable, guardWrite, isReadOnlyLocked} from './safety.js';
 
 const zones=['HOME','Left','Right'];
@@ -50,14 +51,15 @@ export async function query(dev,sub,profile=0,zone=0,step=0){
 }
 
 export function linkedProfiles(dev){
+  const tag=dev?.snapshot?.extension?.tag;
   return !!(dev?.legend && dev.snapshot?.shape?.linkedProfiles &&
-    dev.snapshot.extension?.tag==='L30' && dev.snapshot.extension.fullBridge);
+    (tag==='L30' || isZdds4Tag(tag)) && dev.snapshot.extension.fullBridge);
 }
 
 async function readSlot(dev){
   const b=await query(dev,1);
-  if(String.fromCharCode(...b.slice(11,16))!=='ZDU01'||b[16]>1||b[5]>3)
-    throw Error('Could not identify the active Ultimate Legend profile. Please check the controller.');
+  if(!['ZDU01','ZDDS4'].includes(String.fromCharCode(...b.slice(11,16)))||b[16]>1||b[5]>3)
+    throw Error('Could not identify the active controller profile. Please check the controller.');
   return b[5];
 }
 

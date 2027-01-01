@@ -549,6 +549,7 @@ body[data-ui="light"] #readOnlyLockButton.is-unlocked {
 body.studio-has-rail #connectPanel {
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: 0;
   text-align: left !important;
 }
@@ -621,8 +622,14 @@ body.studio-has-rail #connectPanel[hidden] {
 
 .studio-pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--studio-gap);
+}
+
+@media (max-width: 1080px) {
+  .studio-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 body.studio-has-rail .pad-card {
@@ -653,6 +660,13 @@ body.studio-has-rail .pad-card[data-model="ZDU01"] {
   background: #141328 !important;
 }
 
+body.studio-has-rail .pad-card[data-model="ZDDS4"] {
+  --light: 67, 217, 198;
+  --ink: #83eadc;
+  --cta: linear-gradient(106deg, #137e91, #19a69f);
+  background: #0b1d26 !important;
+}
+
 body.studio-has-rail .pad-card::before,
 body.studio-has-rail .pad-card::after {
   content: "";
@@ -673,6 +687,10 @@ body.studio-has-rail .pad-card[data-model="ZDU01"]::before {
   filter: hue-rotate(58deg) saturate(1.55);
 }
 
+body.studio-has-rail .pad-card[data-model="ZDDS4"]::before {
+  filter: hue-rotate(-38deg) saturate(1.4);
+}
+
 body.studio-has-rail .pad-card::after {
   background:
     radial-gradient(ellipse at 50% 49%, rgba(var(--light), 0.34), transparent 64%),
@@ -688,7 +706,7 @@ body.studio-has-rail .pad-card:hover {
   border-color: rgba(var(--light), 0.95) !important;
 }
 
-/* Light mode dual orbital cards — exact CN palette */
+/* Light mode orbital cards — exact CN palette */
 body[data-ui="light"].studio-has-rail .pad-card {
   --light: 44, 111, 227;
   --ink: #255bb8;
@@ -702,6 +720,17 @@ body[data-ui="light"].studio-has-rail .pad-card[data-model="ZDU01"] {
   --ink: #6940bf;
   --cta: linear-gradient(106deg, #6246da, #8343d0);
   background: #e5deff !important;
+}
+
+body[data-ui="light"].studio-has-rail .pad-card[data-model="ZDDS4"] {
+  --light: 13, 142, 130;
+  --ink: #11695f;
+  --cta: linear-gradient(106deg, #10768e, #0d8f86);
+  background: #d4f4f0 !important;
+}
+
+body[data-ui="light"].studio-has-rail .pad-card[data-model="ZDDS4"] h1 small {
+  color: #11695f !important;
 }
 
 body[data-ui="light"].studio-has-rail .pad-card::before {
@@ -801,7 +830,7 @@ body[data-ui="light"] .pad-card.is-selected .studio-choice-dot {
   display: grid;
   place-items: center;
   height: clamp(195px, 27vh, 270px);
-  margin: 6px 0 8px;
+  margin: auto 0 8px;
 }
 
 .studio-orbit {
@@ -862,12 +891,14 @@ body.studio-has-rail .pad-card:hover img {
 
 body.studio-has-rail #connectStart,
 body.studio-has-rail #connectButton,
-body.studio-has-rail #legendConnect {
+body.studio-has-rail #legendConnect,
+body.studio-has-rail #zdds4Connect {
   width: 100% !important;
 }
 
 body.studio-has-rail #connectButton,
-body.studio-has-rail #legendConnect {
+body.studio-has-rail #legendConnect,
+body.studio-has-rail #zdds4Connect {
   height: 46px !important;
   border: 0 !important;
   border-radius: 10px !important;
@@ -881,17 +912,29 @@ body.studio-has-rail #legendConnect {
 }
 
 body.studio-has-rail #connectButton:hover,
-body.studio-has-rail #legendConnect:hover {
+body.studio-has-rail #legendConnect:hover,
+body.studio-has-rail #zdds4Connect:hover {
   filter: brightness(1.08);
 }
 
 body.studio-has-rail #connectHelp,
-body.studio-has-rail #legendHelp {
+body.studio-has-rail #legendHelp,
+body.studio-has-rail #zdds4Help {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 10px;
   justify-content: center;
+  align-content: flex-start;
+  min-height: 34px;
   margin-top: 8px;
+  text-align: center;
+}
+
+#zdds4StockHost {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 0 36px;
 }
 
 body.studio-has-rail #connectHelp button,
@@ -1340,7 +1383,7 @@ body:not(.awaiting-pad) #repairConnection {
 
 .sg-devices {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 10px;
 }
@@ -1382,6 +1425,7 @@ body:not(.awaiting-pad) #repairConnection {
   font-size: 0.74rem;
   color: var(--studio-blue);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sg-trouble {

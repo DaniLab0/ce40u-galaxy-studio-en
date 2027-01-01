@@ -1,12 +1,12 @@
-import {ADV_LIMIT,advancedPair,withLayers} from './center041.js?v=47';
-import {batchesPerMs} from './u2-codec.js?v=47';
+import {ADV_LIMIT,advancedPair,withLayers} from './center041.js?v=48';
+import {batchesPerMs} from './u2-codec.js?v=48';
 // 0.8 keeps 0.7's coordinate system and full-record checks. Both the live
 // indicators and the final estimates use the same direction classifiers.
 import {
   FULL, SIDES, DIRECTIONS, percent, signed, median, round, shifted,
   checkCapture, stationary, scanReturns, returnEstimate, rimSamples, rimEstimate
-} from './u2-analysis.js?v=47';
-import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js?v=47';
+} from './u2-analysis.js?v=48';
+import {defaultShape, validShape, CENTER_LIMIT} from './u2-lab07.js?v=48';
 
 const intervals={center:4, release:32, endpoint:32, rim:16};
 const MIN_AXIS=27852;  // same 85% Q15 lower bound as stick_shape_valid

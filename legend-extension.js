@@ -1,7 +1,7 @@
-import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily} from './u2-codec.js?v=47';
-import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=47';
+import {numberedReport,crc16,legendFirmwareVersion,legendBridgeFamily,isZdds4Tag,zdds4DisplayVersion} from './u2-codec.js?v=48';
+import {transfer,LEGEND_LAYOUT} from './u2-lab07.js?v=48';
 import {decodeTrace06} from './lab-trace.js';
-import {KEYBOARD_OUTPUTS} from './protocol.js?v=47';
+import {KEYBOARD_OUTPUTS} from './protocol.js?v=48';
 import {assertWritable} from './safety.js';
 
 export function decodeExtension(report){
@@ -15,6 +15,8 @@ export function decodeExtension(report){
   const nativeKeys=family==='LC7' || ['0.29','0.29.2','0.29.3'].includes(firmware);
   const version=nativeKeys?LEGEND_LAYOUT:tag;
   const galaxyVersion=nativeKeys?firmware:null;
+  const isZdds4=isZdds4Tag(tag);
+  const l30Like=tag==='L30'||isZdds4;
   if(version!==LEGEND_LAYOUT)
     throw Error('Please flash Ultimate Legend Galaxy Firmware 0.29+ and reconnect.');
   if(crc16(bytes.subarray(0,62))!==d.getUint16(62,true))throw Error('Button report checksum failed. Please reconnect.');
@@ -23,11 +25,12 @@ export function decodeExtension(report){
   if(keys.some(k=>!choices[k]&&!(keyboard&&keyboardLabels[k]))||(bytes[60]&48)||((bytes[61]&16)&&(bytes[61]&96)!==96))throw Error('Invalid button mapping data.');
   const arc128=!!(bytes[60]&128), directMarkers=!!(bytes[60]&64), triggers=Array.from(bytes.slice(24,28));
   if(nativeKeys&&!arc128)throw Error('Unexpected 0.29 firmware capabilities.');
-  if(arc128 && ((bytes[61]&112)!==112 || !validTriggers(triggers,tag==='L30'&&bytes[28]===84)))throw Error('Invalid trigger settings or firmware identifier.');
-  return {version,galaxyVersion,tag,keys,...(tag==='L30' && bytes[28]===87 ? {presets032:true}:{}),...(tag==='L30' && bytes[28]===88 ? {sample033:true}:{}),
-    ...(tag==='L30' && bytes[28]===89 ? {sample033:true,sample034:true}:{}),
-    ...(tag==='L30' && bytes[28]===90 ? {sample033:true,precision:true}:{}),
-    ...(tag==='L30' && [80,84].includes(bytes[28]) ? {sample033:true,precision:true,defaultPrecision:true,...(bytes[28]===84?{triggerT1:true}:{})}:{}),
+  if(arc128 && ((bytes[61]&112)!==112 || !validTriggers(triggers,l30Like&&bytes[28]===84)))throw Error('Invalid trigger settings or firmware identifier.');
+  return {version,galaxyVersion,tag,keys,...(isZdds4?{isZdds4:true,zdds4Version:zdds4DisplayVersion(tag)}:{}),
+    ...(l30Like && bytes[28]===87 ? {presets032:true}:{}),...(l30Like && bytes[28]===88 ? {sample033:true}:{}),
+    ...(l30Like && bytes[28]===89 ? {sample033:true,sample034:true}:{}),
+    ...(l30Like && bytes[28]===90 ? {sample033:true,precision:true}:{}),
+    ...(l30Like && [80,84].includes(bytes[28]) ? {sample033:true,precision:true,defaultPrecision:true,...(bytes[28]===84?{triggerT1:true}:{})}:{}),
     ...(nativeKeys?{nativeKeys:true}:{}),
     ...(macroBridge?{macroBridge:true,fullBridge}:{}),
     ...(tag==='LMA'&&bytes[61]&8?{persistent:true}:{}),

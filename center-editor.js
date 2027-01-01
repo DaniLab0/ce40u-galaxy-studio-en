@@ -1,5 +1,5 @@
-import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=47';
-import {isTen, decodeTen} from './u2-curves.js?v=47';
+import {advancedPair,sameLayers,sourceName,withLayers} from './center041.js?v=48';
+import {isTen, decodeTen} from './u2-curves.js?v=48';
 /* The original factory reference is (0,0) in oriented, normalized coordinates.
    F7 offsets are absolute, not deltas. No factory writes are issued here. */
 const FULL = 32767, AXES = ['Left Stick X', 'Left Stick Y', 'Right Stick X', 'Right Stick Y'], SIDES = ['Left Stick', 'Right Stick'];
@@ -445,7 +445,7 @@ export function createCenterEditor(root, opts = {}) {
     if (!base) return;
     const { c, center, rest, can, stable, estimate } = pointInfo(), { changed, custom } = makeCenterShape(base, draft, legend, goals);
     const blocked = !!lock || pending;
-    $('[data-info]').textContent = (legend ? 'Legend ZDU01' : 'Classic CE40U') + '  /  ' + (demo ? 'Offline Preview' : 'Profile ' + slot) + (base.center50 ? '  /  T2 · ±50% per axis' : '  /  Current firmware ±' + (legend ? 10 : 5) + '% · T2 adds ±50%');
+    $('[data-info]').textContent = (opts.zdds4 ? 'ZDDS4' : legend ? 'Legend ZDU01' : 'Classic CE40U') + '  /  ' + (demo ? 'Offline Preview' : 'Profile ' + slot) + (base.center50 ? '  /  T2 · ±50% per axis' : '  /  Current firmware ±' + (legend ? 10 : 5) + '% · T2 adds ±50%');
     $('[data-wide]').hidden = !base.center50;
     $('[data-origin]').textContent = sample ? (stable ? 'Resting capture · 512 frames' : 'Resting capture unstable') : 'Waiting for sample';
     $('.cm-lamp').classList.toggle('cm-warn', !stable);

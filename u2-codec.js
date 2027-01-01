@@ -102,9 +102,13 @@ export function classicWebVersion(flags, version) {
 export const LEGEND_DRIVER_VERSION = '0.3';
 export const LEGEND_M4_TAG = 'L9M';
 export const LEGEND_RESET_TAGS = Object.freeze(['L30', 'L95', 'L9R']);
+export const ZDDS4_TAGS = Object.freeze(['D42', 'D43', 'D44', 'D45']);
+export const isZdds4Tag = tag => ZDDS4_TAGS.includes(tag);
+export const zdds4DisplayVersion = tag => tag === 'D45' ? '0.42 D4' : isZdds4Tag(tag) ? '0.41 D' + tag[2] : null;
 const legendReleases = new Map([
   ['L94', '0.29.4'], [LEGEND_M4_TAG, '0.29.4'], ['L9R', '0.29.4'],
-  ['L95', '0.29.5'], ['L30', LEGEND_DRIVER_VERSION]
+  ['L95', '0.29.5'], ['L30', LEGEND_DRIVER_VERSION],
+  ...ZDDS4_TAGS.map(tag => [tag, LEGEND_DRIVER_VERSION])
 ]);
 export const legendBridgeFamily = tag => legendReleases.has(tag) ? 'LC7' : tag;
 export function legendFirmwareVersion(report) {

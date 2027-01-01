@@ -71,7 +71,7 @@ function mountStudioShell() {
     <button type="button" class="studio-brand" id="studioHomeBrand" aria-label="Galaxy Studio Overview">
       <img src="galaxy-logo.svg" width="38" height="38" alt="">
       <span class="studio-brand-text">Galaxy <b>Studio</b></span>
-      <span class="studio-brand-ver">0.41</span>
+      <span class="studio-brand-ver">0.42</span>
     </button>
     <nav class="studio-nav" aria-label="Sections">
       <button type="button" class="studio-nav-btn" data-studio-nav="overview" aria-current="page">
@@ -198,11 +198,14 @@ function mountStudioShell() {
     };
   });
 
-  // Model selection state (CE40U / ZDU01)
+  // Model selection state (CE40U / ZDU01 / ZDDS4)
+  const MODEL_LIST = ['CE40U', 'ZDU01', 'ZDDS4'];
+  const MODEL_NAMES = { CE40U: 'Classic Equation', ZDU01: 'Ultimate Legend', ZDDS4: 'ZDDS4' };
+  const MODEL_FULL = { CE40U: 'Classic Equation CE40U', ZDU01: 'Ultimate Legend ZDU01', ZDDS4: 'ZDDS4' };
   let selectedModel = 'CE40U';
   try {
     const saved = localStorage.getItem(MODEL_KEY);
-    if (saved === 'CE40U' || saved === 'ZDU01') selectedModel = saved;
+    if (MODEL_LIST.includes(saved)) selectedModel = saved;
   } catch {}
   const modelLabel = topbar.querySelector('#studioModelLabel');
 
@@ -258,6 +261,10 @@ function mountStudioShell() {
               <img src="legend-front.png" alt="">
               <span><b>Ultimate Legend</b><small>Connect &#8594;</small></span>
             </button>
+            <button type="button" data-sg-connect="ZDDS4">
+              <img src="zdds4-front.png" alt="">
+              <span><b>ZDDS4</b><small>Connect &#8594;</small></span>
+            </button>
           </div>
         </div>
       </li>
@@ -308,7 +315,9 @@ function mountStudioShell() {
       const code = btn.dataset.sgConnect;
       setSelectedModel(code);
       guideDialog.close();
-      const targetBtn = document.getElementById(code === 'ZDU01' ? 'legendConnect' : 'connectButton');
+      const targetBtn = document.getElementById(
+        code === 'ZDDS4' ? 'zdds4Connect' : code === 'ZDU01' ? 'legendConnect' : 'connectButton'
+      );
       if (targetBtn && !targetBtn.disabled) targetBtn.click();
     };
   });
@@ -317,8 +326,9 @@ function mountStudioShell() {
   pair.className = 'studio-pair';
 
   cards.forEach((card, idx) => {
-    const isLegend = idx === 1 || card.querySelector('#legendTitle');
-    const code = isLegend ? 'ZDU01' : 'CE40U';
+    const isZdds4 = !!card.querySelector('#zdds4Title');
+    const isLegend = !isZdds4 && (idx === 1 || !!card.querySelector('#legendTitle'));
+    const code = isZdds4 ? 'ZDDS4' : isLegend ? 'ZDU01' : 'CE40U';
     card.dataset.model = code;
     const img = card.querySelector('img');
     const h1 = card.querySelector('h1');
@@ -357,6 +367,58 @@ function mountStudioShell() {
     });
     pair.append(card);
   });
+
+  // Wire ZDDS4 Connect button (Stock ZDDS4 viewer or Galaxy 0.42 D4 handoff)
+  const zdds4Btn = document.getElementById('zdds4Connect');
+  const zdds4Host = document.getElementById('zdds4StockHost');
+  let zdds4Stock = null;
+  if (zdds4Btn && zdds4Host) {
+    zdds4Btn.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      setSelectedModel('ZDDS4');
+      if (!('hid' in navigator)) {
+        const toast = document.getElementById('toast');
+        if (toast) {
+          toast.textContent = 'WebHID requires Chrome, Edge, or another Chromium browser.';
+          toast.hidden = false;
+        }
+        return;
+      }
+      try {
+        const mod = await import('./zdds4-stock.js?v=48');
+        const devices = await navigator.hid.requestDevice({
+          filters: [mod.ZDDS4_STOCK_FILTER, mod.ZDDS4_GALAXY_FILTER]
+        });
+        if (!devices.length) return;
+        const dev = devices[0];
+        if (mod.isStockZdds4Device(dev)) {
+          zdds4Stock ??= mod.mountZdds4Stock(zdds4Host, {
+            onClose: () => {
+              connectPanel.hidden = false;
+              zdds4Host.hidden = true;
+            },
+            onOpenUpdater: () => document.getElementById('externalFirmwareButton')?.click()
+          });
+          connectPanel.hidden = true;
+          zdds4Host.hidden = false;
+          await zdds4Stock.connect(dev);
+        } else {
+          // Galaxy ZDDS4 (D42-D45) uses the existing Legend/Galaxy WebHID pipeline
+          const legendBtn = document.getElementById('legendConnect');
+          if (legendBtn && !legendBtn.disabled) legendBtn.click();
+        }
+      } catch (err) {
+        connectPanel.hidden = false;
+        zdds4Host.hidden = true;
+        const toast = document.getElementById('toast');
+        if (toast) {
+          toast.textContent = err?.message || 'Could not connect ZDDS4.';
+          toast.hidden = false;
+          setTimeout(() => { toast.hidden = true; }, 4500);
+        }
+      }
+    });
+  }
 
   const extras = document.createElement('div');
   extras.className = 'studio-overview-extras';
@@ -406,17 +468,17 @@ function mountStudioShell() {
   function setSelectedModel(code) {
     selectedModel = code;
     try { localStorage.setItem(MODEL_KEY, code); } catch {}
-    modelLabel.textContent = code === 'ZDU01' ? 'Ultimate Legend' : 'Classic Equation';
+    modelLabel.textContent = MODEL_NAMES[code] || code;
     cards.forEach(card => card.classList.toggle('is-selected', card.dataset.model === code));
   }
   setSelectedModel(selectedModel);
 
   topbar.querySelector('#studioModelSwitch').onclick = () => {
-    setSelectedModel(selectedModel === 'CE40U' ? 'ZDU01' : 'CE40U');
+    const idx = MODEL_LIST.indexOf(selectedModel);
+    setSelectedModel(MODEL_LIST[(idx + 1) % MODEL_LIST.length]);
     const sub = document.getElementById('studioCalSub');
     if (sub) {
-      const name = selectedModel === 'ZDU01' ? 'Ultimate Legend ZDU01' : 'Classic Equation CE40U';
-      sub.textContent = `${name} · Connect your controller to start calibration.`;
+      sub.textContent = `${MODEL_FULL[selectedModel] || selectedModel} · Connect your controller to start calibration.`;
     }
   };
 

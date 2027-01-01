@@ -1,6 +1,6 @@
-import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=47';
-import { readExtension } from './legend-extension.js?v=47';
-import { LEGEND_M4_TAG, LEGEND_RESET_TAGS, legendBridgeFamily } from './u2-codec.js?v=47';
+import { GAMEPAD_OUTPUTS, KEYBOARD_OUTPUTS } from './protocol.js?v=48';
+import { readExtension } from './legend-extension.js?v=48';
+import { LEGEND_M4_TAG, LEGEND_RESET_TAGS, legendBridgeFamily } from './u2-codec.js?v=48';
 import { assertWritable } from './safety.js';
 
 // ZDU01 original U1 configuration transport.
@@ -132,8 +132,8 @@ export function createLegendMappingPort(raw, { numbered = false, keyboardBridge 
   };
   async function getProfile() {
     const b = await query(INFO, [], 17);
-    check(String.fromCharCode(...b.slice(11, 16)) === 'ZDU01' && [0, 1].includes(b[16]) &&
-      between(b[5], 0, 3), 'Device did not return Ultimate Legend (ZDU01) factory configuration.');
+    check(['ZDU01', 'ZDDS4'].includes(String.fromCharCode(...b.slice(11, 16))) && [0, 1].includes(b[16]) &&
+      between(b[5], 0, 3), 'Device did not return Ultimate Legend (ZDU01) or ZDDS4 factory configuration.');
     return b[5];
   }
   async function assertProfile(profile) {

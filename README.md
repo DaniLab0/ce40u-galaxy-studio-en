@@ -1,11 +1,16 @@
-# Galaxy Studio · English Edition (CE40U / Ultimate Legend)
+# Galaxy Studio · English Edition (CE40U / Ultimate Legend / ZDDS4)
 
-An English-translated, static WebHID mirror of **[Galaxy Studio](https://ce40u.michong.vip/)** (synced with **CN Web Driver 0.41**) with a built-in **Read-Only Lock** safety guard, **Share Codes**, and collapsible **What's New / All Settings / Tuning Guide** reference panels.
+An English-translated, static WebHID mirror of **[Galaxy Studio](https://ce40u.michong.vip/)** (synced with **CN Web Driver 0.42**) with a built-in **Read-Only Lock** safety guard, **Share Codes**, and collapsible **What's New / All Settings / Tuning Guide** reference panels.
 
 > **Credit:** All controller firmware, WebHID protocols, artwork, and original design are by **Galaxy & Ralmia** ([https://ce40u.michong.vip/](https://ce40u.michong.vip/)).
 
 ## Features
-- **Full English UI (CN 0.41 parity):** Translated Classic Equation Ultra (`CE40U` through `0.41`), Ultimate Legend (`ZDU01` through `0.41`, including `0.4`, `0.3`, and earlier `0.29.x` builds), and shared modules with consistent English stick-tuning terminology (`ADC Hysteresis Grade`, `Smoothing Window`, `Flick Bypass Threshold`, `Radial/Angular Stability`, `Step (Output Hysteresis)`, `Anti-Snapback`, `Cubic Bezier`, `Turbo (Hold-to-Repeat)`).
+- **Full English UI (CN 0.42 parity):** Translated Classic Equation Ultra (`CE40U` through `0.41`), Ultimate Legend (`ZDU01` through `0.41`, including `0.4`, `0.3`, and earlier `0.29.x` builds), and **ZDDS4** (stock reader/editor + Galaxy `0.41 D2–D4` / `0.42 D4` support) with consistent English stick-tuning terminology (`ADC Hysteresis Grade`, `Smoothing Window`, `Flick Bypass Threshold`, `Radial/Angular Stability`, `Step (Output Hysteresis)`, `Anti-Snapback`, `Cubic Bezier`, `Turbo (Hold-to-Repeat)`).
+- **CN 0.42 Additions (ZDDS4):**
+  - **3-Controller Overview & Connection Guide:** Adds a **ZDDS4** card alongside Classic CE40U and Ultimate Legend (Dark & Light teal theme) with `zdds4-front.png` and `zdds4.svg`.
+  - **Stock ZDDS4 Viewer & Editor (`zdds4-stock.js`):** Reads profiles `1–4`, button mappings, turbo, up to 20-step extra-button macros, stick deadzones, LT/RT Long/Short trigger travel, 3-zone lighting, and wired USB polling rate (`250–8000 Hz`). Edits require **Read-Only Lock** OFF, active slot, and verified stock `v1.1.0` firmware. Includes live Gamepad API input monitoring plus JSON/CSV export.
+  - **Galaxy 0.42 D4 Support:** Recognizes `D42–D45` firmware tags (`0.41 D2–D4` and `0.42 D4`) via the existing Legend/Galaxy tuning workspace.
+  - **CE40U & Ultimate Legend Firmware Unchanged:** Both remain on `0.41` (no new CE40U/ZDU01 firmware releases in `0.42`).
 - **CN 0.41 Additions:**
   - **Expanded Two-Layer Center Calibration:** Advanced Calibration now supports **±15% per axis** with independent sampling. **Custom Center** takes priority; clearing it restores the saved Advanced Center backup. Both layers save per profile across power cycles.
   - **Factory Calibration Reset Notice:** Completing Factory Calibration resets Custom Center, Advanced Center, and measured outer rim values across all four profiles.

@@ -1,5 +1,5 @@
-import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=47';
-import {transfer} from './u2-lab07.js?v=47';
+import {crc16, decodeSettings, firmwareVersion, keyboardVersion, classicWebVersion, hasButtonReport, numberedReport} from './u2-codec.js?v=48';
+import {transfer} from './u2-lab07.js?v=48';
 import {assertWritable} from './safety.js';
 
 // Original implementation based on the public CE40U WebHID wire format.
@@ -570,11 +570,12 @@ export class ControllerClient {
           // Keep the ZDU01 probe closed for installation. Only the explicit
           // factory mapping action may open it again in the Legend editor.
           // The first byte after the model can be padding or the U2 version's major byte.
+          const modelTag = String.fromCharCode(...bytes.slice(11, 16));
           if (detectLegend && !shared && !numbered && bytes[5] <= 3 &&
-              String.fromCharCode(...bytes.slice(11, 16)) === 'ZDU01' && [0, 1].includes(bytes[16])) {
+              (modelTag === 'ZDU01' || modelTag === 'ZDDS4') && [0, 1].includes(bytes[16])) {
             this._release();
             await device.close().catch(() => {});
-            return { factoryModel: 'ZDU01', device, version: version(bytes, 7) };
+            return { factoryModel: modelTag, device, version: version(bytes, 7) };
           }
           this.info = parseInfo(bytes, device);
           if (this.numbered) {
